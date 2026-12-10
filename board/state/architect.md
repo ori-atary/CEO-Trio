@@ -8,7 +8,11 @@ name a file outside the repository by a placeholder, never a machine path.
   (`board/BACKLOG.md`).
 - 2026-12-11: the answer to the TL's consult `ceo-trio-20261211-1/3`, all seven questions:
   `docs/consults/ceo-trio-20261211-1-3.md`. It is advice; the TL decides inside its brief.
-- 2026-12-11: findings A4 to A6 from that answer, in `board/BACKLOG.md`, awaiting the CTO's rank.
+- 2026-12-11: findings A4 to A6 from that answer, accepted by the CTO as advised: scope message
+  `ceo-trio-20261211-1/4` in the brief. The `CLAUDE.md` line of A6 waits for the CEO's go.
+- 2026-12-11: lane 0 merged (the CEO's two additions to the standard). No doc under `docs/` restates that text, so
+  none needed a fix. Its go record names the branch and the last commit that touched the standard, as §7 of the
+  consult answer asks.
 
 ## Work in flight (agent task ids, brief ids)
 - `ceo-trio-20261211-1`: the consult is answered. Lanes A, B and C build next. I wait for:
