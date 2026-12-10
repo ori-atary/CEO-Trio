@@ -12,6 +12,9 @@ name a file outside the repository by a placeholder, never a machine path.
 - 2026-12-11: the CEO's two additions to the standard, with three copy fixes:
   `board/decisions/2026-12-11-standard-additions.md`. Landed as lane 0 of `ceo-trio-20261211-1`: merged at
   7ef331b, PASS at 861ccd61; the CTO accepted it on 2026-12-11 after reading the merged text.
+- 2026-12-11: `CLAUDE.md` points at the project profile for the test command:
+  `board/decisions/2026-12-11-claude-md-test-command.md`; lane E. Bind the go to the reviewed head before the merge.
+- 2026-12-11: the CEO's go to add the pytest plugin-autoload rule to the installation profile. Done.
 - 2026-12-11: a grant of $120 for `ceo-trio-20261211-1`: `board/decisions/2026-12-11-grant-ceo-trio-20261211-1.md`.
 
 ## Work in flight (agent task ids, brief ids)
@@ -20,14 +23,16 @@ name a file outside the repository by a placeholder, never a machine path.
 - Lane D needs the CEO to open a `/trio` window once the TL's patch is ready. Ask then, not before.
 - Each CEO-gated merge needs a recorded go first. Lane 0's go is recorded. A lane that changes a `SKILL.md` (lane B
   may change the gauge's) needs a new go: ask the CEO when the TL reports it.
-- When lane C fixes the record formats, rewrite the three decision files to match.
+- Go records name branch and head (consult `/3` §7). The lane 0 go is bound; lane E's go gets its keys at review.
 
 ## Messages received, not yet handled
 
 ## Messages sent, not yet acknowledged
+- `ceo-trio-20261211-1/5` (scope: lane E) to the TL.
 
 ## Message ids handled since the last hand-over
-- The TL's lane 0 report: accepted.
+- The TL's lane 0 report: accepted. Architect A4 to A6: ruled as scope `/4`, acked. TL sequencing: lanes A1 and B
+  first; A2 and C after A1 merges (`lanes.md`, 170b42b).
 - The TL's acks of `ceo-trio-20261211-1/1` and `/2`. Lane plan: `board/briefs/ceo-trio-20261211-1/lanes.md`. Lane A
   on Opus, with the reason recorded; a revised per-lane estimate was asked for.
 - The Architect's check-in with findings A1 to A3: ruled, backlog items 9, 3 and 4.
@@ -54,7 +59,7 @@ name a file outside the repository by a placeholder, never a machine path.
 - [x] The TL's revised estimate (a4c5395): lane A starts on Sonnet; lanes total about $90. With the TL window,
   read at 24 Opus calls (about $5) so far, the projection is $110 to $115 of $120. The TL asks before any second
   review round. A raise is the CTO's, once, by at most $60 (STANDARD §10).
-- [ ] The CEO's go to add the pytest plugin-autoload line to the installation profile.
+- [x] The pytest plugin-autoload rule added to the installation profile.
 - [x] Lane 0 merged and accepted; stash dropped.
 - [ ] Lane D patch ready; the CEO opens `/trio`.
 - [ ] Product acceptance on the TL's report.
