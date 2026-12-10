@@ -16,3 +16,20 @@ Ranked by the CTO. P0: authority, safety, integrity. P1: scrutiny, recovery, ado
 | 9 | P1 | **README: restore what a user needs to adopt.** The CEO's rewrite (on the remote, now `main`) keeps the essay and drops the Install, Status and Layout sections of the earlier README. Add them back as short sections after the essay, without changing the CEO's text; tick each Roadmap box only once it is true. The Architect's (docs truth). | S |
 | 7 | P2 | **`tools/trio_metrics.py`** (STANDARD §10): lead time, review rounds, cost per accepted deliverable, the CEO's operational interventions per week, read from git and session transcripts. | M |
 | 8 | P2 | **The spend gate:** a hook that refuses new Agent spawns once a lane's grant is used, after item 7 proves the cost reading. | S |
+
+## Findings awaiting the CTO's rank
+
+From the Architect's first boot, 2026-12-11. Each is read from the files named, not tested.
+
+- **A1. Item 9 gives the Architect a file it may not write.** `README.md` is docs-class, but it is not on the
+  Architect's write allowlist in `.claude/trio.json`, and the role skill names only `docs/**`, `board/**` and the
+  state file. Two roads: add `README.md` to that allowlist in lane D's `/trio` patch (my recommendation, since the
+  README's truth is docs work), or run item 9 as a fast docs lane through the TL. Until one is chosen, item 9 waits.
+- **A2. The role skills state wider write limits than the config.** All three say "write only `board/**`, `docs/**`
+  and your state file". `.claude/trio.json` is narrower: each role gets `board/BACKLOG.md`, its own state file and
+  its own board folders. The guard will read the config, so the skill text will over-state. Lane D's patch can make
+  each skill point at the config instead of repeating the list (STANDARD §11, one home per rule).
+- **A3. `docs/harness-facts.md` lacks three behaviours the brief in flight rests on** (part of item 4): a hook's
+  input carries `session_id` (I8 compares it with the seat file); UserPromptSubmit's `prompt` carries the typed
+  `/<role>` (the seat claim; the gauge already relies on it); the role's shell has `CLAUDE_CODE_SESSION_ID` (the
+  `handed-off` command and the boot's seat check). Each needs its test or doc citation before it is listed.
