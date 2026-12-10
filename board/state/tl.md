@@ -8,15 +8,18 @@ name a file outside the repository by a placeholder, never a machine path.
 
 ## Work in flight (agent task ids, brief ids)
 - `ceo-trio-20261211-1` lane 0: merged at `7ef331b` (PASS at `861ccd61`), accepted by the CTO.
-- Lanes A, B, C: waiting for the Architect's answer to consult `ceo-trio-20261211-1/3`.
+- A1 (paths) worker running in `.worktrees/ceo-trio-20261211-1-paths`; the same worker gets A2 after A1 merges.
+- B (seats) worker running in `.worktrees/ceo-trio-20261211-1-seats`, live tests in a fixture outside the repo.
+- C waits for A1's merge.
 
 ## Messages received, not yet handled
 
 ## Messages sent, not yet acknowledged
-- `ceo-trio-20261211-1/3` to the Architect (consult, 7 questions in `lanes.md`).
 
 ## Message ids handled since the last hand-over
 - `ceo-trio-20261211-1/1` (brief), `ceo-trio-20261211-1/2` (scope): acked to the CTO.
+- `ceo-trio-20261211-1/3`: answered by the Architect (`docs/consults/ceo-trio-20261211-1-3.md`).
+- `ceo-trio-20261211-1/4` (scope: A4 to A6): acked to the CTO.
 
 ## Messages drafted, not sent
 
@@ -39,5 +42,7 @@ name a file outside the repository by a placeholder, never a machine path.
 
 ## Checklist
 - [x] Lane 0 reviewed, merged, accepted; the CTO dropped the stash.
-- [ ] Architect's consult answered; spawn A, B, C (Sonnet; Opus only after a failed round).
+- [x] Architect's consult answered; A1 and B spawned.
+- [ ] A1 merged; send A2 to lane A's worker; spawn C.
+- [ ] After B merges: run one gauge hook by hand with a sample input (consult §4).
 - [ ] Lane D patch after A and B merge.
