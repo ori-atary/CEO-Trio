@@ -31,7 +31,10 @@ name a file outside the repository by a placeholder, never a machine path.
 
 ## Message ids handled since the last hand-over
 - The TL's lane 0 report: accepted. Architect A4 to A6: ruled as scope `/4`, acked. TL sequencing: lanes A1 and B
-  first; A2 and C after A1 merges (`lanes.md`, 170b42b). `/5` acked; A1 built at 7f8fd2e5 and in review.
+  first; A2 and C after A1 merges (`lanes.md`, 170b42b). `/5` acked. A1 FAIL at 7f8fd2e5: one security Must-fix (Windows path forms that write into the repo were
+  classed as outside it). A second review round was approved by the CTO (about $4). B built at 44780a2b and in review.
+- Spend read on 2026-12-11 at about 01:50: the TL window and its six sub-agents come to about $20 (call count times
+  the profile's per-call price; approximate).
 - The TL's acks of `ceo-trio-20261211-1/1` and `/2`. Lane plan: `board/briefs/ceo-trio-20261211-1/lanes.md`. Lane A
   on Opus, with the reason recorded; a revised per-lane estimate was asked for.
 - The Architect's check-in with findings A1 to A3: ruled, backlog items 9, 3 and 4.
