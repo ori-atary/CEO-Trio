@@ -21,13 +21,5 @@ Ranked by the CTO. P0: authority, safety, integrity. P1: scrutiny, recovery, ado
 
 A1 to A3 (the Architect's first boot) were ruled on 2026-12-11 and folded into items 9, 3 and 4.
 
-From the Architect's answer to consult `ceo-trio-20261211-1/3` (`docs/consults/ceo-trio-20261211-1-3.md`), 2026-12-11:
-
-- **A4. The brief's "replaced holder" live test would take a real seat** (the answer's §1). A role command typed in
-  this repository's checkout claims the seat, and only the CEO typing it again in the real window gives it back. The
-  road I advise: run that test in the fixture project. It is a scope change to lane D, so it is the CTO's.
-- **A5. The CEO's go should name its branch and head** (the answer's §7), as a verdict does. If the TL adopts it, the
-  CTO's go records gain two keys, and a go given before a branch exists gets them once the reviewed head exists.
-- **A6. The test command is copied in seven files** (the answer's §6): `CLAUDE.md`, which is CEO-gated, and six
-  governing files. Adding `tools` to it changes all seven. Lane D's patch could keep one home, the project profile,
-  and point the others at it (STANDARD §11). The `CLAUDE.md` line needs the CTO to route it.
+A4 to A6 (the Architect's answer to consult `ceo-trio-20261211-1/3`) were ruled on 2026-12-11: scope message
+`ceo-trio-20261211-1/4`. The `CLAUDE.md` line of A6 waits for the CEO's go.
