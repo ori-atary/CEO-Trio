@@ -1,0 +1,71 @@
+# Lanes of brief ceo-trio-20261211-1 (TL plan)
+
+Written by the TL. The brief is the record of scope; this file records the TL's challenge, classes, models and the
+questions put to the Architect. Baseline before any lane: `main` at `62edd78`, suite `10 passed`.
+
+## Lane 0: the CEO's additions to the standard
+- Branch `issue/ceo-trio-20261211-1-standard-additions`. Class **fast**. Worker: economical tier.
+- Challenge: serves the outcome as the CEO's recorded go; the text is fixed by the decision record, so the only risk
+  is changing anything else. Reviewer checks the diff is exactly the two additions with the three copy fixes.
+- Merge: interim road; the CEO's go is `board/decisions/2026-12-11-standard-additions.md`.
+
+## Lane A: the guards (`tools/trio_guard.py`)
+- Branch `issue/ceo-trio-20261211-1-guards`. Class **high-assurance** (authority, a public interface, fail-closed).
+- Worker on the **strong tier (Opus)**, per STANDARD §1: this lane is the authority mechanism itself, and its edge
+  cases (path normalisation, case and separators on Windows, `..`, symlinks, fail closed on bad config) are where a
+  correlated miss costs most. B and C stay on the economical tier and escalate only after a failed review round.
+- Challenge: must exist (I1 to I4, I6, I8 are policy until it does); right module per the brief; no simpler road,
+  since a hook is the only veto the harness gives. A wrong choice costs a guard that refuses honest work or passes a
+  forbidden write; the live tests are the evidence.
+- Waits for the Architect on questions 1, 2, 5 and 6 below.
+
+## Lane B: seat files written by the gauge
+- Branch `issue/ceo-trio-20261211-1-seats`. Class **high-assurance** (concurrency; and the merge changes the gauge
+  that every project on the machine runs, since `install.ps1` links `skills/`).
+- Challenge: extends the existing gauge's UserPromptSubmit mode rather than a new hook, so no new registration is
+  needed for the claim. The reviewer must confirm the gauge's existing modes are unchanged.
+- Waits for the Architect on questions 1 to 4 below.
+
+## Lane C: the merge tool (`tools/merge.py`)
+- Branch `issue/ceo-trio-20261211-1-merge-tool`. Class **high-assurance** (pushes the integration branch).
+- Challenge: replaces a hand-run road with a checked one; no `gh` and no CI, so the tool defines its own stand-ins.
+- Waits for the Architect on questions 6 and 7 below.
+
+## Lane D: arming
+- After A and B merge. The TL prepares one patch file in this folder; the CEO's `/trio` window applies it.
+
+## Questions to the Architect (consult `ceo-trio-20261211-1/3`)
+The TL's proposal follows each question; the Architect settles it or replaces it.
+
+1. **Seat file name and content.** Proposal: named by the short role (`tl.json`), the gauge mapping its role key by
+   stripping the `<p>-` prefix. Content: `{"role": "tl", "skill": "ceo-trio-tl", "session_id": "...", "generation":
+   <int>, "claimed_at": "<ISO-8601 UTC>"}`. A claim fires only when the prompt's first token is exactly `/<skill>`
+   (so `/<skill>-oldtonew` never claims).
+2. **The lock.** Proposal: an OS-held lock on a persistent per-seat lock file (`msvcrt.locking` on Windows,
+   `fcntl.flock` elsewhere, both standard library), released by the OS when the process dies. No dead-lock takeover
+   step, so the two-step race in the gauge's current `Lock` cannot occur for a claim. The read of the generation and
+   the atomic replace (`os.replace` of a temp file in the same folder) both run inside the lock; a failed replace is
+   an error, never retried silently.
+3. **Retire.** Proposal: `handed-off --retire` leaves the seat file; the retired session stays the named holder until
+   the next claim raises the generation. The guard needs no "vacant" state.
+4. **Other projects.** Once lane B merges, the gauge writes seat files in every project with a `roleopt.json`, and
+   those projects may not ignore `.claude/trio/seats/`. Proposal: the gauge writes `.claude/trio/seats/.gitignore`
+   holding `*`, so the folder ignores itself in any project.
+5. **The guard's command in tracked files.** The machine rule wants the interpreter's full path in every hook
+   command, and the repository is public, so a tracked hook (skill frontmatter, `.claude/settings.json`) cannot hold
+   it. Proposal: tracked hooks call the interpreter through an environment variable set in untracked settings, and
+   the command exits 2 (block) when it is unset or fails, so the guard fails closed. Needs a live test that exit 2
+   blocks in `bypassPermissions`.
+6. **Where the tools' tests run.** The suite command is `pytest skills`, and the brief puts the tools in `tools/`.
+   Proposal: workers run `pytest skills tools` now; lane D's patch updates the command in the governing files.
+7. **Lane C's records and stand-ins.**
+   - "A PR": the branch `issue/<slug>` on `origin` at a named head.
+   - "A required check": the full suite, run by the tool in its scratch worktree on the merge of that head into the
+     current `origin/main`.
+   - Verdict: `board/reviews/<branch with / as ->-<head8>.md`, front matter `brief`, `branch`, `head` (full sha),
+     `verdict`, `must_fix` (numbered list, empty for PASS); the reviewer's result below it.
+   - Waiver: `board/decisions/<date>-waiver-<branch>-<head8>-<n>.md`, front matter `kind: waiver`, `branch`, `head`,
+     `finding`, `owner`, `reason`.
+   - The CEO's go: the existing shape (`kind: go`, `brief`, `paths`). It binds to the brief and the paths, not to a
+     head, since the CEO approves text, not commits. A governing path (`.claude/**`) is always refused: it changes
+     only in a `/trio` window.
