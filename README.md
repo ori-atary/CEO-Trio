@@ -1,373 +1,314 @@
 # CEO Trio
 
-### An operating model for persistent agentic engineering organisations.
+An operating model for persistent agentic engineering organisations.
 
-**Build an engineering organisation, not just an agent.**
+Created by [Ori Atary](https://github.com/ori-atary).
 
-Created by [Ori Atary](https://github.com/ori-atary) · Apache 2.0
+## Why I built this
 
----
+Over the past few years, I have become increasingly fascinated by what AI allows us to achieve in software engineering. The ability to take an idea and turn it into a working product, sometimes within hours, is remarkable.
 
-## The vision
+I believe we need to embrace this technology, learn how to work with it and adapt the way we engineer software.
 
-AI coding agents have changed how we write software.
+But I also have some concerns about where we are heading.
 
-CEO Trio explores how they can change the way we run engineering organisations.
+I feel that, in many cases, we as humans are gradually losing our grip on the steering wheel of our own software projects. We delegate not only implementation, but also reasoning, problem-solving and technical decisions, sometimes without even noticing it.
 
-What if, instead of repeatedly prompting, supervising and coordinating individual AI agents, you could establish a persistent engineering organisation that understands your product, owns its responsibilities, learns from its mistakes and continuously delivers value?
+We find ourselves approving implementations we do not fully understand, accepting architectural decisions we never really made, and building features simply because an agent suggested them.
 
-An organisation that operates across tasks, milestones and context windows.
+I worry about what this means for our critical thinking, our ability to understand complex concepts and our development as engineers.
 
-An organisation in which you remain the CEO.
+The fact that we can build something quickly does not mean it is worth building. AI gives us an incredible capacity to create, but that same capacity can produce unnecessary complexity, technical debt, expensive development cycles and products that deliver very little actual value.
 
-CEO Trio is an operating model for building such an organisation — combining persistent agent roles, delegated authority, engineering discipline, institutional memory and human strategic ownership.
+I do not think the answer is to use AI less. I think we need to learn how to use it better.
 
-## The problem
+To me, what matters is building valuable things that reflect our real intentions, judgment and influence. I want to be able to use the full power of AI without losing ownership of what I am creating.
 
-As AI agents become increasingly capable, writing code is no longer the only bottleneck.
+This is what led me to develop CEO Trio.
 
-Managing the agents becomes one.
+## The idea
 
-- Who owns the product direction?
-- Who decides whether a feature should exist?
-- Who protects architectural integrity?
-- Who independently verifies the implementation?
-- What happens when an agent loses its context?
-- How do multiple agents work without conflicting responsibilities?
-- How do we control spending without compromising quality?
-- How does the human remain in control without supervising every operation?
+Instead of treating AI agents as individual tools that I constantly need to prompt, supervise and coordinate, I wanted to establish an engineering organisation that I could lead.
 
-These are not merely prompting problems.
+An organisation with clear responsibilities, accumulated knowledge, independent technical judgment and the ability to execute work without requiring my involvement in every operational detail.
 
-**They are organisational problems.**
+I wanted to be able to approach my CTO with a product idea, a concern, a small feature request or even an incomplete thought, and have an engineering organisation already in place to take it forward.
 
-CEO Trio approaches them accordingly.
+I should remain responsible for the direction, the intentions and the meaningful decisions behind the product.
+
+The organisation should be capable of handling the execution.
+
+That is the idea behind CEO Trio.
 
 ## The organisation
 
-One human CEO. Three persistent leadership agents. An on-demand execution workforce.
+CEO Trio consists of one human CEO, three persistent leadership agents, and workers and reviewers instantiated according to the work required.
 
 ```mermaid
 flowchart TD
-    CEO["CEO — Human"]
-    CTO["CTO — Strategy & Product"]
-    ARCH["Architect — Technical Integrity"]
-    TL["Team Lead — Engineering Execution"]
+    CEO["CEO (Human)"]
+    CTO["CTO"]
+    ARCH["Architect"]
+    TL["Team Lead"]
     W1["Worker"]
     W2["Worker"]
     W3["Worker"]
-    R["Independent Reviewer"]
+    R["Reviewer"]
 
-    CEO <-->|Intent & decisions| CTO
-    CTO <-->|Briefs & outcomes| TL
-    CTO <-.->|Direction & fit| ARCH
-    ARCH <-.->|Technical advice| TL
+    CEO <--> CTO
+    CTO <--> TL
+    CTO <-.-> ARCH
+    ARCH <-.-> TL
 
-    TL --> W1
-    TL --> W2
-    TL --> W3
-    TL --> R
-
-    W1 -.->|Deliverables| TL
-    W2 -.->|Deliverables| TL
-    W3 -.->|Deliverables| TL
-    R -.->|Verification| TL
+    TL <--> W1
+    TL <--> W2
+    TL <--> W3
+    TL <--> R
 ```
 
 | Role | Responsibility |
-|---|---|
-| **CEO** | Human intent, vision, strategy, governing authority and major decisions. |
-| **CTO** | Product direction, roadmap, priorities, budgets and product acceptance. |
-| **Architect** | Architectural coherence, technical knowledge and engineering guidance. |
-| **Team Lead** | Planning, delegation, coordination, integration and engineering acceptance. |
-| **Worker** | Implementation, testing and delivery within an assigned scope. |
-| **Reviewer** | Independent scrutiny of value, placement, correctness and risk. |
+| --- | --- |
+| CEO | Human intent, vision, strategy and governing authority. |
+| CTO | Product direction, priorities, roadmap, scope, budgets and product acceptance. |
+| Architect | Architectural integrity, technical knowledge, conventions and engineering consultation. |
+| Team Lead | Planning, delegation, engineering decisions, coordination and integration. |
+| Worker | Implementation and testing within an assigned scope. |
+| Reviewer | Independent evaluation of the necessity, placement, quality and correctness of an implementation. |
 
-The CTO, Architect and Team Lead form the persistent leadership trio.
+The CTO, Architect and Team Lead form the trio.
 
-Workers and reviewers are instantiated as needed.
+These are persistent roles. They remain established throughout the life of the project, rather than being created for every individual task.
 
-Each role has defined authority, explicit responsibilities and clear boundaries.
+Each role has its own context, responsibilities, authority and accumulated understanding of the project.
 
-For code changes, the author, reviewer and merger are separate roles.
+The workers and reviewers, on the other hand, are instantiated as needed.
 
-## Four fundamental principles
+The distinction is important. I am not trying to assemble a new team every time I have a request. I want to have a team that already knows the product and is ready to work.
 
-### 01 — Autonomous in execution, never in intent
+## What guides the organisation
 
-Agents should act independently within their delegated authority.
+### Autonomous in execution, never in intent
 
-They should not independently redefine the product vision, governing rules or strategic commitments.
+The organisation should be capable of making decisions and executing work independently within its delegated authority.
 
-The human remains the ultimate decision-maker.
+However, the product's direction, strategic commitments and governing rules remain with the human.
 
-### 02 — The organisation is persistent; the process is proportional
+Delegating implementation does not mean delegating ownership.
 
-The leadership trio remains established across tasks and milestones, accumulating knowledge of the product, its architecture and its history.
+### The organisation is persistent; the process is proportional
 
-A small request should cost a short brief, not a ceremony.
+A small feature request should not require an elaborate planning process just because multiple roles exist.
 
-Complex or high-risk changes receive the additional scrutiny they deserve.
+The CTO and Team Lead already understand the project. Sometimes a short brief is all that is needed.
 
-### 03 — A policy is not a guarantee
+More complex or consequential work deserves deeper planning, architectural consultation and verification.
 
-Instructions guide agent behaviour.
+The organisation stays the same. The amount of process changes according to the work.
 
-Mechanisms enforce invariants.
+### A policy is not a guarantee
 
-CEO Trio distinguishes between behavioural policies, mechanical enforcement, drift prevention and genuine security boundaries.
+Telling an agent not to do something is different from preventing it from doing it.
 
-It does not claim guarantees that the underlying harness cannot provide.
+Where possible, important restrictions should be enforced through the surrounding development environment, permissions, repository protections and deterministic mechanisms.
 
-### 04 — Reality wins
+Where they cannot be enforced, we should acknowledge that limitation.
 
-Conversations are temporary. The organisation must survive them.
+### Reality wins
 
-When an agent loses context, compacts its conversation or is replaced, it reconstructs its operational state from durable evidence: repository history, pull requests, CI results, decisions and project records.
+Agent sessions have limited context. They can lose information, compact their conversations or terminate unexpectedly.
 
-Memory supports reality. It does not replace it.
+The organisation should be able to recover from these events.
 
-## How it works
+Decisions, responsibilities, work in progress and important knowledge must survive individual sessions.
+
+When memory contradicts the actual code, repository history, CI results or other durable evidence, reality wins.
+
+## How work flows
 
 ```mermaid
 flowchart TD
-    A["CEO — Intent"] --> B["CTO — Outcome & Brief"]
-    B --> C["TL — Challenge & Plan"]
-    C <-->|When warranted| X["Architect — Consultation"]
-    C --> D["Worker — Implement & Test"]
-    D --> E["Reviewer — Stage 1: Value & Placement"]
-    E -->|Pass| F["Reviewer — Stage 2: Engineering Quality"]
+    A["CEO: Intent"] --> B["CTO: Outcome and brief"]
+    B --> C["Team Lead: Challenge and plan"]
+    C <-.-> X["Architect: Consultation"]
+    C --> D["Worker: Implementation and testing"]
+    D --> E["Reviewer: Value and placement"]
+    E -->|Pass| F["Reviewer: Engineering quality"]
     E -->|Fail| C
     F -->|Corrections| D
-    F -->|Accepted| G["TL — CI, Merge & Engineering Acceptance"]
-    G --> H["CTO — Product Acceptance"]
-    H --> I["CEO — Strategic Visibility"]
+    F -->|Accepted| G["Team Lead: Integration"]
+    G --> H["CTO: Product acceptance"]
+    H --> I["CEO: Strategic visibility"]
 ```
 
-### 1. Define the outcome
+The CTO translates the requested outcome into a brief, defining what needs to be achieved, the scope, the budget and the Definition of Done.
 
-The CTO translates the CEO's intent into an actionable brief with a defined outcome, scope, budget and Definition of Done.
+Before assigning the implementation, the Team Lead challenges the proposed work.
 
-### 2. Challenge before building
-
-Before implementation begins, the Team Lead asks:
-
-- Does this need to exist?
+- Does it actually need to exist?
 - Does it need to exist now?
 - Are we solving the root problem?
-- Is this the right architectural boundary?
-- Can existing functionality solve it?
-- Is there a simpler approach?
+- Is this the right place in the architecture?
+- Can we extend something that already exists?
+- Is there a simpler way to achieve the same outcome?
 
-The Architect is consulted when the decision warrants deeper technical reasoning.
+The Architect is consulted when deeper technical judgment is needed.
 
-### 3. Execute
+Workers then implement the work in isolated worktrees, test their changes and submit pull requests.
 
-Workers implement the approved direction in isolated worktrees, following the project's engineering conventions, requirements and testing policies.
+A fresh reviewer independently evaluates each implementation.
 
-### 4. Independently review
+The Team Lead owns engineering acceptance and integration. The CTO owns product acceptance.
 
-A fresh reviewer challenges the implementation in two stages.
+## Independent review
 
-**Stage 1 — Value and placement**
+One of the things I find particularly important is that a review should not begin with the code itself.
 
-Should this change exist at all? Does it serve the intended outcome? Does it belong where it was implemented?
+A reviewer can spend a significant amount of time improving an implementation that should never have existed in the first place.
 
-**Stage 2 — Engineering quality**
+For that reason, CEO Trio divides the review into two stages.
 
-Is it correct, safe, sustainable under expected load, tested, fast and lean?
+### Stage 1: Value and placement
 
-A technically correct implementation of the wrong solution is still the wrong solution.
+Does the implementation serve the intended outcome? Is it necessary? Does it belong in this module? Was there a better approach?
 
-### 5. Integrate and accept
+If the implementation fails this stage, there is little value in reviewing its individual lines of code.
 
-The Team Lead owns engineering acceptance and integration.
+### Stage 2: Engineering quality
 
-The CTO owns product acceptance.
+The implementation is evaluated in the following order:
 
-The CEO retains strategic authority.
+1. Correct
+2. Safe
+3. Holds under load
+4. Tested
+5. Fast
+6. Lean
 
-A merged pull request is evidence of engineering progress. It is not, by itself, evidence of product value.
+The author, reviewer and merger of a code change are separate roles.
+
+For consequential work, verification should include evidence that is independent of the implementation itself, such as tests derived directly from requirements or independently reproduced results.
+
+A review is not valuable simply because another AI model agreed with the first one.
 
 ## Engineering philosophy
 
-CEO Trio evaluates engineering decisions in the following order:
+AI makes generating code incredibly easy. Unfortunately, this also makes generating unnecessary code incredibly easy.
 
-**Correct → Safe → Holds under load → Tested → Fast → Lean**
+I want the organisation to favour existing functionality, simple solutions, root-cause fixes and clear architectural boundaries.
 
-The organisation favours existing functionality over duplication, necessary simplicity over speculative flexibility, and root-cause fixes over local workarounds.
+I want agents to question requirements when they do not understand the value behind them.
 
-It challenges unnecessary requirements before implementation, rather than celebrating unnecessary code afterwards.
+I do not want them to introduce abstractions, dependencies, options and additional capabilities just because they can.
 
-Minimalism never justifies compromising security, correctness, accessibility, data integrity or explicit product requirements.
+At the same time, simplicity must never come at the expense of correctness, security, data integrity, accessibility or actual product requirements.
 
-The objective is not to produce more code.
+Sometimes the right engineering decision is to write more code. Sometimes it is to delete code. Sometimes it is to build nothing at all.
 
-The objective is to produce more value.
+What matters is the outcome.
 
-## Persistence and institutional memory
+## Persistence and learning
 
-Most individual agent sessions have a finite context.
+Persistence is one of the central ideas behind CEO Trio.
 
-An engineering organisation should not.
+The more a role works with a project, the more it learns about its architecture, decisions, limitations, conventions and history.
 
-CEO Trio is designed around controlled handovers, persistent role state, version-controlled decisions, explicit ownership and recovery from interrupted execution.
+That accumulated understanding is valuable, but it cannot depend entirely on a conversation window.
 
-The organisation accumulates three forms of capital:
+CEO Trio uses structured handovers, durable role state, version-controlled knowledge and reconciliation against the actual state of the project.
 
-| Capital | What accumulates |
-|---|---|
-| **Contextual** | Understanding of the product, its architecture, history and current challenges. |
-| **Institutional** | Engineering conventions, decisions, lessons and operating procedures. |
-| **Operational** | Tooling, enforcement mechanisms, verification processes and recovery capabilities. |
+When a role approaches its context limit, it preserves what matters, compacts its context and reconstructs its operational understanding.
 
-Individual sessions may be temporary.
+Lessons from previous work can improve future operating procedures. However, agents are not authorised to independently change the governing rules under which they operate.
 
-The organisation persists through its knowledge, responsibilities and durable state.
+The intention is for the organisation to become more capable over time, without becoming increasingly complicated.
 
-## Proportional execution
-
-Not every task deserves the same amount of process.
+## Different work requires different assurance
 
 | Execution class | Intended use |
-|---|---|
-| **Fast** | Small, well-understood, low-risk changes. |
-| **Standard** | Ordinary features, bug fixes and engineering improvements. |
-| **High assurance** | Security, sensitive data, critical interfaces, concurrency, destructive operations and other consequential changes. |
+| --- | --- |
+| Fast | Small, well-understood and low-risk changes. |
+| Standard | Ordinary features, bug fixes and engineering improvements. |
+| High assurance | Security, sensitive data, critical interfaces, concurrency, destructive operations and other consequential changes. |
 
-The organisation remains the same.
+Each class uses the same organisational structure.
 
-The depth of planning, verification and assurance changes according to risk.
+The difference is the amount of planning, consultation, testing and independent verification required.
 
-Mandatory project requirements remain the minimum in every execution class.
+Mandatory project requirements apply to every class.
 
-## Governance by design
+## What success looks like
 
-CEO Trio aims to establish explicit, auditable boundaries around:
+My objective with CEO Trio is to maximise sustained product value per unit of human attention, time and money, without compromising correctness, security or maintainability.
 
-- Strategic and engineering authority.
-- Implementation, review and integration.
-- Scope and budget delegation.
-- Production releases and irreversible operations.
-- Independent verification.
-- Task ownership and recovery.
-- Changes to the organisation's own governing rules.
-
-Agents may improve their delegated operating procedures.
-
-They may not independently relax the rules that govern their authority.
-
-The objective is to evolve from an organisation that follows instructions into an organisation that operates within enforced invariants.
-
-## CEO Trio vs. task-oriented agent workflows
-
-| Task-oriented workflow | CEO Trio |
-|---|---|
-| Organised around a task | Organised around a product |
-| Agents instantiated to solve a problem | Persistent leadership with on-demand execution |
-| Context primarily serves immediate work | Institutional knowledge survives individual tasks |
-| Human coordinates execution | Human directs strategy |
-| Success measured by task completion | Success measured by accepted product value |
-| Agent-level optimisation | Organisation-level optimisation |
-
-CEO Trio is not intended to replace coding agents, orchestration frameworks or development environments.
-
-It provides an organisational model in which those capabilities can operate.
-
-## Measuring success
-
-The central objective of CEO Trio is:
-
-> Maximise sustained product value per unit of human attention, time and money, without compromising correctness, security or long-term maintainability.
-
-The organisation should be evaluated through outcomes such as:
+I am interested in measuring things such as:
 
 - Cost per accepted deliverable.
-- Lead time from intent to delivered capability.
+- Time from intent to delivered capability.
 - Engineering rework.
 - Defects discovered after integration.
-- Operational human intervention.
+- Human time spent resolving operational issues.
 - Coordination overhead.
 
-Not lines of code. Not the number of running agents. Not the number of tokens consumed.
+I am not particularly interested in how many agents are running, how many lines of code they generate or how many pull requests they open.
 
-If managing more sophisticated products progressively requires less operational human intervention, the organisation is moving in the right direction.
+I also do not consider every human interaction to be overhead.
 
-## Who is this for?
+Time spent thinking about a product, understanding an important technical concept, challenging a decision or exploring a new idea is valuable.
 
-CEO Trio is designed for:
+Time spent constantly correcting agents, relaying messages between them and managing their operational failures is what I want to reduce.
 
-- Solo founders building multiple products.
-- Engineers working with autonomous coding agents.
-- Technical leaders exploring agentic engineering.
-- Software teams experimenting with delegated AI execution.
-- Researchers and builders interested in persistent multi-agent systems.
-
-It is particularly relevant to long-lived software projects where continuity, architecture, ownership and maintainability matter as much as immediate execution speed.
+The objective is not to remove the human from software engineering. It is to make human involvement more meaningful.
 
 ## Project status
 
-**Early development — experimental.**
+CEO Trio originated from my own experience developing software with persistent AI agents.
 
-CEO Trio originated from practical experimentation with persistent AI-driven software development.
+The operating model is evolving through practical use, and its first reference implementation is built around Claude Code.
 
-The operating standard and its first reference implementation, built around Claude Code, are being refined and prepared for public distribution.
+I am publishing this project to share the methodology, learn from other engineers and explore how far this approach can be taken.
 
-The methodology is intended to be transferable across agent environments, while individual enforcement and persistence capabilities depend on the underlying harness.
+It is an experimental project. Its effectiveness, economics and reliability require further measurement and independent validation.
 
-This repository is the beginning of that public effort.
-
-CEO Trio does not currently claim formally verified security isolation, uninterrupted autonomous operation or independently validated productivity improvements.
+It is not a formally verified security framework, and I do not claim that its governance mechanisms can prevent every possible agent failure.
 
 ## Roadmap
 
-- [ ] Publish the canonical CEO Trio operating standard.
+- [ ] Publish the canonical CEO Trio standard.
 - [ ] Publish the Claude Code reference implementation.
-- [ ] Provide role definitions and project setup tooling.
-- [ ] Document persistence, compaction and handover mechanisms.
-- [ ] Document enforcement capabilities and known limitations.
+- [ ] Provide project setup tooling and role definitions.
+- [ ] Document persistence and context handover mechanisms.
+- [ ] Document governance mechanisms and their limitations.
 - [ ] Provide a reproducible example project.
-- [ ] Publish real-world case studies and operational measurements.
-- [ ] Enable independent adoption and community contributions.
-- [ ] Explore portability across additional agent environments.
+- [ ] Publish operational measurements and real-world case studies.
+- [ ] Learn from independent adoption and community feedback.
+- [ ] Explore other agent environments.
 
 ## Contributing
 
-CEO Trio is an invitation to explore a different way of organising AI-driven engineering.
+I would genuinely like to hear from people who are experimenting with similar approaches, facing similar problems or have an entirely different perspective.
 
-Contributions, experiments, criticism and alternative approaches are welcome.
+I am particularly interested in experiences from long-lived software projects, where the challenges of architectural integrity, continuity, ownership and maintainability become increasingly apparent.
 
-Particularly valuable contributions include:
+Criticism is welcome. I would rather discover a fundamental problem with the model than continue developing it around a flawed assumption.
 
-- Real-world adoption experiences.
-- Failure scenarios and recovery strategies.
-- Improvements to governance and verification.
-- Reductions in coordination overhead.
-- Reproducible performance and cost measurements.
-- Simpler mechanisms that achieve stronger guarantees.
+If you try CEO Trio, I would love to hear what worked, what failed and what you would do differently.
 
-Every proposed improvement should answer the same question that CEO Trio asks of its own engineering work:
+## A final thought
 
-**Does it genuinely need to exist?**
+I find this period in software engineering incredibly exciting.
+
+We have been given a technology that significantly expands what an individual can achieve. I believe it is our responsibility to figure out how to use that power wisely.
+
+I want to build things that matter to me, understand the important decisions behind them, and remain accountable for what I create.
+
+CEO Trio is my attempt to do that at a scale that would have been difficult to imagine only a few years ago.
 
 ## Author
 
-**Ori Atary**
+[Ori Atary](https://github.com/ori-atary)
 
 Creator and maintainer of CEO Trio.
 
-This project is driven by an interest in software engineering, organisational leadership, autonomous systems and the future of human-led AI organisations.
-
-[GitHub](https://github.com/ori-atary)
-
 ## License
 
-Licensed under the [Apache License, Version 2.0](LICENSE).
-
----
-
-*The future of software engineering may not be defined solely by how capable individual AI agents become, but by how effectively we organise them.*
-
-**Human-led. Agent-executed. Engineering-driven.**
-
-**CEO Trio.**
+[Apache License 2.0](LICENSE)
