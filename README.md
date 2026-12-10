@@ -1,3 +1,5 @@
+<img width="200" height="200" alt="CEO-Trio_LOGO" src="https://github.com/user-attachments/assets/ea3526a0-48f6-416a-98f3-2a1ca159e996" />
+
 # CEO Trio
 
 An operating model for persistent agentic engineering organisations.
