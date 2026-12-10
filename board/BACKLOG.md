@@ -30,3 +30,10 @@ A1 to A3 (the Architect's first boot) were ruled on 2026-12-11 and folded into i
 
 A4 to A6 (the Architect's answer to consult `ceo-trio-20261211-1/3`) were ruled on 2026-12-11: scope message
 `ceo-trio-20261211-1/4`. The `CLAUDE.md` line of A6 is lane E (`/5`), with the CEO's go.
+
+- **TL, from lane B's review of `ceo-trio-20261211-1` (44780a2b, PASS-WITH-MINORS).** Gauge follow-ups, size S:
+  a failed seat claim's line is lost when the rest of the prompt run also raises (two faults at once; safe, the
+  reason is just not shown); the gauge's docstring usage lines and "no output on error"; one `project_root(hook)`
+  helper for the rule repeated twice; tests for "a sub-agent never claims" and "a failed claim beside a hand-over
+  line"; `skills/compaction-roleopt/SKILL.md` (CEO-gated) should run the new seat tests and tell an installer the
+  gauge writes `.claude/trio/seats/`. Details: `board/reviews/issue-ceo-trio-20261211-1-seats-44780a2b.md`.
