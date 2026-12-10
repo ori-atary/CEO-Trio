@@ -46,10 +46,14 @@ name a file outside the repository by a placeholder, never a machine path.
   not a licence to step outside the role.
 
 ## Local procedures
+- Reading a window's spend until item 7 exists: count the distinct assistant message ids in its session transcript
+  and multiply by the installation profile's per-call price for its model. This is an approximation; say so.
 
 ## Checklist
 - [x] Ack for `ceo-trio-20261211-1/1` received.
-- [ ] The TL's revised estimate with lane A on Opus; the alarm if the total passes $95.
+- [x] The TL's revised estimate (a4c5395): lane A starts on Sonnet; lanes total about $90. With the TL window,
+  read at 24 Opus calls (about $5) so far, the projection is $110 to $115 of $120. The TL asks before any second
+  review round. A raise is the CTO's, once, by at most $60 (STANDARD §10).
 - [ ] The CEO's go to add the pytest plugin-autoload line to the installation profile.
 - [ ] Lane 0 merged; stash dropped.
 - [ ] Lane D patch ready; the CEO opens `/trio`.
