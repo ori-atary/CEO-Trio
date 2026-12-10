@@ -25,8 +25,10 @@ name a file outside the repository by a placeholder, never a machine path.
 
 ## Messages sent, not yet acknowledged
 - `ceo-trio-20261211-1/1` (brief) to the TL. Check-ins sent to the TL and the Architect.
+- `ceo-trio-20261211-1/2` (scope: the Architect's A1 to A3 folded into lane D) to the TL.
 
 ## Message ids handled since the last hand-over
+- The Architect's check-in with findings A1 to A3: ruled, backlog items 9, 3 and 4.
 
 ## Messages drafted, not sent
 
