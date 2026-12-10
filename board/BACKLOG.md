@@ -4,6 +4,11 @@ Ranked by the CTO. P0: authority, safety, integrity. P1: scrutiny, recovery, ado
 
 **In flight:** items 1, 1b, 2 and 3 under brief `ceo-trio-20261211-1` (2026-12-11).
 
+**Milestones** (the CEO's direction, `board/decisions/2026-12-11-roadmap-and-vision.md`):
+- M1, proven at home: items 1, 1b, 2 and 3 accepted; the CEO's `/trio` window here arms the guards and audits clean.
+- M2: the first adopting project, through `/trio` mode A (items 5 and 11).
+- M3: the second adopting project, the same way (item 11).
+
 | # | P | Item | Size |
 |---|---|---|---|
 | 1 | P0 | **The guards** (`tools/trio_guard.py`, STANDARD §2 I1 to I4, I6 and I8). A role guard called from each role skill's PreToolUse hook: write allowlists, read-only agent types, governing paths, all from `.claude/trio.json`, failing closed. A sub-agent guard in `.claude/settings.json` keyed on `agent_type`. Live tests with `claude -p`: CTO write refused and docs write allowed; TL code write refused while its worker's edit passes; worker merge refused; reviewer write inside the repo refused; the guard re-armed after an in-place compaction; the boot self-test; a replaced holder's write refused after a new claim; a role refused writing another role's state file. | M |
@@ -14,6 +19,8 @@ Ranked by the CTO. P0: authority, safety, integrity. P1: scrutiny, recovery, ado
 | 5 | P1 | **Adoption guide** for a project with an older trio: the audit-then-migrate path of `/trio` mode A, keeping live roles running. | S |
 | 6 | P1 | **Evaluate `claude --agent`** as the role launch, which makes the restrictions a launch property rather than a skill hook. | S |
 | 9 | P1 | **README: restore what a user needs to adopt.** The CEO's rewrite (on the remote, now `main`) keeps the essay and drops the Install, Status and Layout sections of the earlier README. Add them back as short sections after the essay, without changing the CEO's text; tick each Roadmap box only once it is true. The Architect's (docs truth). Waits for lane D of `ceo-trio-20261211-1`, whose patch adds `README.md` to the Architect's write allowlist (finding A1). | S |
+| 10 | P1 | **The vision is read.** `README.md` is the CEO's vision; the standard and skills are normative. The Architect lists every place where the standard and the README disagree, for the CEO to decide. The roles' boot and `/trio` point to the README as the vision. `CLAUDE.md` is CEO-gated and `.claude/**` changes only in `/trio`. Needed before M2. | S |
+| 11 | P1 | **Adoption in the two other projects (M2, M3),** one at a time, each through `/trio` mode A in a window the CEO opens there. Each project's audit stays in its own repository; its lessons come back here as backlog items. Starts after M1. | M |
 | 7 | P2 | **`tools/trio_metrics.py`** (STANDARD §10): lead time, review rounds, cost per accepted deliverable, the CEO's operational interventions per week, read from git and session transcripts. | M |
 | 8 | P2 | **The spend gate:** a hook that refuses new Agent spawns once a lane's grant is used, after item 7 proves the cost reading. | S |
 
