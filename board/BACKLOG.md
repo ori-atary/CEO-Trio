@@ -1,0 +1,15 @@
+# Backlog
+
+Ranked by the CTO. P0: authority, safety, integrity. P1: scrutiny, recovery, adoption. P2: measurement and economy.
+
+| # | P | Item | Size |
+|---|---|---|---|
+| 1 | P0 | **The guards** (`tools/trio_guard.py`, STANDARD §2 I1 to I4, I6 and I8). A role guard called from each role skill's PreToolUse hook: write allowlists, read-only agent types, governing paths, all from `.claude/trio.json`, failing closed. A sub-agent guard in `.claude/settings.json` keyed on `agent_type`. Live tests with `claude -p`: CTO write refused and docs write allowed; TL code write refused while its worker's edit passes; worker merge refused; reviewer write inside the repo refused; the guard re-armed after an in-place compaction; the boot self-test; a replaced holder's write refused after a new claim; a role refused writing another role's state file. | M |
+| 1b | P0 | **Seat files written by the gauge** (STANDARD §1): the UserPromptSubmit hook that sees `/<p>-<role>` writes `.claude/trio/seats/<role>.json` under a per-seat lock with an atomic replace. A different session's claim raises the generation; the same session keeps it. Tests, including two windows claiming at once. | S |
+| 2 | P0 | **The merge tool** (`tools/merge.py`): accepts a PR only on STANDARD §6's acceptance conditions, reading verdicts and per-finding waivers from `board/reviews/` and the CEO's go from `board/decisions/`. It merges in a scratch worktree, pushes, fast-forwards the main checkout, and is safe to re-run. | M |
+| 3 | P0 | **Role skills arm the guard** once item 1 lands: frontmatter hooks plus the boot self-test (a `/trio` window, since `.claude/**` is governing). | S |
+| 4 | P1 | **`docs/harness-facts.md`**: the verified Claude Code behaviours the standard rests on, with the test or the doc behind each, and the version. | S |
+| 5 | P1 | **Adoption guide** for a project with an older trio: the audit-then-migrate path of `/trio` mode A, keeping live roles running. | S |
+| 6 | P1 | **Evaluate `claude --agent`** as the role launch, which makes the restrictions a launch property rather than a skill hook. | S |
+| 7 | P2 | **`tools/trio_metrics.py`** (STANDARD §10): lead time, review rounds, cost per accepted deliverable, the CEO's operational interventions per week, read from git and session transcripts. | M |
+| 8 | P2 | **The spend gate:** a hook that refuses new Agent spawns once a lane's grant is used, after item 7 proves the cost reading. | S |

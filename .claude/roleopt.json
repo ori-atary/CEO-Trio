@@ -1,0 +1,9 @@
+{
+  "usable_tokens": 967000,
+  "compacts_at": 65,
+  "roles": {
+    "ceo-trio-cto": {"hand_off_at": 60, "oldtonew": "ceo-trio-cto-oldtonew"},
+    "ceo-trio-architect": {"hand_off_at": 60, "oldtonew": "ceo-trio-architect-oldtonew"},
+    "ceo-trio-tl": {"hand_off_at": 60, "oldtonew": "ceo-trio-tl-oldtonew"}
+  }
+}
