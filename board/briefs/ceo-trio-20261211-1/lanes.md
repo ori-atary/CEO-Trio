@@ -84,3 +84,24 @@ The TL's proposal follows each question; the Architect settles it or replaces it
    - The CEO's go: the existing shape (`kind: go`, `brief`, `paths`). It binds to the brief and the paths, not to a
      head, since the CEO approves text, not commits. A governing path (`.claude/**`) is always refused: it changes
      only in a `/trio` window.
+
+## After the consult (TL, 2026-12-11)
+The Architect's answer is `docs/consults/ceo-trio-20261211-1-3.md` (at `c3c3055`). The TL takes it whole, the replaced
+CEO's go included (it binds to branch and head), and adds the optional `ceo_only: [n]` list to the verdict.
+
+**Sequence.** The path-class function is one module that lanes A and C share, so it goes first as its own branch:
+- **A1** `issue/ceo-trio-20261211-1-paths`: `tools/trio_paths.py` and its tests. Built by lane A's worker, reviewed
+  and merged on its own. Class high-assurance (every guard and merge decision rests on it).
+- **A2** `issue/ceo-trio-20261211-1-guards`: the guards, from `main` after A1 merges, same worker.
+- **B** `issue/ceo-trio-20261211-1-seats`: starts now, in parallel with A1.
+- **C** `issue/ceo-trio-20261211-1-merge-tool`: starts after A1 merges.
+
+**Tests** run as `pytest skills tools` from now (consult §6).
+
+**Live tests** run in fixture projects outside the repository only; a role command typed in this checkout would take
+a real seat (consult §1). Caps: each `claude -p` run `--max-budget-usd 0.50` on the economical tier; lane A up to $3
+in all, lane B up to $1.
+
+**For the CTO** (asked in message, not decided here): the brief places the "replaced holder refused" live test in this
+repository after lane D. The TL recommends running it in the fixture instead, so no real seat is taken. `CLAUDE.md`'s
+test command (CEO-gated) also needs the `tools` path.
