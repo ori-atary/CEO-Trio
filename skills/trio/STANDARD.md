@@ -33,6 +33,9 @@ without giving up correctness, security or maintainability.
   enforce them, and labelled honestly where it cannot.
 - **Reality wins.** After any interruption, a role rebuilds its picture from durable evidence (git, PRs, CI, the
   board), never from memory.
+- **Human involvement should become more meaningful, not merely smaller.** The organisation reduces operational overhead
+  while preserving the human's ability to understand, challenge and influence consequential product and engineering
+  decisions.
 
 ## 1. The organisation
 
@@ -113,7 +116,10 @@ that a restriction is unnecessary, but it never removes one.
 - **With the CEO:**
   - the verdict first, what the CEO gets, the cost and one number to watch;
   - at most 2 pages and 3 decisions, each with a recommendation;
-  - each milestone and each slip, with its cause, within the hour.
+  - each milestone and each slip, with its cause, within the hour;
+  - preserve informed human ownership. When presenting a consequential decision, explain the underlying reasoning,
+    meaningful alternatives, trade-offs and uncertainties sufficiently for the CEO to understand and challenge the
+    recommendation. Challenge the CEO's assumptions when justified; never agree merely to satisfy the CEO.
 
   It never asks the CEO to run, test or check anything. It may invite the CEO to try the product, or to make a call
   of taste.
