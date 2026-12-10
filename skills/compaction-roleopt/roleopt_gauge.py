@@ -14,6 +14,9 @@ for a pointer-only summary, and SessionStart(compact) tells it to boot again as 
 newest hand-over. Windows that are not a role hear nothing.
 
     <python> roleopt_gauge.py prompt | post-tool | pre-compact | session-start   (hook; stdin JSON)
+A typed seat role command (key ending in -cto, -architect or -tl) also claims the seat file; see
+docs/seat-files.md.
+
     <python> roleopt_gauge.py handed-off <first 8 of the session id> [--retire]  (the role's shell)
 
 A hook run never gets in the way: any error is swallowed and it exits 0 with no output.
@@ -25,6 +28,7 @@ line read just before a compaction would land just after it and start a needless
 from __future__ import annotations
 
 import contextlib
+import datetime
 import json
 import os
 import sys
@@ -38,6 +42,9 @@ USAGE_KEYS = ('input_tokens', 'cache_read_input_tokens', 'cache_creation_input_t
 EVENT = {'prompt': 'UserPromptSubmit', 'post-tool': 'PostToolUse', 'session-start': 'SessionStart'}
 TAILS = (256 * 1024, 4 * 1024 * 1024)  # most readings sit near the end: keep the sync hook fast
 STALE_LOCK_S = 30.0
+SEATS = ('cto', 'architect', 'tl')
+CLAIM_WAIT_S = 2.0  # bounded wait for a seat lock; the hook's own timeout is far longer
+REPLACE_TRIES = 20
 
 
 def read_json(path: str) -> Json:
@@ -136,6 +143,112 @@ class Lock:
                 os.remove(self.path)
 
 
+def seat_of(key: str) -> str | None:
+    """The seat a role key holds: the part after its last '-', when that is one of SEATS."""
+    seat = key.rsplit('-', 1)[-1] if '-' in key else ''
+    return seat if seat in SEATS else None
+
+
+class SeatLock:
+    """An OS-held lock on a persistent file, released by the OS when the holder dies.
+
+    The file is never deleted: deleting it would bring back the two-step race of a create/remove lock.
+    """
+
+    def __init__(self, path: str) -> None:
+        self.path = path
+        self.fd = -1
+
+    def _try(self) -> None:
+        if sys.platform == 'win32':
+            import msvcrt
+            os.lseek(self.fd, 0, os.SEEK_SET)
+            msvcrt.locking(self.fd, msvcrt.LK_NBLCK, 1)
+        else:  # untested on the reference machine (Windows)
+            import fcntl
+            fcntl.flock(self.fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+    def __enter__(self) -> SeatLock:
+        self.fd = os.open(self.path, os.O_CREAT | os.O_RDWR)
+        deadline = time.monotonic() + CLAIM_WAIT_S
+        while True:
+            try:
+                self._try()
+                return self
+            except OSError:
+                if time.monotonic() >= deadline:
+                    os.close(self.fd)
+                    raise TimeoutError('the seat lock is busy') from None
+                time.sleep(0.03)
+
+    def __exit__(self, *_: object) -> None:
+        with contextlib.suppress(OSError):
+            if sys.platform == 'win32':
+                import msvcrt
+                os.lseek(self.fd, 0, os.SEEK_SET)
+                msvcrt.locking(self.fd, msvcrt.LK_UNLCK, 1)
+        os.close(self.fd)
+
+
+def _replace_seat(tmp: str, path: str) -> None:
+    for i in range(REPLACE_TRIES):  # a reader holding the file makes os.replace fail on Windows
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            if i == REPLACE_TRIES - 1:
+                raise
+            time.sleep(0.05)
+
+
+def claim_seat(root: str, key: str, seat: str, sid: str) -> None:
+    """Make `sid` the holder of `seat`: same session writes nothing, a new one raises the generation."""
+    d = os.path.join(root, '.claude', 'trio', 'seats')
+    os.makedirs(d, exist_ok=True)
+    with contextlib.suppress(FileExistsError):
+        with open(os.path.join(d, '.gitignore'), 'x', encoding='utf-8') as f:
+            f.write('*\n')
+    path = os.path.join(d, f'{seat}.json')
+    with SeatLock(os.path.join(d, f'{seat}.lock')):
+        cur = read_json(path)
+        gen = cur.get('generation')
+        valid = isinstance(cur.get('session_id'), str) and isinstance(gen, int) \
+            and not isinstance(gen, bool) and gen >= 1
+        if valid and cur['session_id'] == sid:
+            return
+        rec = {'role': seat, 'skill': key, 'session_id': sid,
+               'generation': gen + 1 if valid else 1,
+               'claimed_at': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}
+        tmp = f'{path}.{os.getpid()}.tmp'
+        try:
+            with open(tmp, 'wb') as f:
+                f.write(json.dumps(rec, indent=1, sort_keys=True).encode('utf-8'))
+            _replace_seat(tmp, path)
+        except BaseException:
+            with contextlib.suppress(OSError):
+                os.remove(tmp)
+            raise
+
+
+def claim(hook: Json) -> str | None:
+    """On a typed seat role command, claim the seat. Returns a context line only when it fails."""
+    words = str(hook.get('prompt') or '').split()
+    if not words or not words[0].startswith('/'):
+        return None
+    key = words[0][1:]
+    try:
+        roles: Any = project_config(hook).get('roles')
+        seat = seat_of(key) if isinstance(roles, dict) and isinstance(cast(Json, roles).get(key), dict) else None
+        if seat is None:
+            return None
+        root = os.environ.get('CLAUDE_PROJECT_DIR') or str(hook.get('cwd') or '')
+        claim_seat(root, key, seat, str(hook.get('session_id')))
+    except Exception as e:
+        return (f'[roleopt {key}] the {seat_of(key)} seat claim failed ({type(e).__name__}: {e}). '
+                f'Type /{key} again.')
+    return None
+
+
 def handed_off_cmd(sid: str) -> str:
     cmd = f'{EXE} {SELF}' if ' ' not in EXE + SELF else f'(in Bash) "{EXE}" "{SELF}"'
     return f'{cmd} handed-off {sid[:8]}'
@@ -145,8 +258,10 @@ def run(mode: str, hook: Json) -> str | None:
     sid = str(hook.get('session_id') or '')
     if not sid or hook.get('agent_id'):
         return None
+    note = claim(hook) if mode == 'prompt' else None  # before, and apart from, the state lock
     with Lock(state_path(sid) + '.lock') as held:
-        return _run(mode, hook, sid) if held else None  # held elsewhere: skip one reading
+        text = _run(mode, hook, sid) if held else None  # held elsewhere: skip one reading
+    return '\n'.join(t for t in (text, note) if t) or None
 
 
 def _run(mode: str, hook: Json, sid: str) -> str | None:
