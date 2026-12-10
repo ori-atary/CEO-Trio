@@ -14,8 +14,8 @@ name a file outside the repository by a placeholder, never a machine path.
 - 2026-12-11: a grant of $120 for `ceo-trio-20261211-1`: `board/decisions/2026-12-11-grant-ceo-trio-20261211-1.md`.
 
 ## Work in flight (agent task ids, brief ids)
-- `ceo-trio-20261211-1` (backlog 1, 1b, 2 and 3, plus lane 0): on file; message `ceo-trio-20261211-1/1` not yet
-  sent, since no TL window was listed at 01:09 on 2026-12-11.
+- `ceo-trio-20261211-1` (backlog 1, 1b, 2 and 3, plus lane 0): sent to the TL as message
+  `ceo-trio-20261211-1/1` on 2026-12-11, with the idle notice.
 - Lane D needs the CEO to open a `/trio` window once the TL's patch is ready. Ask then, not before.
 - Each CEO-gated merge needs a recorded go first. Lane 0's go is recorded. A lane that changes a `SKILL.md` (lane B
   may change the gauge's) needs a new go: ask the CEO when the TL reports it.
@@ -24,14 +24,11 @@ name a file outside the repository by a placeholder, never a machine path.
 ## Messages received, not yet handled
 
 ## Messages sent, not yet acknowledged
+- `ceo-trio-20261211-1/1` (brief) to the TL. Check-ins sent to the TL and the Architect.
 
 ## Message ids handled since the last hand-over
 
 ## Messages drafted, not sent
-- To the TL, `ceo-trio-20261211-1/1` (brief): "Brief ceo-trio-20261211-1 is at board/briefs/ceo-trio-20261211-1.md;
-  ack ceo-trio-20261211-1/1." Send with the idle notice once the TL window is listed.
-- Check-ins to the TL and the Architect: neither window was listed at 01:09. No seat files exist; the gauge hook
-  that writes them is lane B.
 
 ## Files outside the repo
 - The main checkout's git stash holds the CEO's original edit to the standard ("CEO's v2.1 additions to the
