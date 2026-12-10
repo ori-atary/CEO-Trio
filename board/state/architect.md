@@ -4,38 +4,25 @@ Written only by the Architect, rewritten in place at each hand-over (STANDARD §
 name a file outside the repository by a placeholder, never a machine path.
 
 ## Decisions and where each is recorded
-- None yet. First boot on 2026-12-11; the three findings from it are in `board/BACKLOG.md` ("Findings awaiting the
-  CTO's rank", A1 to A3).
+- 2026-12-11: findings A1 to A3 from the first boot, ruled by the CTO and folded into backlog items 9, 3 and 4
+  (`board/BACKLOG.md`).
+- 2026-12-11: the answer to the TL's consult `ceo-trio-20261211-1/3`, all seven questions:
+  `docs/consults/ceo-trio-20261211-1-3.md`. It is advice; the TL decides inside its brief.
+- 2026-12-11: findings A4 to A6 from that answer, in `board/BACKLOG.md`, awaiting the CTO's rank.
 
 ## Work in flight (agent task ids, brief ids)
-- `ceo-trio-20261211-1`: waiting for the TL's consults. Lanes A, B and C are high-assurance in the CTO's reading, so
-  each is consulted before building.
-  - The seat-file format shared by lanes A and B.
-  - The verdict, waiver and go record formats for lane C, and what stands in for "a PR" and "a required check".
-- No sub-agents running.
-
-**Prepared for the seat-file consult.** Read from `skills/compaction-roleopt/roleopt_gauge.py` at commit `0886cd1`;
-readings of the code, none tested:
-- The gauge's role key is the full skill name (`ceo-trio-architect`). The standard and the role skills name the seat
-  file by the short role (`architect.json`). Settle one mapping.
-- `write_json` gives up silently after 10 failed replaces. That suits gauge state and not a claim: the guard must
-  fail closed on a missing or unreadable seat file, so a lost claim shows as a refusal.
-- `Lock` takes over a dead lock by reading its age and then removing it, in two steps. Two waiters can both pass a
-  dead lock. A claim needs its read-generation-then-replace inside a lock without that gap, or a test that shows the
-  outcome is still one holder.
-- The hook swallows every error and exits 0, so a failed claim is invisible to the window. The boot's seat check is
-  what catches it.
-- `handed-off --retire` clears the gauge's role and leaves the seat file. The retired session stays the named holder
-  until the next claim. Decide whether that is wanted.
-- The seats folder is under `.claude/**` (governing) and ignored by git. The hook process writes it, not a tool
-  call, so no guard sees that write.
+- `ceo-trio-20261211-1`: the consult is answered. Lanes A, B and C build next. I wait for:
+  - the TL's choice on each point, and any objection routed through the CTO;
+  - the live-test results of lanes A and B, which settle the six open questions in `docs/harness-facts.md`.
+- No sub-agents running. The docs agent that found the citations has finished.
 
 ## Messages received, not yet handled
 
 ## Messages sent, not yet acknowledged
 
 ## Message ids handled since the last hand-over
-- The CTO's check-in of 2026-12-11 (no id; not a consequential message).
+- `ceo-trio-20261211-1/3` (the TL's consult): answered by file and acked.
+- The CTO's check-in and its rulings on A1 to A3 (no ids; not consequential messages).
 
 ## Messages drafted, not sent
 
@@ -44,14 +31,21 @@ readings of the code, none tested:
 ## Honest misses
 
 ## Lessons
+- A docs agent reads pages through an extracting fetch, so its quotes are not byte-exact. Cite the page and the
+  section and paraphrase; never present such a quote as the page's own words.
 
 ## Local procedures
 - No seat file exists until lane B lands, so fencing is a check of the session list, and it is weaker than the
   standard intends. Say so in each check-in until then.
+- A small check of a language or OS behaviour (a lock, a replace, a path match) is run inline with the interpreter
+  from the installation profile, with no file written. Its result goes into the advice, labelled "tested".
 
 ## Checklist
-- [ ] The TL's seat-file consult answered, and the format written under `docs/`.
-- [ ] The TL's record-format consult answered, and the formats written under `docs/`.
-- [ ] A1 ruled by the CTO; then backlog item 9.
-- [ ] After each merge of the brief: fix `docs/**`, and add the verified behaviours to `docs/harness-facts.md` with
-      their tests and the Claude Code version.
+- [x] The TL's seat-file consult answered.
+- [x] The TL's record-format consult answered.
+- [ ] After each merge of the brief: move that lane's part of the consult answer into the tool's own doc under
+      `docs/`, fix what the merge made untrue, and move each settled open question in `docs/harness-facts.md` into
+      the facts table with its test and the Claude Code version.
+- [ ] Lane D applied; then backlog item 9 (the README sections).
+- [ ] The live-test rows of `docs/harness-facts.md` re-run on the installed Claude Code version (raise with the CTO
+      when the lanes' live tests run, since they can carry it).
