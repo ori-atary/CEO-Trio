@@ -24,10 +24,10 @@ name a file outside the repository by a placeholder, never a machine path.
 ## Messages received, not yet handled
 
 ## Messages sent, not yet acknowledged
-- `ceo-trio-20261211-1/1` (brief) to the TL. Check-ins sent to the TL and the Architect.
-- `ceo-trio-20261211-1/2` (scope: the Architect's A1 to A3 folded into lane D) to the TL.
 
 ## Message ids handled since the last hand-over
+- The TL's acks of `ceo-trio-20261211-1/1` and `/2`. Lane plan: `board/briefs/ceo-trio-20261211-1/lanes.md`. Lane A
+  on Opus, with the reason recorded; a revised per-lane estimate was asked for.
 - The Architect's check-in with findings A1 to A3: ruled, backlog items 9, 3 and 4.
 
 ## Messages drafted, not sent
@@ -48,7 +48,9 @@ name a file outside the repository by a placeholder, never a machine path.
 ## Local procedures
 
 ## Checklist
-- [ ] Ack for `ceo-trio-20261211-1/1` received.
+- [x] Ack for `ceo-trio-20261211-1/1` received.
+- [ ] The TL's revised estimate with lane A on Opus; the alarm if the total passes $95.
+- [ ] The CEO's go to add the pytest plugin-autoload line to the installation profile.
 - [ ] Lane 0 merged; stash dropped.
 - [ ] Lane D patch ready; the CEO opens `/trio`.
 - [ ] Product acceptance on the TL's report.
