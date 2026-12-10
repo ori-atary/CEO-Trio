@@ -7,8 +7,13 @@ Contract
   load_config(path)          -> dict   read a file, then parse_config; a missing file raises ConfigError
   to_repo_relative(p, root)  -> str | None
                                        the repo-relative POSIX path of a tool call's path, or None when the
-                                       path lies outside the repository ("." is the root itself)
+                                       path lies outside the repository ("." is the root itself). Raises
+                                       PathError for a path it cannot place: not a string, not absolute,
+                                       starting with "~", or still UNC or device form after resolution.
+                                       Callers treat PathError as "refuse".
   classify(rel, config)      -> str    "governing", "ceo_gated", "code" or "docs"
+
+Both errors subclass ValueError, so a caller may catch that one type and fail closed.
 
 Rules
   - Classes are checked in that order, most protective first; a path in no list is "code".
@@ -18,7 +23,13 @@ Rules
     `.worktrees/x/.claude/trio.json` is governing.
   - to_repo_relative resolves both sides with os.path.realpath, so a symlink or junction cannot disguise the
     target, and compares case-insensitively on Windows. Either separator is accepted; `..` is resolved.
+    On Windows the forms `\\\\?\\X:\\...`, `//?/X:/...` and the Git Bash `/x/...` (one letter) are first
+    rewritten to `X:\\...`, because writes through them land inside the repository.
     On Windows, trailing dots and spaces in a segment are dropped, as the file system drops them.
+
+Merge tool: classify takes raw names, not git's quoted output, and `git diff --name-only` hides the source
+side of a rename. List files with `git diff --no-renames -z --name-only` (NUL-separated, nothing quoted), so
+both the old and the new path of a rename are classed.
 
 Importing from a hook: a hook runs `python -I`, which does not put the script's folder on sys.path. A caller
 that lives in `tools/` adds its own folder first:
@@ -29,14 +40,19 @@ that lives in `tools/` adds its own folder first:
 """
 import json
 import os
+import re
 from pathlib import PurePosixPath
 
 CLASSES = ("governing", "ceo_gated", "code", "docs")  # check order; "code" is also the fallback
 _WORKTREES = ".worktrees"
 
 
-class ConfigError(Exception):
+class ConfigError(ValueError):
     """The config is missing, not JSON, or its `paths` section is absent or malformed. Callers fail closed."""
+
+
+class PathError(ValueError):
+    """A path that cannot be placed safely in the repository. Callers refuse the call."""
 
 
 def parse_config(text):
@@ -51,21 +67,43 @@ def parse_config(text):
         patterns = paths.get(name)
         if not isinstance(patterns, list) or not all(isinstance(p, str) and p for p in patterns):
             raise ConfigError("trio.json paths.%s must be a list of non-empty strings" % name)
+        for pattern in patterns:
+            # a pattern like these never matches, so one typo would empty a class silently
+            if "\\" in pattern or any(seg in ("", ".", "..") for seg in pattern.split("/")):
+                raise ConfigError("trio.json paths.%s: bad pattern %r (no backslash, leading or trailing "
+                                  "slash, or . and .. segments)" % (name, pattern))
     return config
 
 
 def load_config(path):
     try:
-        with open(path, encoding="utf-8") as handle:
+        with open(path, encoding="utf-8-sig") as handle:
             text = handle.read()
     except OSError as exc:
         raise ConfigError("cannot read trio.json: %s" % exc) from None
     return parse_config(text)
 
 
+def _absolute(path):
+    if not isinstance(path, str):
+        raise PathError("path is not a string")
+    text = path.replace("\\", "/")
+    if os.name == "nt":
+        if text[:4] == "//?/":
+            text = text[4:]  # `\\?\X:\...` is `X:\...`; `\\?\UNC\...` is left non-absolute and refused below
+        match = re.match(r"/([A-Za-z])(?:/|$)", text)
+        if match:  # Git Bash `/d/...`
+            text = match.group(1) + ":" + text[2:]
+    if text.startswith("~") or not os.path.isabs(text) or (os.name == "nt" and text.startswith("//")):
+        raise PathError("path is not an absolute path inside a drive: %r" % path)
+    return text
+
+
 def to_repo_relative(path, root):
     root_real = os.path.realpath(root)
-    target = os.path.realpath(os.path.join(root_real, str(path).replace("\\", "/")))
+    target = os.path.realpath(_absolute(path))
+    if target.replace("\\", "/").startswith("//"):
+        raise PathError("path resolves to a UNC or device form: %r" % path)
     root_n, target_n = os.path.normcase(root_real), os.path.normcase(target)
     if target_n != root_n and not target_n.startswith(root_n.rstrip(os.sep) + os.sep):
         return None
@@ -76,7 +114,9 @@ def to_repo_relative(path, root):
 
 
 def classify(rel, config):
-    parts = [p for p in str(rel).replace("\\", "/").split("/") if p and p != "."]
+    if not isinstance(rel, str):
+        raise PathError("path is not a string")
+    parts = [p for p in rel.replace("\\", "/").split("/") if p and p != "."]
     while len(parts) >= 2 and parts[0].lower() == _WORKTREES:
         parts = parts[2:]
     posix = PurePosixPath(*parts) if parts else PurePosixPath(".")

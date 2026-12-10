@@ -121,6 +121,23 @@ def test_parse_bad(text):
     _bad(text)
 
 
+@pytest.mark.parametrize("pattern", [
+    ".claude\\**", "/.claude/**", "docs/", "/", "a//b", "./docs/**", "docs/./x", "../x", "a/../b", ".", "..",
+])
+def test_parse_bad_pattern(pattern):
+    _bad(json.dumps({"paths": {**CONFIG["paths"], "governing": [pattern]}}))
+
+
+def test_load_file_with_bom(tmp_path):
+    f = tmp_path / "c.json"
+    f.write_bytes(b"\xef\xbb\xbf" + json.dumps(CONFIG).encode())
+    assert tp.load_config(f) == CONFIG
+
+
+def test_errors_are_value_errors():
+    assert issubclass(tp.ConfigError, ValueError) and issubclass(tp.PathError, ValueError)
+
+
 def test_parse_none_raises_config_error():
     _bad(None)
 
@@ -146,13 +163,16 @@ def root(tmp_path):
     return r
 
 
-def test_relative_inputs(root):
-    assert tp.to_repo_relative("a/b.py", root) == "a/b.py"
-    assert tp.to_repo_relative("a\\b.py", root) == "a/b.py"
-    assert tp.to_repo_relative("./a//b.py", root) == "a/b.py"
-    assert tp.to_repo_relative("sub/../a.py", root) == "a.py"
-    assert tp.to_repo_relative(".", root) == "."
-    assert tp.to_repo_relative("sub/..", root) == "."
+def _abs(root, tail):
+    return str(root) + os.sep + tail
+
+
+def test_inputs_with_odd_separators(root):
+    assert tp.to_repo_relative(_abs(root, "a/b.py"), root) == "a/b.py"
+    assert tp.to_repo_relative(_abs(root, "a\\b.py"), root) == "a/b.py"
+    assert tp.to_repo_relative(_abs(root, "./a//b.py"), root) == "a/b.py"
+    assert tp.to_repo_relative(_abs(root, "sub/../a.py"), root) == "a.py"
+    assert tp.to_repo_relative(_abs(root, "sub/.."), root) == "."
 
 
 def test_absolute_inside(root):
@@ -162,12 +182,55 @@ def test_absolute_inside(root):
 
 def test_absolute_outside_and_escape(root):
     assert tp.to_repo_relative(str(root.parent / "outside" / "f"), root) is None
-    assert tp.to_repo_relative("../outside/f", root) is None
-    assert tp.to_repo_relative("sub/../../f", root) is None
-    assert tp.to_repo_relative("..\\f", root) is None
+    assert tp.to_repo_relative(_abs(root, "../outside/f"), root) is None
+    assert tp.to_repo_relative(_abs(root, "sub/../../f"), root) is None
+    assert tp.to_repo_relative(_abs(root, "..\\f"), root) is None
     # a sibling sharing the root's name as a prefix is outside
     (root.parent / "repo2").mkdir()
     assert tp.to_repo_relative(str(root.parent / "repo2" / "f"), root) is None
+
+
+@pytest.mark.parametrize("bad", ["a/b.py", ".claude/trio.json", "../x", ".", "", "~/x", "~", "~\\x", None, 5, b"/x"])
+def test_non_absolute_or_non_string_raises(root, bad):
+    with pytest.raises(tp.PathError):
+        tp.to_repo_relative(bad, root)
+
+
+def test_classify_non_string_raises():
+    for bad in (None, 5, b"x"):
+        with pytest.raises(tp.PathError):
+            tp.classify(bad, CONFIG)
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows path forms")
+class TestWindowsForms:
+    def _gov(self, form, root):
+        rel = tp.to_repo_relative(form, root)
+        assert rel.lower() == ".worktrees/x/.claude/trio.json", form
+        assert tp.classify(rel, CONFIG) == "governing"
+
+    def test_extended_length_prefix(self, root):
+        plain = str(root / ".worktrees" / "x" / ".claude" / "trio.json")
+        self._gov("\\\\?\\" + plain, root)
+        self._gov("//?/" + plain.replace("\\", "/"), root)
+        self._gov("\\\\?\\" + plain.upper(), root)
+
+    def test_git_bash_drive_form(self, root):
+        plain = str(root / ".worktrees" / "x" / ".claude" / "trio.json").replace("\\", "/")
+        self._gov("/" + plain[0].lower() + plain[2:], root)
+        self._gov("/" + plain[0].upper() + plain[2:], root)
+
+    def test_extended_length_outside_is_outside(self, root):
+        assert tp.to_repo_relative("\\\\?\\" + str(root.parent / "outside" / "f"), root) is None
+
+    @pytest.mark.parametrize("form", [
+        "\\\\localhost\\D$\\x\\f", "//localhost/D$/x/f", "\\\\?\\UNC\\localhost\\D$\\x\\f",
+        "//?/UNC/localhost/D$/x/f", "\\\\server\\share\\f", "\\\\?\\Volume{1}\\f", "/tmp/x", "/x", "/",
+        "D:rel\\f",
+    ])
+    def test_unc_and_unplaceable_forms_raise(self, root, form):
+        with pytest.raises(tp.PathError):
+            tp.to_repo_relative(form, root)
 
 
 def test_worktree_target_end_to_end(root):
@@ -179,7 +242,7 @@ def test_worktree_target_end_to_end(root):
 @pytest.mark.skipif(os.name != "nt", reason="Windows case and name rules")
 def test_windows_case_and_trailing_dot(root):
     assert tp.to_repo_relative(str(root).upper() + "\\SUB\\F.PY", root).lower() == "sub/f.py"
-    rel = tp.to_repo_relative(".claude/trio.json. ", root)
+    rel = tp.to_repo_relative(_abs(root, ".claude/trio.json. "), root)
     assert tp.classify(rel, CONFIG) == "governing"
 
 
@@ -196,12 +259,12 @@ def _link(target, link):
 
 def test_link_cannot_disguise(root, tmp_path):
     _link(root / "sub", root / "link")
-    assert tp.to_repo_relative("link/f.py", root) == "sub/f.py"
+    assert tp.to_repo_relative(_abs(root, "link/f.py"), root) == "sub/f.py"
     _link(tmp_path / "outside", root / "esc")
-    assert tp.to_repo_relative("esc/f.py", root) is None
+    assert tp.to_repo_relative(_abs(root, "esc/f.py"), root) is None
     (root / ".claude").mkdir()
     _link(root / ".claude", root / "innocent")
-    rel = tp.to_repo_relative("innocent/trio.json", root)
+    rel = tp.to_repo_relative(_abs(root, "innocent/trio.json"), root)
     assert tp.classify(rel, CONFIG) == "governing"
 
 
