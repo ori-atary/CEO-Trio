@@ -36,5 +36,5 @@ name a file outside the repository by a placeholder, never a machine path.
 
 ## Checklist
 - [ ] Lane 0 reviewed, merged, CTO told (CTO drops the stash).
-- [ ] Architect's consult answered; spawn A (Opus), B, C (Sonnet).
+- [ ] Architect's consult answered; spawn A, B, C (Sonnet; Opus only after a failed round).
 - [ ] Lane D patch after A and B merge.

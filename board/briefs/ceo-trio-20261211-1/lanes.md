@@ -11,9 +11,10 @@ questions put to the Architect. Baseline before any lane: `main` at `62edd78`, s
 
 ## Lane A: the guards (`tools/trio_guard.py`)
 - Branch `issue/ceo-trio-20261211-1-guards`. Class **high-assurance** (authority, a public interface, fail-closed).
-- Worker on the **strong tier (Opus)**, per STANDARD §1: this lane is the authority mechanism itself, and its edge
-  cases (path normalisation, case and separators on Windows, `..`, symlinks, fail closed on bad config) are where a
-  correlated miss costs most. B and C stay on the economical tier and escalate only after a failed review round.
+- Worker on the **economical tier (Sonnet)**, escalated to Opus only after a failed review round (STANDARD §1). The
+  TL first chose Opus for this lane (its edge cases are where a correlated miss costs most); the revised estimate
+  below shows Opus would take the brief to about $113 of the $120 grant, leaving no margin for a failed round, so the
+  reviewer (Opus) carries the independence instead.
 - Challenge: must exist (I1 to I4, I6, I8 are policy until it does); right module per the brief; no simpler road,
   since a hook is the only veto the harness gives. A wrong choice costs a guard that refuses honest work or passes a
   forbidden write; the live tests are the evidence.
@@ -33,6 +34,20 @@ questions put to the Architect. Baseline before any lane: `main` at `62edd78`, s
 
 ## Lane D: arming
 - After A and B merge. The TL prepares one patch file in this folder; the CEO's `/trio` window applies it.
+
+## Estimate (USD, read against the harness; each agent start counted)
+| Lane | Worker | Reviews | Total | CTO's figure |
+|---|---|---|---|---|
+| 0 | 1 Sonnet start, ~$2 | 1 Opus, ~$2 | ~$4 | $3 |
+| A | Sonnet, ~$20 | 1 to 2 Opus, ~$10 | ~$30 | $30 |
+| B | Sonnet, ~$10 | 1 to 2 Opus, ~$6 | ~$16 | $15 |
+| C | Sonnet, ~$20 | 1 to 2 Opus, ~$10 | ~$30 | $30 |
+| D | TL prepares, no worker | none (governing, CEO's window) | ~$5 | $10 |
+| Live tests | `claude -p`, capped each | | ~$5 | $5 |
+| **Total** | | | **~$90** | $50 to $95 |
+
+With lane A on Opus the total would be about $113. The TL window's own turns also draw on the grant and are not in
+these figures; the TL cannot read its own spend from inside the window, so the CTO reads it from the harness.
 
 ## Questions to the Architect (consult `ceo-trio-20261211-1/3`)
 The TL's proposal follows each question; the Architect settles it or replaces it.
