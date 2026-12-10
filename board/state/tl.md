@@ -7,7 +7,7 @@ name a file outside the repository by a placeholder, never a machine path.
 - Lane plan, classes and models of `ceo-trio-20261211-1`: `board/briefs/ceo-trio-20261211-1/lanes.md`.
 
 ## Work in flight (agent task ids, brief ids)
-- `ceo-trio-20261211-1` lane 0: worker running in `.worktrees/ceo-trio-20261211-1-standard-additions`.
+- `ceo-trio-20261211-1` lane 0: merged at `7ef331b` (PASS at `861ccd61`), accepted by the CTO.
 - Lanes A, B, C: waiting for the Architect's answer to consult `ceo-trio-20261211-1/3`.
 
 ## Messages received, not yet handled
@@ -28,13 +28,16 @@ name a file outside the repository by a placeholder, never a machine path.
 ## Lessons
 - The main checkout is shared with the CTO and the Architect: a `git pull` can race their commits. Check
   `git status` before acting on a pull error, and never `reset --hard` there.
+- `git commit -- <path>` does not take a new file: `git add -- <path>` first, and chain the merge only after the
+  record's push succeeds.
 
 ## Local procedures
 - On this machine the suite needs a global pytest plugin's autoload disabled; the env var goes into every
   sub-agent brief (asked the CTO to add it to the installation profile).
 - No seat file exists until lane B lands; say so in each check-in.
+- Ask the CTO before starting any second review round on any lane (the grant has little slack).
 
 ## Checklist
-- [ ] Lane 0 reviewed, merged, CTO told (CTO drops the stash).
+- [x] Lane 0 reviewed, merged, accepted; the CTO dropped the stash.
 - [ ] Architect's consult answered; spawn A, B, C (Sonnet; Opus only after a failed round).
 - [ ] Lane D patch after A and B merge.
