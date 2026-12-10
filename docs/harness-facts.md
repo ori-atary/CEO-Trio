@@ -3,8 +3,9 @@
 The Claude Code behaviours the standard rests on, each with its source. Re-verify after a Claude Code upgrade before
 relying on one.
 
-- **"live test" rows** were verified on Windows 11 with Claude Code 2.1.340 to 2.1.341 (December 2026). The installed
-  version was 2.1.345 on 2026-12-11, and those rows have not been re-run on it.
+- **"live test" rows** were verified on Windows 11 with Claude Code 2.1.340 to 2.1.341 (December 2026), unless the
+  row names another version. The installed version was 2.1.345 on 2026-12-11, and the older rows have not been re-run
+  on it.
 - **"docs" rows** name the page and section of the Claude Code documentation. Rows marked "read 2026-12-11" were read
   that day through a fetch that extracts page text, so their wording here is a paraphrase, not a quotation.
 
@@ -23,8 +24,10 @@ relying on one.
 | SessionStart with matcher `compact` fires after an automatic compaction, and the session continues on its own | live test |
 | Automatic compaction fires 15k to 20k tokens below the `--autocompact` value | live test |
 | An asynchronous PostToolUse hook's output can arrive a turn late, even after a compaction; the gauge's hook must be synchronous | live test |
-| Every hook's input carries `session_id`, the current session's id | docs (hooks reference, "Common input fields"), read 2026-12-11 |
-| When a skill or custom command is typed, UserPromptSubmit's `prompt` holds the line as typed, not the expanded skill | docs (hooks reference, "UserPromptSubmit input"), read 2026-12-11 |
+| Every hook's input carries `session_id`, the current session's id | docs (hooks reference, "Common input fields"), read 2026-12-11; live test on 2.1.345 for UserPromptSubmit (the raw input logged) |
+| When a skill or custom command is typed, UserPromptSubmit's `prompt` holds the line as typed, not the expanded skill | docs (hooks reference, "UserPromptSubmit input"), read 2026-12-11; live test on 2.1.345 |
+| A headless `claude -p` run whose prompt is a skill command fires UserPromptSubmit like a typed one, and each such run is a new session id | live test on 2.1.345 |
+| The Write tool turns a Git Bash path (`/d/...`) into a drive path (`D:\...`) before it writes | seen once in a sub-agent on 2.1.345 by a reviewer; not a designed test |
 | UserPromptSubmit also fires on turns the harness starts by itself, such as a scheduled loop's iteration | docs (hooks reference, the lifecycle table), read 2026-12-11 |
 | `CLAUDE_CODE_SESSION_ID` is set in Bash, PowerShell and hook subprocesses; it equals the hook input's `session_id` and changes on `/clear` | docs (environment variables), read 2026-12-11 |
 | A PreToolUse hook that exits with code 2 blocks the tool call, and its stderr is the message | docs (hooks reference, "Exit code 2"), read 2026-12-11 |
@@ -52,3 +55,10 @@ settles it.
 | For a sub-agent working in a git worktree, does `CLAUDE_PROJECT_DIR` name the session's project root or the worktree? | the sub-agent guard |
 | Does `onFailure: block` block the call when a hook cannot start or times out? | the guard's command |
 | Do a skill's frontmatter hooks survive a compaction? | the role guard's re-arm |
+| Which form of `file_path` does a PreToolUse hook receive: the path as the model wrote it, or the path the tool will write? | the guards' path handling |
+
+## A trap when testing on Windows
+
+This one is Git Bash, not Claude Code. Git Bash rewrites an argument that starts with `/`, such as a typed
+`/<role key>`, into a Windows path under its own install folder. A test that passes a slash command to `claude -p`
+from Git Bash sets `MSYS_NO_PATHCONV=1` first (seen in a live test, 2026-12-11).

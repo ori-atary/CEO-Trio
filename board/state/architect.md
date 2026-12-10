@@ -14,6 +14,12 @@ name a file outside the repository by a placeholder, never a machine path.
   none needed a fix. Its go record names the branch and the last commit that touched the standard, as §7 of the
   consult answer asks.
 
+- 2026-12-11: the answer to consult `ceo-trio-20261211-1/6` (where the path module strips a worktree prefix):
+  `docs/consults/ceo-trio-20261211-1-6.md`. The TL adopted it with both riders.
+- 2026-12-11: lane B merged. `docs/seat-files.md` (written in the lane) was read against the merged gauge and is
+  true; one consequence was added to it (only a typed prompt claims). Lane B's live-test facts are in
+  `docs/harness-facts.md`.
+
 ## Work in flight (agent task ids, brief ids)
 - `ceo-trio-20261211-1`: the consult is answered. Lanes A, B and C build next. I wait for:
   - the TL's choice on each point, and any objection routed through the CTO;

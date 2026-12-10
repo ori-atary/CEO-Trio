@@ -26,6 +26,10 @@ and the part of the key after its last `-` is `cto`, `architect` or `tl`. Exampl
 `/clear` gives a window a new session id, so its next role command raises the generation. Seat files are per
 checkout. A role command typed anywhere (a headless run too) takes the seat there.
 
+Only a prompt claims. When the model invokes the role skill itself, as in the re-boot after a compaction, no prompt
+is submitted and nothing is written: the seat file must already name that session. So a window gets its seat from
+the role command being typed in it at least once after the gauge with this feature is installed.
+
 ## Lock
 
 The claim runs before, and independently of, the gauge's per-session state lock, so a busy reading never skips it.
