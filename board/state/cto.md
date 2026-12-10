@@ -10,7 +10,8 @@ name a file outside the repository by a placeholder, never a machine path.
   pushed on top of the CEO's README revisions, with the CEO's README kept whole; `install.ps1` run, and the old
   skill copies are backed up in the installation folder.
 - 2026-12-11: the CEO's two additions to the standard, with three copy fixes:
-  `board/decisions/2026-12-11-standard-additions.md`. They land as lane 0 of `ceo-trio-20261211-1`.
+  `board/decisions/2026-12-11-standard-additions.md`. Landed as lane 0 of `ceo-trio-20261211-1`: merged at
+  7ef331b, PASS at 861ccd61; the CTO accepted it on 2026-12-11 after reading the merged text.
 - 2026-12-11: a grant of $120 for `ceo-trio-20261211-1`: `board/decisions/2026-12-11-grant-ceo-trio-20261211-1.md`.
 
 ## Work in flight (agent task ids, brief ids)
@@ -26,6 +27,7 @@ name a file outside the repository by a placeholder, never a machine path.
 ## Messages sent, not yet acknowledged
 
 ## Message ids handled since the last hand-over
+- The TL's lane 0 report: accepted.
 - The TL's acks of `ceo-trio-20261211-1/1` and `/2`. Lane plan: `board/briefs/ceo-trio-20261211-1/lanes.md`. Lane A
   on Opus, with the reason recorded; a revised per-lane estimate was asked for.
 - The Architect's check-in with findings A1 to A3: ruled, backlog items 9, 3 and 4.
@@ -33,8 +35,6 @@ name a file outside the repository by a placeholder, never a machine path.
 ## Messages drafted, not sent
 
 ## Files outside the repo
-- The main checkout's git stash holds the CEO's original edit to the standard ("CEO's v2.1 additions to the
-  standard"). Drop it once lane 0 merges.
 - The pre-install skill copies sit in a dated backup folder in the installation folder.
 
 ## Honest misses
@@ -55,6 +55,6 @@ name a file outside the repository by a placeholder, never a machine path.
   read at 24 Opus calls (about $5) so far, the projection is $110 to $115 of $120. The TL asks before any second
   review round. A raise is the CTO's, once, by at most $60 (STANDARD §10).
 - [ ] The CEO's go to add the pytest plugin-autoload line to the installation profile.
-- [ ] Lane 0 merged; stash dropped.
+- [x] Lane 0 merged and accepted; stash dropped.
 - [ ] Lane D patch ready; the CEO opens `/trio`.
 - [ ] Product acceptance on the TL's report.
