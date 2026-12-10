@@ -22,4 +22,4 @@ Ranked by the CTO. P0: authority, safety, integrity. P1: scrutiny, recovery, ado
 A1 to A3 (the Architect's first boot) were ruled on 2026-12-11 and folded into items 9, 3 and 4.
 
 A4 to A6 (the Architect's answer to consult `ceo-trio-20261211-1/3`) were ruled on 2026-12-11: scope message
-`ceo-trio-20261211-1/4`. The `CLAUDE.md` line of A6 waits for the CEO's go.
+`ceo-trio-20261211-1/4`. The `CLAUDE.md` line of A6 is lane E (`/5`), with the CEO's go.
