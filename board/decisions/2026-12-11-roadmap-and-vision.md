@@ -5,7 +5,7 @@ kind: direction
 # Roadmap to adoption, and the README as the vision
 
 **The CEO's words:** "i do want to run eventually to "/trio" here, test correctness and verify success, and then
-with the updated standard and skills, implement that in mayassist and taffine projects, and updating the CEO-Trio,
+with the updated standard and skills, implement that in [two other projects], and updating the CEO-Trio,
 which should serve as standard - make sure to have the repo readme (which i personally written) as a vision document
 to be aware of. while the skills should function as standard."
 
