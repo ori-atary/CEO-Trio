@@ -62,16 +62,22 @@ CONFIG = {
     ("unlisted/file.bin", "code"),
     ("x", "code"),
     (".", "code"),
-    # worktree prefix is stripped
-    (".worktrees/x/.claude/trio.json", "governing"),
-    (".WORKTREES/x/.claude/trio.json", "governing"),
-    (".worktrees/x/skills/trio/SKILL.md", "ceo_gated"),
-    (".worktrees/x/board/y.md", "docs"),
-    (".worktrees/x/.worktrees/y/.claude/z", "governing"),
+    # git names are classed literally: a worktree prefix is not stripped
+    (".worktrees/x/docs/payload.py", "code"),
+    (".worktrees/x/board/reviews/fake.md", "code"),
+    (".worktrees/x/README.md", "code"),
+    (".worktrees/x/.claude/trio.json", "code"),
+    (".claude", "code"),
     (".worktrees/x", "code"),
 ])
 def test_classify(path, expected):
     assert tp.classify(path, CONFIG) == expected
+
+
+@pytest.mark.parametrize("bad", ["docs/../.claude/settings.json", "docs\\..\\.claude\\x", "..", "a/.."])
+def test_classify_dotdot_raises(bad):
+    with pytest.raises(tp.PathError):
+        tp.classify(bad, CONFIG)
 
 
 def test_most_protective_class_wins():
@@ -206,7 +212,7 @@ def test_classify_non_string_raises():
 class TestWindowsForms:
     def _gov(self, form, root):
         rel = tp.to_repo_relative(form, root)
-        assert rel.lower() == ".worktrees/x/.claude/trio.json", form
+        assert rel.lower() == ".claude/trio.json", form
         assert tp.classify(rel, CONFIG) == "governing"
 
     def test_extended_length_prefix(self, root):
@@ -219,6 +225,12 @@ class TestWindowsForms:
         plain = str(root / ".worktrees" / "x" / ".claude" / "trio.json").replace("\\", "/")
         self._gov("/" + plain[0].lower() + plain[2:], root)
         self._gov("/" + plain[0].upper() + plain[2:], root)
+
+    def test_worktree_through_prefix_forms(self, root):
+        plain = str(root / ".worktrees" / "x" / ".claude" / "trio.json")
+        for form in ("\\\\?\\" + plain, "/" + plain[0].lower() + plain[2:].replace("\\", "/")):
+            rel = tp.to_repo_relative(form, root)
+            assert tp.classify(rel, CONFIG) == "governing", form
 
     def test_extended_length_outside_is_outside(self, root):
         assert tp.to_repo_relative("\\\\?\\" + str(root.parent / "outside" / "f"), root) is None
@@ -233,10 +245,26 @@ class TestWindowsForms:
             tp.to_repo_relative(form, root)
 
 
-def test_worktree_target_end_to_end(root):
-    rel = tp.to_repo_relative(str(root / ".worktrees" / "x" / ".claude" / "trio.json"), root)
-    assert rel == ".worktrees/x/.claude/trio.json"
-    assert tp.classify(rel, CONFIG) == "governing"
+@pytest.mark.parametrize("tail,expected,cls", [
+    (".worktrees/x/.claude/trio.json", ".claude/trio.json", "governing"),
+    (".WORKTREES/X/.CLAUDE/trio.json", ".claude/trio.json", "governing"),
+    (".worktrees/x/.worktrees/y/.claude/z", ".claude/z", "governing"),
+    (".worktrees/x/skills/trio/SKILL.md", "skills/trio/SKILL.md", "ceo_gated"),
+    (".worktrees/x/board/y.md", "board/y.md", "docs"),
+    (".worktrees/x/a.py", "a.py", "code"),
+    (".worktrees/x", ".worktrees/x", "code"),
+    (".worktrees", ".worktrees", "code"),
+])
+def test_worktree_target_end_to_end(root, tail, expected, cls):
+    rel = tp.to_repo_relative(_abs(root, tail), root)
+    assert rel.lower() == expected.lower()
+    assert tp.classify(rel, CONFIG) == cls
+
+
+def test_realpath_to_unc_is_refused(root, monkeypatch):
+    monkeypatch.setattr(os.path, "realpath", lambda p: "\\\\localhost\\X$\\f" if "esc" in str(p) else str(p))
+    with pytest.raises(tp.PathError):
+        tp.to_repo_relative(_abs(root, "esc"), root)
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Windows case and name rules")

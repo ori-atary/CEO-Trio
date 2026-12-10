@@ -11,16 +11,24 @@ Contract
                                        PathError for a path it cannot place: not a string, not absolute,
                                        starting with "~", or still UNC or device form after resolution.
                                        Callers treat PathError as "refuse".
-  classify(rel, config)      -> str    "governing", "ceo_gated", "code" or "docs"
+  classify(rel, config)      -> str    "governing", "ceo_gated", "code" or "docs"; raises PathError for a
+                                       non-string or a name with a ".." segment
+
+The guard calls to_repo_relative first and then classify. The merge tool calls classify directly on raw git
+names; classify takes every name literally, so `.worktrees/x/docs/a.md` in a git tree is a path in no list,
+which is "code".
 
 Both errors subclass ValueError, so a caller may catch that one type and fail closed.
 
 Rules
   - Classes are checked in that order, most protective first; a path in no list is "code".
-  - Patterns use PurePosixPath.full_match(..., case_sensitive=False): `**` spans any depth (zero segments
-    included), `*` stays inside one segment. Python 3.13 or later.
-  - A path inside `.worktrees/<slug>/` is classed by its path within that worktree, so
-    `.worktrees/x/.claude/trio.json` is governing.
+  - Patterns use PurePosixPath.full_match(..., case_sensitive=False): `**` spans any number of segments
+    (none included in the middle of a pattern, so `skills/**/*.py` matches `skills/x.py`); a trailing `/**`
+    needs at least one name below its folder, so `.claude/**` does not match `.claude` itself. `*` stays
+    inside one segment. Python 3.13 or later.
+  - to_repo_relative strips `.worktrees/<slug>/` (repeatedly) when a path remains after the slug, so a disk
+    path inside a worktree gets its name within that worktree and `.worktrees/x/.claude/trio.json` is
+    governing. `.worktrees` and `.worktrees/<slug>` alone stay literal. classify never strips.
   - to_repo_relative resolves both sides with os.path.realpath, so a symlink or junction cannot disguise the
     target, and compares case-insensitively on Windows. Either separator is accepted; `..` is resolved.
     On Windows the forms `\\\\?\\X:\\...`, `//?/X:/...` and the Git Bash `/x/...` (one letter) are first
@@ -110,6 +118,8 @@ def to_repo_relative(path, root):
     parts = [p for p in target[len(root_real):].replace("\\", "/").split("/") if p]
     if os.name == "nt":
         parts = [p.rstrip(" .") or p for p in parts]
+    while len(parts) >= 3 and parts[0].lower() == _WORKTREES:
+        parts = parts[2:]
     return "/".join(parts) or "."
 
 
@@ -117,8 +127,8 @@ def classify(rel, config):
     if not isinstance(rel, str):
         raise PathError("path is not a string")
     parts = [p for p in rel.replace("\\", "/").split("/") if p and p != "."]
-    while len(parts) >= 2 and parts[0].lower() == _WORKTREES:
-        parts = parts[2:]
+    if ".." in parts:
+        raise PathError("name has a .. segment: %r" % rel)
     posix = PurePosixPath(*parts) if parts else PurePosixPath(".")
     for name in CLASSES:
         if any(posix.full_match(p, case_sensitive=False) for p in config["paths"][name]):
