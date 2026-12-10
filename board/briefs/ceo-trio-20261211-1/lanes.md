@@ -105,3 +105,11 @@ in all, lane B up to $1.
 **For the CTO** (asked in message, not decided here): the brief places the "replaced holder refused" live test in this
 repository after lane D. The TL recommends running it in the fixture instead, so no real seat is taken. `CLAUDE.md`'s
 test command (CEO-gated) also needs the `tools` path.
+
+## Notes collected for lane D's patch
+- `.git/**` and (optional, consult `/6`) `.worktrees/**` in the governing list (A1 reviews).
+- Workers refused the record folders `board/reviews/**` and `board/decisions/**` (consult §5).
+- The role skills' boot text no longer says the seat hook is not built (Architect, after lane B).
+- After arming, each role window needs its role command typed once: only a submitted prompt claims a seat, and
+  with no seat file the guard refuses everything (Architect, after lane B). The CTO tells the CEO.
+- A2's refusal message for a non-drive path says "give a full drive path" (A1 round 2).
