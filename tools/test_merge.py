@@ -1142,6 +1142,9 @@ def test_read_blobs_skips_the_contents_of_a_non_blob_object(tmp_path):
 # ------------------------------------------------------------- the guard probe, round 2 (review of 4edfe428)
 
 GUARD_TEXT = (TOOLS / "trio_guard.py").read_text(encoding="utf-8")
+# A hook script's path in the settings tests: deliberately not the tool's own guard path (mt.GUARD_ENTRY) and free of
+# either generation of the project's name, so the rename script leaves it alone and the two stay different.
+SETTINGS_GUARD = "tools/second_guard.py"
 MAIN_WINDOW_BRANCH = "            return 0  # the main window: not the sub-agent guard's business\n"
 
 
@@ -1174,10 +1177,10 @@ def hooks_settings(script):
 def test_the_guard_entry_comes_from_the_settings_hook_command(tmp_path):
     (tmp_path / ".claude").mkdir()
     (tmp_path / "tools").mkdir()
-    (tmp_path / "tools" / "atrio_guard.py").write_text("pass\n", encoding="utf-8")
+    (tmp_path / "tools" / "second_guard.py").write_text("pass\n", encoding="utf-8")
     assert mt.guard_entries(str(tmp_path)) == [mt.GUARD_ENTRY]  # no settings file: the constant
-    (tmp_path / ".claude" / "settings.json").write_text(hooks_settings("tools/atrio_guard.py"), encoding="utf-8")
-    assert mt.guard_entries(str(tmp_path)) == ["tools/atrio_guard.py"]
+    (tmp_path / ".claude" / "settings.json").write_text(hooks_settings(SETTINGS_GUARD), encoding="utf-8")
+    assert mt.guard_entries(str(tmp_path)) == [SETTINGS_GUARD]
     (tmp_path / ".claude" / "settings.json").write_text("{}", encoding="utf-8")
     assert mt.guard_entries(str(tmp_path)) == [mt.GUARD_ENTRY]  # armed with nothing: the constant
     (tmp_path / ".claude" / "settings.json").write_text("{not json", encoding="utf-8")
@@ -1186,11 +1189,11 @@ def test_the_guard_entry_comes_from_the_settings_hook_command(tmp_path):
 
 
 def test_the_probe_runs_the_script_the_settings_name_not_the_constant(fx):
-    # After the rename the hook names tools/atrio_guard.py; tools/trio_guard.py is gone and the merge passes.
-    fx.records({".claude/settings.json": hooks_settings("tools/atrio_guard.py"),
-                "tools/atrio_guard.py": GUARD_TEXT})
+    # The hook names a script other than the tool's constant path; the constant path is gone and the merge passes.
+    fx.records({".claude/settings.json": hooks_settings(SETTINGS_GUARD),
+                SETTINGS_GUARD: GUARD_TEXT})
     head = fx.branch("issue/h1", {})
-    git(fx.work, "rm", "-q", "tools/trio_guard.py")
+    git(fx.work, "rm", "-q", mt.GUARD_ENTRY)
     git(fx.work, "commit", "-q", "-m", "drop the old name")
     git(fx.work, "push", "-q", "-f", "origin", "HEAD:refs/heads/issue/h1")
     head = git(fx.work, "rev-parse", "HEAD")
@@ -1200,10 +1203,10 @@ def test_the_probe_runs_the_script_the_settings_name_not_the_constant(fx):
 
 
 def test_a_broken_script_named_by_the_settings_is_refused_though_the_constant_one_works(fx):
-    fx.records({".claude/settings.json": hooks_settings("tools/atrio_guard.py"),
-                "tools/atrio_guard.py": GUARD_TEXT})
-    head = _guard_branch(fx, "h2", "tools/atrio_guard.py", GUARD_TEXT + "\ndef broken(:\n")
-    refused(fx.run("issue/h2", head), fx, fx.origin_main(), "tools/atrio_guard.py", "as expected")
+    fx.records({".claude/settings.json": hooks_settings(SETTINGS_GUARD),
+                SETTINGS_GUARD: GUARD_TEXT})
+    head = _guard_branch(fx, "h2", SETTINGS_GUARD, GUARD_TEXT + "\ndef broken(:\n")
+    refused(fx.run("issue/h2", head), fx, fx.origin_main(), SETTINGS_GUARD, "as expected")
 
 
 # ------------------------------------------------------------------------ the guard probe, round 3 (review of 9544824c)
@@ -1270,10 +1273,10 @@ def test_a_hook_command_with_no_script_is_not_a_guard(tmp_path):
 
 
 def test_a_broken_script_behind_the_docs_form_of_the_hook_command_is_refused(fx):
-    command = '"$TRIO_PY" -I "$CLAUDE_PROJECT_DIR"/tools/atrio_guard.py subagent || exit 2'
-    fx.records({".claude/settings.json": hook_command_settings(command), "tools/atrio_guard.py": GUARD_TEXT})
-    head = _guard_branch(fx, "h3", "tools/atrio_guard.py", GUARD_TEXT + "\ndef broken(:\n")
-    refused(fx.run("issue/h3", head), fx, fx.origin_main(), "tools/atrio_guard.py", "as expected")
+    command = '"$TRIO_PY" -I "$CLAUDE_PROJECT_DIR"/%s subagent || exit 2' % SETTINGS_GUARD
+    fx.records({".claude/settings.json": hook_command_settings(command), SETTINGS_GUARD: GUARD_TEXT})
+    head = _guard_branch(fx, "h3", SETTINGS_GUARD, GUARD_TEXT + "\ndef broken(:\n")
+    refused(fx.run("issue/h3", head), fx, fx.origin_main(), SETTINGS_GUARD, "as expected")
 
 
 def test_a_hook_command_naming_a_script_the_result_lacks_refuses_the_merge(fx):
