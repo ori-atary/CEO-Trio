@@ -1,15 +1,15 @@
 ---
-name: ceo-trio-architect-oldtonew
+name: atrio-architect-oldtonew
 description: >
-  Hands the Architect seat of the CEO-Trio repository over: in place at the gauge's 60 % line, so the same window boots
-  again as /ceo-trio-architect after the compaction; or to a new window, only when the CEO or the CTO asks. Use when
-  the gauge says to run /ceo-trio-architect-oldtonew, when the CEO runs it, or when the CEO or the CTO asks to hand the
+  Hands the Architect seat of the ATRIO repository over: in place at the gauge's 60 % line, so the same window boots
+  again as /atrio-architect after the compaction; or to a new window, only when the CEO or the CTO asks. Use when
+  the gauge says to run /atrio-architect-oldtonew, when the CEO runs it, or when the CEO or the CTO asks to hand the
   Architect over.
 ---
 
-# /ceo-trio-architect-oldtonew
+# /atrio-architect-oldtonew
 
-The rules: `skills/trio/STANDARD.md` §8.
+The rules: `skills/atrio/STANDARD.md` §8.
 
 ## In place (the default)
 1. Reach a safe step: no docs change half-written, no advice owed to a lane left unsent.
@@ -20,11 +20,11 @@ The rules: `skills/trio/STANDARD.md` §8.
 4. Run the `handed-off` command that the gauge's 60 % line gives. If no line gave one, run from the repo root, in
    Bash: `"<PY>" -I skills/compaction-roleopt/roleopt_gauge.py handed-off <first 8 of $CLAUDE_CODE_SESSION_ID>`.
 
-The compaction follows, and this window boots again as `/ceo-trio-architect`.
+The compaction follows, and this window boots again as `/atrio-architect`.
 
 ## To a new window (only when the CEO or the CTO asks)
 1. Stop your own sub-agents and verify their work is saved: they die with this window.
 2. Steps 1 to 3 above, with the line "Architect handing over to a new window".
 3. Run the same `handed-off` command with `--retire`.
-4. Tell the CTO: the CEO opens a new window with the Architect launch line, then `/ceo-trio-architect`, then closes
+4. Tell the CTO: the CEO opens a new window with the Architect launch line, then `/atrio-architect`, then closes
    this one. The new session's claim raises the seat's generation.
