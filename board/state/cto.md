@@ -38,7 +38,8 @@ building.
     until then.
   - A2 failed round 1 at 2ebf6591 (an unnamed sub-agent type passed every rule). Round 2 is approved: fail closed
     for unknown types.
-  - A2 and C come after A1. C carries the mode, ignored-name and fast-forward checks
+  - C failed round 1 at 2eccc819 (a crafted `-s ours` merge commit). Round 2 is approved: refuse merge commits on
+    the branch, and refuse to run until lane D's nested patterns are on main. Brief 1 projects to about $145. C carries the mode, ignored-name and fast-forward checks
     (`docs/consults/ceo-trio-20261211-1-20.md`).
   - D: one `/trio` patch for the CEO's window. It also holds brief 2's lane T `.claude/` changes and brief 3's
     allowlist change.
