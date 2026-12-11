@@ -18,3 +18,7 @@ brief: ceo-trio-20261211-4
 never through a branch. A branch that touches `board/**` is refused by the merge tool, because roles read briefs and
 state files at boot (the TL's finding from lane C's fifth review). This goes into the N3 plus D patch, which the CEO
 sees in the `/atrio` window.
+
+**Forward line, 2026-12-11 (the CTO, under this ruling's stated purpose).** Control characters (category Cc) hide text
+the same way: an escape sequence, or a carriage return that overwrites a line. The refusal also covers Cc, except
+TAB, LF, and CR directly before LF (N2b's review, Should-fix 1). `main` holds none. Reported to the CEO the same day.
