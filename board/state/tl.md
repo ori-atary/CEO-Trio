@@ -27,7 +27,7 @@ CTO for a measurement before each new review or fold. Run at most two agents at 
 - **Next, in order (at two agents; ask the CTO to measure first):**
   1. **README review:** branch `issue/ceo-trio-20261211-4-readme` at 775a81c (worker `a0a9ee4e789ad93f5`, done: links
      check, the three approved lines byte for byte, suite 1473/7). One scoped review; the CEO's go is
-     `board/decisions/2026-12-11-readme-atrio.md` (forward line, d380d64).
+     `board/decisions/2026-12-11-readme-atrio.md` (forward line, d380d64). BEFORE its review (the CTO): the badge and "Project status" show v2.2 until the cut-over (README worker), and the runbook freeze step sets v2.3 in the README with the standard, harness-checked (N5 worker). Both at the next free slot.
   2. N3+D fresh review: `issue/ceo-trio-20261211-4-governing-3` 19d0678 (`.claude/**` only) plus
      `-governing-tests-2` be6086c. Composed tree: 1865 passed, check live. Earlier FAIL `...-governing-2-80fc4a74.md`.
      Worker `af29c120fe0bee7a6` (idle). Never merged by the TL: the governance window applies it.
