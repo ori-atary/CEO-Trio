@@ -38,3 +38,6 @@ CTO's options:
    The retrospective practice itself is a later item, framed from that future project's needs.
 
 None of this changes the standard. The seven rules say what must hold; the kit is their default implementation.
+
+   **And for this repository:** "but for CEO-Trio as standard - everything approved holds." The fields and rules above
+   stand for the standard as decided. Only the retrospective practice is framed from that future project.
