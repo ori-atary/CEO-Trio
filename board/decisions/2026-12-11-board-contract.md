@@ -22,3 +22,6 @@ decisions followed, each choosing between the CTO's options:
    contract"): "Approve this text". This is the CEO's go for lane S. A worker puts the seven rules into the standard
    word for word, as one section with a pointer from §12. The reviewer checks them word for word. The CTO binds this
    go to the reviewed head before the merge.
+
+**Bound** on 2026-12-11 to `9162432c`: PASS, with the seven rules byte-identical to the approved text, as §13 with a
+one-line §12 pointer and nothing else changed (`board/reviews/issue-ceo-trio-20261211-3-board-contract-9162432c.md`).
