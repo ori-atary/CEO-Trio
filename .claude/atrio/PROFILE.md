@@ -1,15 +1,18 @@
 # Project profile: ATRIO
 
 **What it is:** the ATRIO standard and the Claude Code harness that runs it. The product is text (the standard,
-the skills) plus small Python tools (the context gauge, soon the guards and the merge tool). It is public under
+the skills) plus small Python tools (the context gauge, the guards and the merge tool). It is public under
 Apache-2.0.
 
 **Stack:** Markdown; Python 3.14, standard library only; pytest for tests; PowerShell for `install.ps1`. No other
 dependencies. A new dependency needs the CEO's go.
 
 **Tests:** `<PY> -m pytest skills tools -q -p no:cacheprovider` (`<PY>` from `~/.claude/atrio/LOCAL.md`). Tests run on
-the machine; there is no CI yet. Every tool change has tests and a live test with a headless `claude -p` run where
-it touches hooks. A live test costs real money: state it first, and keep it under $1 unless the brief grants more.
+the machine; there is no CI yet. Every tool change has tests, and one that touches hooks also has a live test. Live
+tests are the TL's alone: workers and reviewers never start `claude`. The TL starts it only in the capped form,
+`claude -p` with `--max-budget-usd` set, the working folder inside a scratch fixture outside the project and its
+parent, and each run announced to the CTO (`board/decisions/2026-12-11-guard-claude-starts.md`). A live test costs
+real money: keep it under $1 unless the brief grants more.
 
 **Branches and merges:**
 - `main` is the integration branch, and the main checkout stays on it, because `install.ps1` links `skills/` into
@@ -32,8 +35,8 @@ it touches hooks. A live test costs real money: state it first, and keep it unde
   the CEO's go recorded in `board/decisions/`, because once merged they govern every project on the machine.
 - governing: `**/.claude/**`, `**/.mcp.json`, `**/.worktreeinclude`, `**/.gitattributes`, `.git/**`, `.worktrees/**`.
   Changed only in an `/atrio` window the CEO opens.
-- main only: `board/**`. The roles write it directly on `main`, never through a branch; the merge tool's refusal of a
-  branch that touches it comes with lane N2b of brief ceo-trio-20261211-4.
+- main only: `board/**`. The roles write it directly on `main`, never through a branch; the merge tool refuses a branch
+  that touches it.
 
 **Board:**
 - `board/BACKLOG.md`: the one backlog, written by the CTO alone.

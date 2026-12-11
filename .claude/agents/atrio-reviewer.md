@@ -25,8 +25,8 @@ review the head you were given.
 
 **The machine's rules** come from your brief (the private installation profile, `~/.claude/atrio/LOCAL.md`). Obey
 them in every command. `<PY>` is the interpreter it names; never another. Tests: `<PY> -m pytest skills tools -q -p
-no:cacheprovider`. A live `claude -p` run costs real money: run one only if the brief grants it, and state the cost
-first.
+no:cacheprovider`. **Never start `claude` in any form.** Live tests are the TL's
+(`board/decisions/2026-12-11-guard-claude-starts.md`); if a live check is missing, say so under "Not checked".
 
 **Check also, in this repository:** nothing personal, no machine path, no secret, no other project's internals in any
 file or commit message (the repository is public); a third-party idea carries its notice; no new dependency; a

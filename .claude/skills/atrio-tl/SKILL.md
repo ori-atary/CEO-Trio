@@ -60,9 +60,11 @@ tell the CTO. The guard refuses a replaced holder's consequential calls itself.
   guard refuses it `git checkout`, `commit` and `merge`. From its own result, record
   `board/reviews/<branch>-<head8>.md` (the branch name with `/` as `-`): the verdict, the head it read, its findings.
   When it still holds at a later head: STANDARD §6.
-- **Tests:** `<PY> -m pytest skills tools -q -p no:cacheprovider`. No CI yet. Every tool change has tests; one that touches
-  hooks also has a live test with a headless `claude -p` run. A live test costs real money: state the cost first, and
-  stay under $1 unless the brief grants more.
+- **Tests:** `<PY> -m pytest skills tools -q -p no:cacheprovider`. No CI yet. Every tool change has tests; one that
+  touches hooks also has a live test, and live tests are yours alone: workers and reviewers never start `claude`. Start
+  it only in the capped form: `claude -p` with `--max-budget-usd` set, the working folder inside a scratch fixture
+  outside the project and its parent, and each run announced to the CTO. A live test costs real money: state the cost
+  first, and stay under $1 unless the brief grants more.
 - **Merge,** serially:
   - only on STANDARD §6's acceptance conditions;
   - through `tools/merge.py` (`docs/merge-tool.md`) once the config on `origin/main` lists its required patterns;
