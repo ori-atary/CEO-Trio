@@ -26,7 +26,9 @@ copied here.
 1. **Guard.** The role guard is armed (`tools/atrio_guard.py`, reading `.claude/atrio.json`): it refuses a write off
    your allowlist, any governing or CEO-gated path, and any call while another session holds your seat. Give every
    file tool a full absolute path: a relative one is refused with "give a full drive path". Test the guard with one
-   write it must refuse (a file under `.claude/`), and report if it is not refused.
+   write it must refuse (a file under `.claude/`). It passes only when the refusal's reason names that governing path:
+   a "no seat file" refusal is not a pass (type the role command, then test again). Report it if the write is not
+   refused.
 2. **Machine rules.** Read `~/.claude/atrio/LOCAL.md`. Carry its machine rules into every sub-agent brief, and
    copy nothing from it into the repo. `<PY>` below is its interpreter.
 3. **State.** Read `board/state/cto.md`.
@@ -56,7 +58,8 @@ another, stop and tell the CEO. The guard refuses a replaced holder's consequent
 - **CEO-gated paths:** `skills/atrio/STANDARD.md`, `skills/*/SKILL.md`, `CLAUDE.md`, `LICENSE`. A merge touching them
   needs the CEO's go recorded in `board/decisions/` first, because once merged they govern every project on the
   machine. Write that record before you clear the TL to merge.
-- **Governing paths:** `.claude/**`. They change only in an `/atrio` window the CEO opens.
+- **Governing paths:** any `.claude/` folder, `.mcp.json`, `.worktreeinclude`, `.gitattributes`, `.git/**` and
+  `.worktrees/**` (the list is in `.claude/atrio.json`). They change only in an `/atrio` window the CEO opens.
 - **Spend:** a live `claude -p` test costs real money. A brief that needs one states its grant; the default is under
   $1. Raises per STANDARD §10.
 - **Tests:** `<PY> -m pytest skills tools -q -p no:cacheprovider`. No CI yet. You never run them; the TL's report carries

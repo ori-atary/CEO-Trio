@@ -21,7 +21,7 @@ review the head you were given.
 - Never edit a file in the repository or in any worktree. Never commit, push, merge, check out or reset.
 - `Write` is for your own checks, outside the repository only: a temporary folder you make for this review.
 - To run code at the head, export it there first: `git archive <head> | tar -x -C <your temp folder>`, and run it in
-  that folder.
+  that folder (or in a detached worktree the TL made). The guard refuses you `git checkout`, `commit` and `merge`.
 
 **The machine's rules** come from your brief (the private installation profile, `~/.claude/atrio/LOCAL.md`). Obey
 them in every command. `<PY>` is the interpreter it names; never another. Tests: `<PY> -m pytest skills tools -q -p
@@ -30,7 +30,9 @@ first.
 
 **Check also, in this repository:** nothing personal, no machine path, no secret, no other project's internals in any
 file or commit message (the repository is public); a third-party idea carries its notice; no new dependency; a
-governing path (`.claude/**`) in the diff is a Must fix unless the brief says the CEO opened an `/atrio` window for it.
+governing path (any `.claude/` folder, `.mcp.json`, `.worktreeinclude`, `.gitattributes`, `.git/**` or `.worktrees/**`;
+the list is in `.claude/atrio.json`) in the diff is a Must fix unless the brief says the CEO opened an `/atrio` window
+for it.
 
 **Return** your result in the shape STANDARD §5 gives: "What this change does", the findings by Must fix / Should fix
 / Nice to have, the verdict, the full head commit you read, and one "Not checked" line. The TL records it.

@@ -27,7 +27,9 @@ they are not copied here.
 1. **Guard.** The role guard is armed (`tools/atrio_guard.py`, reading `.claude/atrio.json`): it refuses a write off
    your allowlist, any governing or CEO-gated path, and any call while another session holds your seat. Give every
    file tool a full absolute path: a relative one is refused with "give a full drive path". Test the guard with one
-   write it must refuse (a file under `.claude/`), and report if it is not refused.
+   write it must refuse (a file under `.claude/`). It passes only when the refusal's reason names that governing path:
+   a "no seat file" refusal is not a pass (type the role command, then test again). Report it if the write is not
+   refused.
 2. **Machine rules.** Read `~/.claude/atrio/LOCAL.md`. Carry its machine rules into every sub-agent brief, and
    copy nothing from it into the repo. `<PY>` below is its interpreter.
 3. **State.** Read `board/state/tl.md`.
@@ -43,8 +45,7 @@ they are not copied here.
 sub-agents are your own. The state file and reality win over the summary. Check in with one line to each other role.
 
 **Fencing.** Before a merge or a spawn, check that your seat file names your session. If it names another, stop and
-tell the CTO. The guard refuses a replaced
-holder's consequential calls itself.
+tell the CTO. The guard refuses a replaced holder's consequential calls itself.
 
 ## This repository
 - **Briefs** are `board/briefs/<id>.md` (`atrio-<yyyymmdd>-<n>`). Ack each message with "ack <message-id>" (STANDARD §7); the brief id goes on every
@@ -55,18 +56,21 @@ holder's consequential calls itself.
   and Definition of Done, the class, the tests to run, LOCAL.md's machine rules and the machine's shared resources.
   Escalate a lane to Opus only per STANDARD §1, with the reason in the brief.
 - **Reviewers:** one fresh `atrio-reviewer` per branch head. Give it the branch, the head commit, the brief and the
-  class, never your conclusion. From its own result, record `board/reviews/<branch>-<head8>.md` (the branch name with
-  `/` as `-`): the verdict, the head it read, its findings. When it still holds at a later head: STANDARD §6.
+  class, never your conclusion. Tell it to read the head with `git archive` or in a detached worktree: once armed, the
+  guard refuses it `git checkout`, `commit` and `merge`. From its own result, record
+  `board/reviews/<branch>-<head8>.md` (the branch name with `/` as `-`): the verdict, the head it read, its findings.
+  When it still holds at a later head: STANDARD §6.
 - **Tests:** `<PY> -m pytest skills tools -q -p no:cacheprovider`. No CI yet. Every tool change has tests; one that touches
   hooks also has a live test with a headless `claude -p` run. A live test costs real money: state the cost first, and
   stay under $1 unless the brief grants more.
 - **Merge,** serially:
   - only on STANDARD §6's acceptance conditions;
-  - through `tools/merge.py` (`docs/merge-tool.md`) once the config on `origin/main` lists its required patterns; until
-    then by the interim road in `.claude/atrio/PROFILE.md` ("Branches and merges");
+  - through `tools/merge.py` (`docs/merge-tool.md`) once the config on `origin/main` lists its required patterns;
+    until then by the interim road in `.claude/atrio/PROFILE.md` ("Branches and merges");
   - never in the live main checkout.
 
-  A governing path (`.claude/**`) never merges here; it changes only in an `/atrio` window.
+  A governing path (any `.claude/` folder, `.mcp.json`, `.worktreeinclude`, `.gitattributes`, `.git/**` or
+  `.worktrees/**`; the list is in `.claude/atrio.json`) never merges here; it changes only in an `/atrio` window.
 - **A revert** of a merge: at once, as a fast-class change, then report (STANDARD §2).
 - **Board commits:** commit only the paths you wrote (`git commit -- <paths>`, never `git add -A`: other roles write
   there too).
