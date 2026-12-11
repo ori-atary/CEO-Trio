@@ -31,7 +31,6 @@ import json
 import os
 import re
 import shlex
-import subprocess
 import sys
 
 sys.dont_write_bytecode = True  # a hook must leave no __pycache__ in the checkout it guards
@@ -59,8 +58,6 @@ WRAPPERS = ("command", "env", "sudo", "nohup", "time", "exec", "if", "then", "do
 GIT_OPTIONS_WITH_ARG = ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env")
 SEAT_READ_TRIES = 5
 INTERPRETERS = ("py", "pypy", "pythonw", "node", "bash", "sh", "zsh", "dash", "pwsh", "powershell")
-PUSH_OPTIONS_WITH_ARG = ("--repo", "-o", "--push-option", "--receive-pack", "--exec")
-GIT_TIMEOUT_S = 5
 _ENV_ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 
 
@@ -209,18 +206,16 @@ def _simple_commands(command, depth=0):
 
 
 def _git(args):
-    """(subcommand, its arguments, the -C folders in order) of a git command line, skipping git's own options."""
-    i, folders = 0, []
+    """(subcommand, its arguments) of a git command line, skipping git's own options (`-C <folder>` included)."""
+    i = 0
     while i < len(args):
         if args[i] in GIT_OPTIONS_WITH_ARG:
-            if args[i] == "-C" and i + 1 < len(args):
-                folders.append(args[i + 1])
             i += 2
         elif args[i].startswith("-"):
             i += 1
         else:
-            return args[i].lower(), args[i + 1:], folders
-    return None, [], folders
+            return args[i].lower(), args[i + 1:]
+    return None, []
 
 
 def _runs_merge_tool(program, args):
@@ -244,67 +239,38 @@ def _runs_merge_tool(program, args):
     return False
 
 
-def _current_branch(folder):
-    """The branch checked out in `folder`: its name, "" for a detached HEAD, None when it cannot be read."""
-    folder = os.fspath(folder) if isinstance(folder, os.PathLike) else folder
-    if not isinstance(folder, str) or not os.path.isdir(folder):
-        return None
-    try:
-        done = subprocess.run(["git", "-C", folder, "symbolic-ref", "--short", "-q", "HEAD"], capture_output=True,
-                              text=True, timeout=GIT_TIMEOUT_S, stdin=subprocess.DEVNULL)
-    except (OSError, subprocess.SubprocessError):
-        return None
-    if done.returncode == 0:
-        return done.stdout.strip()
-    return "" if done.returncode == 1 and not done.stderr.strip() else None
+PLAIN_BRANCH = re.compile(r"^[A-Za-z0-9._/-]+$")
 
 
-def _push_arguments(rest):
-    """The positional arguments of `git push` (remote first), without its options."""
-    out, i = [], 0
-    while i < len(rest):
-        if rest[i] in PUSH_OPTIONS_WITH_ARG:
-            i += 2
-        else:
-            if not rest[i].startswith("-"):
-                out.append(rest[i])
-            i += 1
-    return out
-
-
-def _pushes_to(rest, branches, current):
-    """True when `git push <rest>` may update one of `branches`, or "unreadable" when it depends on a branch that
-    cannot be read. `current()` gives the checked-out branch (see _current_branch); an implicit target (no refspec,
-    or any refspec HEAD or @) includes that branch."""
-    wanted = [tp.fold(b) for b in branches]
-    if "--all" in rest or "--mirror" in rest:
-        return True
-    refspecs = _push_arguments(rest)[1:]
-    for arg in refspecs:
-        ref = arg.lstrip("+").split(":")[-1]
-        if tp.fold(ref.removeprefix("refs/heads/")) in wanted:
-            return True
-    if not refspecs or any(arg.lstrip("+") in ("HEAD", "@") for arg in refspecs):
-        branch = current()
-        return "unreadable" if branch is None else tp.fold(branch) in wanted
-    return False
+def _push_allowed(rest, protected):
+    """A worker or an unnamed type pushes in one form only: `git push [-u|--set-upstream] origin <branch>`, the
+    branch a literal plain name that is not a protected one. Every other form is refused: it is not parsed."""
+    if rest[:1] in (["-u"], ["--set-upstream"]):
+        rest = rest[1:]
+    if len(rest) != 2 or rest[0] != "origin":
+        return False
+    branch = rest[1]
+    folded = tp.fold(branch)
+    return (bool(PLAIN_BRANCH.match(branch)) and not branch.startswith(("-", "refs/")) and ".." not in branch
+            and folded != "head"
+            and folded not in [tp.fold(b) for b in protected])
 
 
 def _command_flags(command):
     """What a command line does that the guards care about: {"merge": the line runs a merge or the merge tool,
-    "pushes": [(the arguments after `git push`, the -C folders)], "git": the set of git subcommands used}."""
+    "pushes": [the arguments after each `git push`], "git": the set of git subcommands used}."""
     merges, pushes, git_subs = False, [], set()
     for program, args in _simple_commands(command):
         if _runs_merge_tool(program, args):
             merges = True
         if program == "git":
-            sub, rest, folders = _git(args)
+            sub, rest = _git(args)
             if sub:
                 git_subs.add(sub)
             if sub == "merge":
                 merges = True
             if sub == "push":
-                pushes.append((rest, folders))
+                pushes.append(rest)
         elif program == "gh":
             words = [a for a in args if not a.startswith("-")]
             if any(words[i:i + 2] == ["pr", "merge"] for i in range(len(words))):
@@ -393,19 +359,6 @@ def _name_list(entry, key, agent):
     raise Refuse("trio.json sub_agents.%s.%s is malformed; the guard refuses" % (agent, key))
 
 
-def _branch_reader(cwd, folders):
-    """A function giving the branch a push would run in: the hook's cwd, moved by each `git -C <folder>`.
-    Its `folder` attribute is that folder, for messages."""
-    folder = cwd if isinstance(cwd, str) else None
-    for step in folders:
-        folder = os.path.join(folder, tp.from_git_bash(step)) if folder is not None else None
-
-    def read():
-        return _current_branch(folder)
-    read.folder = folder
-    return read
-
-
 def subagent_decide(hook, root):
     """Raise Refuse unless the sub-agent named by the hook's agent_type may make this call."""
     agent = hook.get("agent_type")
@@ -445,14 +398,11 @@ def subagent_decide(hook, root):
         if branches:
             integration = config.get("integration_branch", "main")
             targets = list(dict.fromkeys(branches + ([integration] if isinstance(integration, str) else [])))
-            for rest, folders in flags["pushes"]:
-                reader = _branch_reader(hook.get("cwd"), folders)
-                hit = _pushes_to(rest, targets, reader)
-                if hit == "unreadable":
-                    raise Refuse("%s: cannot read the branch in %s; name it: git push origin issue/<slug>"
-                                 % (agent, reader.folder))
-                if hit:
-                    raise Refuse("%s never pushes to %s (I3)" % (agent, " or ".join(targets)))
+            for rest in flags["pushes"]:
+                if not _push_allowed(rest, targets):
+                    raise Refuse("%s pushes only as: git push [-u] origin <branch>, a plain branch name that is "
+                                 "not %s; %r is not that form (I3)"
+                                 % (agent, " or ".join(targets), "git push " + " ".join(rest)))
         if entry.get("no_commit_or_push") is True and flags["git"] & set(REVIEWER_GIT_REFUSED):
             raise Refuse("%s changes nothing it reviews: no %s (I4)"
                          % (agent, ", ".join(sorted(flags["git"] & set(REVIEWER_GIT_REFUSED)))))

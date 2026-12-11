@@ -372,109 +372,79 @@ def test_command_scanner_ignores_other_commands(command):
     assert not flags(command)["merge"], command
 
 
-@pytest.mark.parametrize("command,hit", [
-    ("git push origin main", True), ("git push origin HEAD:main", True), ("git push origin +main", True),
-    ("git push origin issue/x:refs/heads/main", True), ("git push --all", True), ("git push --mirror origin", True),
-    ("git push origin :main", True), ("git push --delete origin main", True), ("git push -f origin MAIN", True),
-    ("git push origin issue/x", False), ("git push -u origin issue/ceo-trio-1-guards", False), ("git push", False),
-    ("git push origin issue/main-fix", False), ("git push origin HEAD:issue/x", False),
-])
-def test_push_to_main_with_an_explicit_target(command, hit):
-    pushes = flags(command)["pushes"]
-    assert pushes
-    # an implicit target is not read here: "git push" on a branch that is not main is not a hit
-    assert any(tg._pushes_to(rest, ["main"], lambda: "feature") for rest, _ in pushes) is hit
-
-
-def git_repo(path, branch):
-    path.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["git", "init", "-q", "-b", branch, str(path)], check=True, timeout=60)
-    return path
-
-
-IMPLICIT = ["git push", "git push origin", "git push origin HEAD", "git push -u origin HEAD", "git push origin @",
-            "git push --force origin HEAD", "git push --repo r origin HEAD", "git push -o ci.skip origin HEAD",
-            "git push 2>&1", "git push 2>&1 | tail -3", "git push origin HEAD 2>&1",
-            "git push -u origin HEAD 2>/dev/null", "git push > out.txt", "git push &> log",
-            "git push >> out.txt 2>&1", "git push 2> err.txt", "git push origin issue/x HEAD", "git push origin @ x/y"]
+PUSH_ALLOWED = [
+    "git push origin issue/x", "git push -u origin issue/ceo-trio-x", "git push --set-upstream origin issue/x",
+    "git push origin issue/x 2>&1", "git push origin issue/x 2>&1 | tail -3", "git push -u origin issue/x > out.txt",
+    "git push origin feature_1.2-b", "git -C D:/r/.worktrees/x push origin issue/x", "git -C ../w -c a=b push origin x",
+    "cd w && git push -u origin issue/x", "git push origin issue/main-fix", "git push origin mainline",
+    "git push origin 'issue/x'", 'git push origin "issue/x"',  # quotes around a plain literal change nothing
+]
+PUSH_REFUSED = [
+    # implicit, and the forms of earlier rounds
+    "git push", "git push origin", "git push origin HEAD", "git push -u origin HEAD", "git push origin @",
+    "git push --force origin HEAD", "git push --repo r origin HEAD", "git push -o ci.skip origin HEAD",
+    "git push 2>&1", "git push 2>&1 | tail -3", "git push origin HEAD 2>&1", "git push -u origin HEAD 2>/dev/null",
+    "git push > out.txt", "git push &> log", "git push >> out.txt 2>&1", "git push 2> err.txt",
+    "git push origin issue/x HEAD", "git push origin @ x/y", "git push origin *>&1", "git push *>&1",
+    # substitution, quoting, refspecs
+    "git push -u origin $(git branch --show-current)", 'git push origin "$(git rev-parse --abbrev-ref HEAD)"',
+    "git push origin `git branch --show-current`", "git push origin $BRANCH", "git push origin ${B}",
+    "git push origin 'issue/x'; git push origin \"$(git rev-parse HEAD)\"",
+    "git push origin main", "git push origin MAIN", "git push origin Main", "git push -u origin main",
+    "git push origin issue/x:main", "git push origin HEAD:main", "git push origin +main", "git push origin :main",
+    "git push origin :", "git push origin issue/x:", "git push origin refs/heads/main", "git push origin refs/heads/x",
+    "git push origin head", "git push origin *", "git push origin issue/*", "git push origin issue/x main",
+    "git push origin issue/x issue/y",
+    # options, remotes, everything
+    "git push --all", "git push --mirror origin", "git push --tags", "git push origin --tags",
+    "git push --delete origin x",
+    "git push -f origin issue/x", "git push --force-with-lease origin issue/x", "git push --force origin issue/x",
+    "git push origin issue/x --force", "git push origin -u issue/x", "git push upstream issue/x",
+    "git push https://example.invalid/r.git issue/x", "git push . issue/x", "git push -u -f origin issue/x",
+    "git push origin -- issue/x", "git push -- origin issue/x", "git push origin -x", "git push origin ../x",
+]
 
 
 @pytest.mark.parametrize("agent", [W, "general-purpose", "made-up-type"])
-@pytest.mark.parametrize("command", IMPLICIT)
-def test_implicit_push_is_judged_by_the_branch_in_the_hooks_cwd(root, tmp_path, agent, command):
-    on_main = git_repo(tmp_path / "on-main", "main")
-    on_feature = git_repo(tmp_path / "on-feature", "issue/x")
-    refused(tg.subagent_decide, call("Bash", agent=agent, cwd=on_main, command=command), str(root))
-    tg.subagent_decide(call("Bash", agent=agent, cwd=on_feature, command=command), str(root))
-    tg.subagent_decide(call("PowerShell", agent=agent, cwd=on_feature, command=command), str(root))
+@pytest.mark.parametrize("command", PUSH_ALLOWED)
+def test_the_one_allowed_push_form(root, agent, command):
+    for tool in ("Bash", "PowerShell"):
+        tg.subagent_decide(call(tool, agent=agent, command=command), str(root))
 
 
-@pytest.mark.parametrize("agent", [W, "general-purpose"])
-def test_implicit_push_with_an_unreadable_branch_is_refused(root, tmp_path, agent):
-    not_a_repo = tmp_path / "plain"
-    not_a_repo.mkdir()
-    for cwd in (None, not_a_repo, tmp_path / "missing"):
-        refused(tg.subagent_decide, call("Bash", agent=agent, cwd=cwd, command="git push origin HEAD"), str(root))
-    refused(tg.subagent_decide, call("Bash", agent=agent, command="git push"), str(root))
+@pytest.mark.parametrize("agent", [W, "general-purpose", "made-up-type"])
+@pytest.mark.parametrize("command", PUSH_REFUSED)
+def test_every_other_push_form_is_refused_with_the_allowed_form(root, agent, command):
+    for tool in ("Bash", "PowerShell"):
+        reason = refused(tg.subagent_decide, call(tool, agent=agent, command=command), str(root))
+        assert "git push [-u] origin <branch>" in reason
 
 
-def test_implicit_push_from_a_detached_head_is_not_main(root, tmp_path):
-    repo = git_repo(tmp_path / "detached", "main")
-    (repo / ".git" / "HEAD").write_text("0" * 40 + "\n")
-    tg.subagent_decide(call("Bash", agent=W, cwd=repo, command="git push origin HEAD"), str(root))
+def test_a_hook_cwd_does_not_matter_to_a_push(root, tmp_path):
+    for cwd in (None, tmp_path, tmp_path / "missing"):
+        tg.subagent_decide(call("Bash", agent=W, cwd=cwd, command="git push origin issue/x"), str(root))
+        refused(tg.subagent_decide, call("Bash", agent=W, cwd=cwd, command="git push origin HEAD"), str(root))
 
 
-def test_dash_c_moves_the_folder_the_push_runs_in(root, tmp_path):
-    on_main = git_repo(tmp_path / "on-main", "main")
-    on_feature = git_repo(tmp_path / "on-feature", "issue/x")
-    refused(tg.subagent_decide, call("Bash", agent=W, cwd=on_feature, command="git -C ../on-main push"), str(root))
-    refused(tg.subagent_decide, call("Bash", agent=W, cwd=tmp_path, command="git -C on-main push origin HEAD"),
-            str(root))
-    refused(tg.subagent_decide, call("Bash", agent=W, cwd=on_feature, command="git -C %s push" % on_main), str(root))
-    tg.subagent_decide(call("Bash", agent=W, cwd=on_main, command="git -C ../on-feature push"), str(root))
-
-
-def test_an_explicit_push_to_main_needs_no_cwd(root):
-    refused(tg.subagent_decide, call("Bash", agent=W, command="git push origin HEAD:main"), str(root))
+def test_the_integration_branch_comes_from_the_config(root):
+    cfg = json.loads(json.dumps(CONFIG))
+    cfg["integration_branch"] = "Trunk"
+    put_config(root, cfg)
+    refused(tg.subagent_decide, call("Bash", agent="made-up-type", command="git push origin trunk"), str(root))
+    refused(tg.subagent_decide, call("Bash", agent=W, command="git push origin TRUNK"), str(root))
     tg.subagent_decide(call("Bash", agent=W, command="git push origin issue/x"), str(root))
 
 
-def test_a_redirect_does_not_hide_a_push_to_main():
-    for command in IMPLICIT:
-        assert flags(command)["pushes"], command
-        rest = flags(command)["pushes"][0][0]
-        assert not any(a.startswith((">", "<", "&")) or a.isdigit() for a in rest), (command, rest)
-    assert flags("git push origin main 2>&1")["pushes"][0][0] == ["origin", "main"]
+def test_pushes_are_not_judged_for_an_agent_with_no_push_rule(root):
+    tg.subagent_decide(call("Bash", agent=R, command="git status"), str(root))
+    refused(tg.subagent_decide, call("Bash", agent=R, command="git push origin issue/x"), str(root))
+
+
+def test_the_scanner_keeps_only_the_push_arguments():
+    assert flags("git push origin main 2>&1")["pushes"] == [["origin", "main"]]
     assert flags("git push 2>&1 && git status")["git"] == {"push", "status"}
-    assert flags("git push >")["pushes"]
-
-
-def test_a_push_to_an_unreadable_branch_gets_its_own_reason(root, tmp_path):
-    reason = refused(tg.subagent_decide, call("Bash", agent=W, cwd=tmp_path, command="git push origin HEAD"), str(root))
-    assert "cannot read the branch" in reason and "issue/<slug>" in reason and "never pushes" not in reason
-    on_main = git_repo(tmp_path / "m", "main")
-    assert "never pushes to main" in refused(tg.subagent_decide, call("Bash", agent=W, cwd=on_main,
-                                             command="git push 2>&1"), str(root))
-
-
-@pytest.mark.skipif(os.name != "nt", reason="Git Bash paths")
-def test_dash_c_takes_a_git_bash_path(root, tmp_path):
-    on_feature = git_repo(tmp_path / "f", "issue/x")
-    on_main = git_repo(tmp_path / "m", "main")
-
-    def bash(path):
-        text = str(path).replace("\\", "/")
-        return "/" + text[0].lower() + text[2:]
-    tg.subagent_decide(call("Bash", agent=W, cwd=on_main, command="git -C %s push" % bash(on_feature)), str(root))
-    refused(tg.subagent_decide, call("Bash", agent=W, cwd=on_feature, command="git -C %s push" % bash(on_main)),
-            str(root))
-
-
-def test_the_current_branch_reader(tmp_path):
-    assert tg._current_branch(git_repo(tmp_path / "a", "main")) == "main"
-    assert tg._current_branch(git_repo(tmp_path / "b", "issue/x")) == "issue/x"
-    assert tg._current_branch(tmp_path / "missing") is None
-    assert tg._current_branch(None) is None
+    assert flags("git -C d push -u origin x > f")["pushes"] == [["-u", "origin", "x"]]
+    assert flags("git push >")["pushes"] == [[]]
 
 
 # -- the sub-agent guard ---------------------------------------------------------------------------------------------
@@ -494,9 +464,9 @@ def test_worker_allowed_writes(root, tail):
     tg.subagent_decide(call("Edit", agent=W, file_path=p(root, tail)), str(root))
 
 
-def test_worker_push_refusal_names_each_branch_once(root):
+def test_worker_push_refusal_names_the_allowed_form_and_the_protected_branch(root):
     reason = refused(tg.subagent_decide, call("Bash", agent=W, command="git push origin main"), str(root))
-    assert reason.count("main") == 1
+    assert "git push [-u] origin <branch>" in reason and "not main;" in reason
 
 
 def test_worker_outside_repo_and_bad_path(root, tmp_path):

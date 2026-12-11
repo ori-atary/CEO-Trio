@@ -42,8 +42,13 @@ directory.
 - A sub-agent type the config does not name (`general-purpose`, a made-up type) gets the strictest rules: no governing
   or CEO-gated write, no record folders, no merge, no push to the integration branch. Held: I3, I6. Strength: enforced
   for the file tools; commands: drift guard.
-- A worker runs no `git merge`, `gh pr merge` or `merge.py`, and pushes nothing to the integration branch. Held: I3.
-  Strength: drift guard: the command text is read.
+- A worker (and a sub-agent type the config does not name) runs no `git merge`, `gh pr merge` or `merge.py`, and
+  pushes in one form only: `git push [-u|--set-upstream] origin <branch>`, optionally after `git -C <folder>` and
+  followed by redirects, where the branch is a literal plain name (letters, digits, `/`, `-`, `_`, `.`) that is not the
+  integration branch (case-folded), `HEAD`, `refs/...` or a `..` name. Every other push is refused with that form in
+  the reason: an implicit push, a substitution (`$(...)`, backticks, `$VAR`), a refspec (`a:b`, `+x`, `:x`), another
+  remote, `--all`, `--mirror`, tags, `--force` and any other option. Held: I3. Strength: drift guard: the command
+  text is read, and one form is allowed instead of every bad form being named.
 - A reviewer runs none of `git commit`, `push`, `merge`, `rebase`, `cherry-pick`, `am`, `revert`, `checkout`, `reset`,
   `switch`, `restore`, `stash`, `clean`. Held: I4. Strength: drift guard.
 - A replaced holder's `git merge`, `git push`, `gh pr merge` or `merge.py`. Held: I8. Strength: drift guard.
@@ -74,17 +79,11 @@ config refuses; there is no default config.
 - A seat is judged at the call; a call already admitted completes (STANDARD section 2, I8).
 - A worktree made by the harness (`isolation: worktree`) sits under `.claude/worktrees/`, so its paths class governing
   and a worker there is refused every write. The trio's workers use `.worktrees/<slug>`, made by the TL.
-- A push that names no branch (`git push`, `git push origin HEAD`, `@`) is judged by the branch checked out in the
-  hook's `cwd`, moved by each `git -C <folder>` in the command, read with `git symbolic-ref`. An unreadable branch is
-  refused for a worker and an unnamed type. What remains: a command that runs in another folder by other means (`cd`
-  in the same command, a script, a git alias, an environment variable such as `GIT_DIR`) is judged by the hook's cwd,
-  not by the folder it runs in.
 - The merge tool is flagged where it runs: as the program, or as the script an interpreter or a variable
   (`"$PY" tools/merge.py`) is given. Reading or staging it (`cat`, `git diff`, `git add`, a commit message) is not a
   merge. A runner the scanner does not know by name (`make`, `uv run`) is not flagged.
-- A push the scanner reads as implicit is judged by the checked-out branch, and a few pushes it cannot see are not:
-  `git push origin :` and `push.default=matching` (which pushes every matching branch), and `--git-dir` or `--work-tree`
-  (the folder git runs in). A redirect (`2>&1`, `> file`, `&> file`) does not hide a push.
+- A push made through a git alias, a script, or a shell function is not seen as a push, so the one-form rule does not
+  apply to it. The scanner reads command text, as for every command rule.
 - The merge tool is not flagged when it is run through `cmd /c python tools/merge.py` or `"$PY" -m merge`, and an
   editor named by a variable (`$EDITOR tools/merge.py`) is refused as if it ran the tool. A heredoc's body is scanned
   as commands, so a merge line inside a heredoc is flagged.
