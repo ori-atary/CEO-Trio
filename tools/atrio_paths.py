@@ -1,9 +1,9 @@
-"""Path classes for the CEO trio: the one home of "which class is this path".
+"""Path classes for the ATRIO: the one home of "which class is this path".
 
-Callers: the role guard (lane A2, `tools/trio_guard.py`) and the merge tool (lane C, `tools/merge.py`).
+Callers: the role guard (lane A2, `tools/atrio_guard.py`) and the merge tool (lane C, `tools/merge.py`).
 
 Contract
-  parse_config(text)         -> dict   validate `.claude/trio.json` text; raise ConfigError, never a default
+  parse_config(text)         -> dict   validate `.claude/atrio.json` text; raise ConfigError, never a default
   load_config(path)          -> dict   read a file, then parse_config; a missing file raises ConfigError
   to_repo_relative(p, root)  -> str | None
                                        the repo-relative POSIX path of a tool call's path, or None when the
@@ -34,7 +34,7 @@ Rules
     PathError.
     Named limit: an honest name outside the plain set (an editor backup ending in `~`, a name with a
     non-ASCII letter, a trailing dot or space) cannot merge through the merge tool; it needs a rename or the
-    CEO's `/trio` window.
+    CEO's `/atrio` window.
     A name with a `.git` segment anywhere is "governing" as well. A name whose last segment is `.gitattributes`,
     `.gitignore` or `.gitmodules` (ASCII case-folded) is never "docs": it classes as "code" at least, because
     git reads those files as configuration wherever they sit.
@@ -56,7 +56,7 @@ Rules
     needs at least one name below its folder, so `.claude/**` does not match `.claude` itself. `*` stays
     inside one segment. Python 3.13 or later.
   - to_repo_relative strips `.worktrees/<slug>/` (repeatedly) when a path remains after the slug, so a disk
-    path inside a worktree gets its name within that worktree and `.worktrees/x/.claude/trio.json` is
+    path inside a worktree gets its name within that worktree and `.worktrees/x/.claude/atrio.json` is
     governing. `.worktrees` and `.worktrees/<slug>` alone stay literal. classify never strips.
   - `root` is the main checkout, the folder that holds `.worktrees/`, never the session's cwd and never a
     worktree. It goes through the same absolute-path handling as a target and must be an existing directory
@@ -75,7 +75,7 @@ that lives in `tools/` adds its own folder first:
 
     import os, sys
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    import trio_paths
+    import atrio_paths
 """
 import json
 import os
@@ -111,13 +111,13 @@ class PathError(ValueError):
 def check_patterns(label, patterns):
     """Raise ConfigError unless `patterns` is a list of usable patterns (the rules of parse_config)."""
     if not isinstance(patterns, list) or not all(isinstance(p, str) and p for p in patterns):
-        raise ConfigError("trio.json %s must be a list of non-empty strings" % label)
+        raise ConfigError("atrio.json %s must be a list of non-empty strings" % label)
     for pattern in patterns:
         if not pattern.isascii():
-            raise ConfigError("trio.json %s: pattern %r is not ASCII" % (label, pattern))
+            raise ConfigError("atrio.json %s: pattern %r is not ASCII" % (label, pattern))
         # a pattern like these never matches, so one typo would empty a list silently
         if "\\" in pattern or any(seg in ("", ".", "..") for seg in pattern.split("/")):
-            raise ConfigError("trio.json %s: bad pattern %r (no backslash, leading or trailing "
+            raise ConfigError("atrio.json %s: bad pattern %r (no backslash, leading or trailing "
                               "slash, or . and .. segments)" % (label, pattern))
 
 
@@ -140,10 +140,10 @@ def parse_config(text):
     try:
         config = json.loads(text)
     except (TypeError, ValueError) as exc:
-        raise ConfigError("trio.json is not valid JSON: %s" % exc) from None
+        raise ConfigError("atrio.json is not valid JSON: %s" % exc) from None
     paths = config.get("paths") if isinstance(config, dict) else None
     if not isinstance(paths, dict):
-        raise ConfigError("trio.json has no `paths` object")
+        raise ConfigError("atrio.json has no `paths` object")
     for name in CLASSES:
         check_patterns("paths." + name, paths.get(name))
     return config
@@ -154,7 +154,7 @@ def load_config(path):
         with open(path, encoding="utf-8-sig") as handle:
             text = handle.read()
     except (OSError, UnicodeError) as exc:
-        raise ConfigError("cannot read trio.json: %s" % exc) from None
+        raise ConfigError("cannot read atrio.json: %s" % exc) from None
     return parse_config(text)
 
 

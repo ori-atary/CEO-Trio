@@ -1,7 +1,7 @@
-# The CEO trio standard (v2.2, in force since 2026-12-11)
+# The ATRIO standard (v2.2, in force since 2026-12-11)
 
 An operating model for a persistent AI engineering organisation: one human CEO, three persistent role windows
-(CTO, Architect, Team lead) and the Team lead's sub-agents (worker, reviewer). `/trio` sets a project up to this
+(CTO, Architect, Team lead) and the Team lead's sub-agents (worker, reviewer). `/atrio` sets a project up to this
 standard or audits a project against it; `/compaction-roleopt` keeps the role windows alive across compactions.
 
 Three layers, each fact in one home:
@@ -54,7 +54,7 @@ without giving up correctness, security or maintainability.
 - **Escalation is bounded.** The TL may run one worker lane on Opus when it is high-assurance or after a review
   round failed on the economical tier, and records why in the brief. Workers never run on the deepest tier.
 - **One writer per file, so no update is lost:**
-  - **Seat file** (`.claude/trio/seats/<role>.json`): the holder's session id, a generation and the time. Only the
+  - **Seat file** (`.claude/atrio/seats/<role>.json`): the holder's session id, a generation and the time. Only the
     harness writes it, through the hook that sees a window invoke `/<p>-<role>`. It writes under a per-seat lock with an atomic
     replace, so two claims at once never both win. It is runtime state and is not committed.
   - **State file** (`<board>/state/<role>.md`): written only by its role, and committed with the day's work.
@@ -80,7 +80,7 @@ without giving up correctness, security or maintainability.
 
 A merge is engineering progress. A release is a separate decision. Neither one proves product value.
 
-**Invariants.** Each strength holds only once the project's guard is installed and its live tests pass; `/trio`
+**Invariants.** Each strength holds only once the project's guard is installed and its live tests pass; `/atrio`
 records that per project. The guards are first-party hooks, not rulesets.
 
 | # | Invariant | Held by | Strength |
@@ -90,7 +90,7 @@ records that per project. The guards are first-party hooks, not rulesets.
 | I3 | A worker never merges, never pushes to the integration branch, never edits a governing file | sub-agent hook keyed on `agent_type` | file tools enforced; commands: drift guard |
 | I4 | A reviewer never changes what it reviews | sub-agent hook: its writes only outside the repo, no commit or push | file tools enforced; commands: drift guard |
 | I5 | Code merges only on the acceptance conditions of §6 | the merge tool and branch protection | drift guard; enforced only if protection binds to the head and covers admins |
-| I6 | No role or sub-agent edits the governing files (this standard, role skills, agent definitions, guard config, settings) | the guards, and the merge tool refusing governing paths without the CEO's recorded go; governing changes run in a `/trio` window the CEO opens; a project whose product is governing text may class it CEO-gated instead (§6) | file tools enforced; the rest: drift guard |
+| I6 | No role or sub-agent edits the governing files (this standard, role skills, agent definitions, guard config, settings) | the guards, and the merge tool refusing governing paths without the CEO's recorded go; governing changes run in a `/atrio` window the CEO opens; a project whose product is governing text may class it CEO-gated instead (§6) | file tools enforced; the rest: drift guard |
 | I7 | Spend stays inside the grant | measurement (§10) | policy only: interactive sessions have no spend ceiling |
 | I8 | Only a seat's current holder acts as that seat | the role guard compares the call's session id with the seat file and refuses a replaced holder's writes, Agent spawns, messages and merges | enforced at the tool-call boundary for calls made after the claim; a call already admitted completes; remote systems never see generations |
 
@@ -258,7 +258,7 @@ The TL records the verdict on the PR from the reviewer's own result.
 
 ## 6. Integration integrity
 
-**Path classes.** `.claude/trio.json` sorts every path into one class, the most protective first: governing,
+**Path classes.** `.claude/atrio.json` sorts every path into one class, the most protective first: governing,
 CEO-gated, code, docs. A path in no list counts as code, and the docs list never holds a governing or CEO-gated file.
 So a governing Markdown file is never "only docs".
 
@@ -362,7 +362,7 @@ Compaction fires near 65 %.
 4. Run the gauge's `handed-off` command.
 
 **The boot (also after a compaction):**
-1. Invoke `/<p>-<role>`. Where `/trio` recorded a guard as live, the skill arms it:
+1. Invoke `/<p>-<role>`. Where `/atrio` recorded a guard as live, the skill arms it:
    - test it with one write it must refuse;
    - if nothing is refused, work read-only and tell the CTO.
 
@@ -383,7 +383,7 @@ Sub-agents survive a compaction.
 |---|---|
 | Project facts and observations | any role, in the project's docs and board |
 | Local procedures and lessons inside a role's authority | the owning role, in its state file |
-| Governing rules: authority, security, verification, spend, the organisation | the CEO only, in a `/trio` window the CEO opens |
+| Governing rules: authority, security, verification, spend, the organisation | the CEO only, in a `/atrio` window the CEO opens |
 
 The incoming role decides each lesson within a day. A local lesson is applied or rejected. A governing lesson goes to
 the CEO as a decision in the CTO's next summary; a role never applies it. Lessons never pile up.
@@ -429,12 +429,12 @@ the CEO as a decision in the CTO's next summary; a role never applies it. Lesson
 .claude/skills/<p>-{cto,architect,tl}/SKILL.md   + the three -oldtonew skills
 .claude/agents/<p>-worker.md      (model: sonnet)
 .claude/agents/<p>-reviewer.md    (model: opus)
-.claude/trio.json                 the guard's config: write allowlists, read-only agent types, code, docs and governing paths, the merge tool
+.claude/atrio.json                 the guard's config: write allowlists, read-only agent types, code, docs and governing paths, the merge tool
 .claude/roleopt.json              the in-place roles, read by the gauge
 .claude/settings.json             the sub-agent guard
 .claude/settings.local.json       the gauge hooks (machine-local paths; not committed)
 <board>/state/<role>.md      each role's state file (one writer: its role)
-.claude/trio/seats/<role>.json    the seat registry (one writer: the gauge hook; not committed)
+.claude/atrio/seats/<role>.json    the seat registry (one writer: the gauge hook; not committed)
 ```
 
 The records the roles keep, and who writes each, are the board contract of §13.

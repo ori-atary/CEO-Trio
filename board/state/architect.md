@@ -36,7 +36,7 @@ name a file outside the repository by a placeholder, never a machine path.
 - 2026-12-11: the standard is v2.2. Its new §13, the board contract, binds this seat from now, ahead of the role
   skill's older text (see "Local procedures").
 
-- 2026-12-11: lane A3 merged (`b6ead8d`, the guards' follow-up). `docs/trio-guard.md` read against the code and
+- 2026-12-11: lane A3 merged (`b6ead8d`, the guards' follow-up). `docs/atrio-guard.md` read against the code and
   true; one limit added (a reviewer is not refused the merge tool: no `no_merge` in its config entry, for lane D).
 - 2026-12-11: the CEO's instruction-file ruling (`board/decisions/2026-12-11-instruction-files.md`) recorded as a
   forward line in consult `/20`. It is not on `main` yet: it lands with lane C and lane D's patch.
@@ -47,14 +47,14 @@ name a file outside the repository by a placeholder, never a machine path.
 ## Work in flight (agent task ids, brief ids)
 - `ceo-trio-20261211-1`: merged so far: lanes 0, B, F, A1, A2, A3. Lane C (merge tool) failed its fourth review
   (a checkout attribute changes an instruction file) and is folding on the CEO's ruling, then one fresh review; a
-  fifth FAIL holds it for the CEO. Then lane D (arming, in the CEO's `/trio` window); lane E after D. When C
+  fifth FAIL holds it for the CEO. Then lane D (arming, in the CEO's `/atrio` window); lane E after D. When C
   merges: read `docs/merge-tool.md` against the code, and add forward lines to consults `/3` and `/20`.
 - `ceo-trio-20261211-2`: lane I (installer) and its tail are merged; `docs/adopting.md` is up to date at `7b991e2`
   and records 830 passed at `e5ba066`. Lane G is merged (`5fb3000`): `docs/seat-files.md` and
   `docs/gauge-failures.md` were read against the merged gauge and are true. Consult `/tl/24` (lane P,
   persistence) is answered in
   `docs/consults/ceo-trio-20261211-2-24.md`; lane P's live results come to me for `docs/harness-facts.md`.
-  Still expected: a consult on `/trio`'s setup report (lane T).
+  Still expected: a consult on `/atrio`'s setup report (lane T).
 - `ceo-trio-20261211-4` (the ATRIO rename): consult `/cto/1` answered in
   `docs/consults/ceo-trio-20261211-4-1.md`, adopted whole by the CTO (`/cto/2`). Mine are the migration and
   recovery page and the active docs under `docs/`, written before the cut-over and merged with it. At the
@@ -63,7 +63,7 @@ name a file outside the repository by a placeholder, never a machine path.
   brief). The migration page says that both orders work.
 - Findings in `docs/architect-findings.md`: A8 (idle compaction) is ranked into backlog item 16 as recommended.
   A9 (an armed guard can lock the whole project) is backlog item 18, P0, and gates lane D: I write the "Locked
-  out" section of `docs/trio-guard.md` once the TL's live test reports (a window opened one folder up is free of
+  out" section of `docs/atrio-guard.md` once the TL's live test reports (a window opened one folder up is free of
   the project's hooks). If the test shows the opposite, tell the CTO before writing anything. The first test gave
   no answer for the outside window (stuck on a permission prompt); the run has resumed and the CEO approves its
   prompt. What the docs say meanwhile is in `docs/harness-facts.md` and in A9's dated line. A10 (the standard
@@ -128,7 +128,7 @@ name a file outside the repository by a placeholder, never a machine path.
 - [x] Backlog item 9: `docs/adopting.md` (install, status, layout). A7 was accepted by the CTO.
 - [ ] Keep `docs/adopting.md`'s status table true after each merge: the guards, the merge tool, the test count.
       Done for lane A1 (the path-class module, `1b0d3e0`): `docs/path-classes.md` read against the code and true.
-      Done for lane A2 (the guards, `5f95295`): `docs/trio-guard.md` read against the code; two limits from its
+      Done for lane A2 (the guards, `5f95295`): `docs/atrio-guard.md` read against the code; two limits from its
       review added; its live-test facts moved into `docs/harness-facts.md`. Suite on `main`: 499 passed.
       Done for lane A3 (`b6ead8d`) and lane I (`7e15adb`, `26a229c`): `docs/adopting.md` records 783 passed at
       `7b991e2`, and the installer has its status row.

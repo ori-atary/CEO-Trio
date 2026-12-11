@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Install, update-check or remove CEO Trio's two entry-point skills in a Claude Code config folder.
+"""Install, update-check or remove ATRIO's two entry-point skills in a Claude Code config folder.
 
 Usage:  <python> install.py [--replace] [--dry-run] [--config-dir DIR]
         <python> install.py --uninstall [--config-dir DIR]
 
-It links skills/trio and skills/compaction-roleopt of this checkout into <config>/skills (a directory junction on
-Windows, a symbolic link elsewhere), and creates <config>/ceo-trio/LOCAL.md from skills/trio/LOCAL.example.md when
+It links skills/atrio and skills/compaction-roleopt of this checkout into <config>/skills (a directory junction on
+Windows, a symbolic link elsewhere), and creates <config>/atrio/LOCAL.md from skills/atrio/LOCAL.example.md when
 no profile exists. It checks everything and prints the plan before it changes anything; a failed check changes
 nothing. It never edits an existing profile, settings or hooks, and it never deletes what it did not make.
 Standard library only.
@@ -19,7 +19,7 @@ import shutil
 import subprocess
 import sys
 
-SKILLS = ('trio', 'compaction-roleopt')
+SKILLS = ('atrio', 'compaction-roleopt')
 MIN_PYTHON = (3, 13)
 MIN_CLAUDE = (2, 1, 340)  # the lowest version the harness facts were verified on
 PROFILE_HEADING = '## Values the tools read'
@@ -184,7 +184,7 @@ def check_prerequisites(repo):
     for name in SKILLS:
         if not os.path.isfile(os.path.join(repo, 'skills', name, 'SKILL.md')):
             fails.append('This checkout has no skills/%s/SKILL.md.' % name)
-    ex = os.path.join(repo, 'skills', 'trio', 'LOCAL.example.md')
+    ex = os.path.join(repo, 'skills', 'atrio', 'LOCAL.example.md')
     try:
         with open(ex, encoding='utf-8') as f:
             render_profile(f.read(), sys.executable)
@@ -215,7 +215,7 @@ def plan_install(repo, cfg, replace):
             what = 'a link to somewhere else' if state == 'other-link' else 'a real folder or file'
             conflicts.append('%s is %s. Left untouched. Run with --replace to move it to a dated backup first.'
                              % (link, what))
-    prof = os.path.join(cfg, 'ceo-trio', 'LOCAL.md')
+    prof = os.path.join(cfg, 'atrio', 'LOCAL.md')
     if os.path.lexists(prof):
         actions.append(('profile-keep', 'LOCAL.md', prof))
     else:
@@ -239,7 +239,7 @@ def describe(action, repo, backup_root):
 
 def backup_root_for(cfg, now=None):
     stamp = (now or datetime.datetime.now()).strftime('%Y%m%d-%H%M%S')
-    return os.path.join(cfg, 'ceo-trio', 'backup-' + stamp)
+    return os.path.join(cfg, 'atrio', 'backup-' + stamp)
 
 
 def _makedirs(path, changed):
@@ -276,7 +276,7 @@ def apply_install(repo, cfg, actions, backup_root, changed, current):
             make_link(detail, target)
             changed.append('linked %s -> %s' % (detail, target))
         elif kind == 'profile-create':
-            with open(os.path.join(repo, 'skills', 'trio', 'LOCAL.example.md'), encoding='utf-8') as f:
+            with open(os.path.join(repo, 'skills', 'atrio', 'LOCAL.example.md'), encoding='utf-8') as f:
                 text = render_profile(f.read(), sys.executable)
             _makedirs(os.path.dirname(detail), changed)
             with open(detail, 'x', encoding='utf-8', newline='\n') as f:  # 'x': never overwrite
@@ -311,7 +311,7 @@ def install(repo, cfg, replace=False, dry_run=False, out=print):
     if conflicts:
         out('Nothing was changed.')
         return 1
-    prof = os.path.join(cfg, 'ceo-trio', 'LOCAL.md')
+    prof = os.path.join(cfg, 'atrio', 'LOCAL.md')
     if os.path.isfile(prof):
         try:
             with open(prof, encoding='utf-8') as f:
@@ -320,7 +320,7 @@ def install(repo, cfg, replace=False, dry_run=False, out=print):
             has_values = False
         if not has_values:
             out('  note  your profile has no "%s" block; see %s for its form. It was not touched.'
-                % (PROFILE_HEADING[3:], os.path.join(repo, 'skills', 'trio', 'LOCAL.example.md')))
+                % (PROFILE_HEADING[3:], os.path.join(repo, 'skills', 'atrio', 'LOCAL.example.md')))
     if dry_run:
         out('Dry run: nothing was changed.')
         return 0
@@ -341,7 +341,7 @@ def install(repo, cfg, replace=False, dry_run=False, out=print):
     out('Changed:' if changed else 'Nothing changed: everything was already in place.')
     for c in changed:
         out('  ' + c)
-    out('Next: edit the profile (%s): model ids, owner, machine rules. Then run /trio in your project.' % prof)
+    out('Next: edit the profile (%s): model ids, owner, machine rules. Then run /atrio in your project.' % prof)
     out('Update: git pull in this checkout, which stays on main. Remove: install.py --uninstall.')
     return 0
 
@@ -378,16 +378,16 @@ def uninstall(repo, cfg, out=print):
     for l in left:
         out('  Left %s: it is not a link to this checkout.' % l)
     out('Stays, remove by hand if you want it gone:')
-    out('  the profile and any backups: %s' % os.path.join(cfg, 'ceo-trio'))
+    out('  the profile and any backups: %s' % os.path.join(cfg, 'atrio'))
     out("  the gauge's state folder: ROLEOPT_STATE_DIR, else ~/.claude/roleopt-state")
-    out('  in each project that uses CEO Trio: the four hook entries in .claude/settings.local.json,')
+    out('  in each project that uses ATRIO: the four hook entries in .claude/settings.local.json,')
     out('  .claude/roleopt.json, the role skills in .claude/skills and the board.')
     out('Until those hook entries are removed, those projects show a failed-hook notice on every prompt.')
     return 0
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(description="Install CEO Trio's two entry-point skills into Claude Code.")
+    p = argparse.ArgumentParser(description="Install ATRIO's two entry-point skills into Claude Code.")
     p.add_argument('--uninstall', action='store_true', help='remove our links only, and say what stays')
     p.add_argument('--replace', action='store_true', help='move a conflicting folder or link to a dated backup')
     p.add_argument('--dry-run', action='store_true', help='check and print the plan, change nothing')

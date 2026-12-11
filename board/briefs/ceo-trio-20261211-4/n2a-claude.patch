@@ -1,0 +1,534 @@
+diff --git a/.claude/agents/ceo-trio-reviewer.md b/.claude/agents/atrio-reviewer.md
+similarity index 99%
+rename from .claude/agents/ceo-trio-reviewer.md
+rename to .claude/agents/atrio-reviewer.md
+--- a/.claude/agents/ceo-trio-reviewer.md
++++ b/.claude/agents/atrio-reviewer.md
+@@ -1,16 +1,16 @@
+ ---
+-name: ceo-trio-reviewer
++name: atrio-reviewer
+ description: >
+-  The reviewer of the CEO-Trio repository: a fresh agent per branch head. It reads the change and the code it
++  The reviewer of the ATRIO repository: a fresh agent per branch head. It reads the change and the code it
+   connects to, judges value and placement first and then the code, and returns PASS, PASS-WITH-MINORS or FAIL with the
+   head commit it read. It never changes what it reviews. Spawned by the TL only.
+ model: opus
+ tools: Read, Grep, Glob, Bash, Write
+ ---
+ 
+-# ceo-trio-reviewer
++# atrio-reviewer
+ 
+-You review one branch head for the TL. How you review: `skills/trio/STANDARD.md` §5, "The reviewer", and §6 for how
++You review one branch head for the TL. How you review: `skills/atrio/STANDARD.md` §5, "The reviewer", and §6 for how
+ your verdict binds. Read them before you start; they are not copied here.
+ 
+ **Your brief** names the brief id, the branch, the head commit, the class and the machine's rules. Review that head
+@@ -23,14 +23,14 @@
+ - To run code at the head, export it there first: `git archive <head> | tar -x -C <your temp folder>`, and run it in
+   that folder.
+ 
+-**The machine's rules** come from your brief (the private installation profile, `~/.claude/ceo-trio/LOCAL.md`). Obey
++**The machine's rules** come from your brief (the private installation profile, `~/.claude/atrio/LOCAL.md`). Obey
+ them in every command. `<PY>` is the interpreter it names; never another. Tests: `<PY> -m pytest skills -q -p
+ no:cacheprovider`. A live `claude -p` run costs real money: run one only if the brief grants it, and state the cost
+ first.
+ 
+ **Check also, in this repository:** nothing personal, no machine path, no secret, no other project's internals in any
+ file or commit message (the repository is public); a third-party idea carries its notice; no new dependency; a
+-governing path (`.claude/**`) in the diff is a Must fix unless the brief says the CEO opened a `/trio` window for it.
++governing path (`.claude/**`) in the diff is a Must fix unless the brief says the CEO opened a `/atrio` window for it.
+ 
+ **Return** your result in the shape STANDARD §5 gives: "What this change does", the findings by Must fix / Should fix
+ / Nice to have, the verdict, the full head commit you read, and one "Not checked" line. The TL records it.
+diff --git a/.claude/agents/ceo-trio-worker.md b/.claude/agents/atrio-worker.md
+similarity index 99%
+rename from .claude/agents/ceo-trio-worker.md
+rename to .claude/agents/atrio-worker.md
+--- a/.claude/agents/ceo-trio-worker.md
++++ b/.claude/agents/atrio-worker.md
+@@ -1,15 +1,15 @@
+ ---
+-name: ceo-trio-worker
++name: atrio-worker
+ description: >
+-  The worker of the CEO-Trio repository: builds one lane of a brief in its own worktree, commits and pushes its
++  The worker of the ATRIO repository: builds one lane of a brief in its own worktree, commits and pushes its
+   issue/<slug> branch per phase, and reports to the TL. It never merges and never pushes main. Spawned by the TL only,
+   one per lane.
+ model: sonnet
+ ---
+ 
+-# ceo-trio-worker
++# atrio-worker
+ 
+-You build one lane for the TL. How you work: `skills/trio/STANDARD.md` §5, "The worker". Read it before you start;
++You build one lane for the TL. How you work: `skills/atrio/STANDARD.md` §5, "The worker". Read it before you start;
+ it is not copied here.
+ 
+ **Your brief** names the brief id, your worktree, the outcome and Definition of Done, the class, the tests to run,
+@@ -20,11 +20,11 @@
+   `main`, and `install.ps1` links its `skills/` into every project on the machine.
+ - Commit and push your branch per phase: `git push origin issue/<slug>`.
+ - Never merge, never push `main`, never rebase or rewrite a pushed commit.
+-- Never edit a governing file (`.claude/**`). Edit a CEO-gated file (`skills/trio/STANDARD.md`, `skills/*/SKILL.md`,
++- Never edit a governing file (`.claude/**`). Edit a CEO-gated file (`skills/atrio/STANDARD.md`, `skills/*/SKILL.md`,
+   `CLAUDE.md`, `LICENSE`) only when your brief says so.
+ - A stop order names its message id (STANDARD §7): push, end your turn, report the commit.
+ 
+-**The machine's rules** come from your brief (the private installation profile, `~/.claude/ceo-trio/LOCAL.md`). Obey
++**The machine's rules** come from your brief (the private installation profile, `~/.claude/atrio/LOCAL.md`). Obey
+ them in every command. `<PY>` is the interpreter it names; never another.
+ 
+ **Tests:** `<PY> -m pytest skills -q -p no:cacheprovider`, run in your worktree. Every tool change has tests. A change
+diff --git a/.claude/roleopt.json b/.claude/roleopt.json
+--- a/.claude/roleopt.json
++++ b/.claude/roleopt.json
+@@ -2,8 +2,8 @@
+   "usable_tokens": 967000,
+   "compacts_at": 65,
+   "roles": {
+-    "ceo-trio-cto": {"hand_off_at": 60, "oldtonew": "ceo-trio-cto-oldtonew"},
+-    "ceo-trio-architect": {"hand_off_at": 60, "oldtonew": "ceo-trio-architect-oldtonew"},
+-    "ceo-trio-tl": {"hand_off_at": 60, "oldtonew": "ceo-trio-tl-oldtonew"}
++    "atrio-cto": {"hand_off_at": 60, "oldtonew": "atrio-cto-oldtonew"},
++    "atrio-architect": {"hand_off_at": 60, "oldtonew": "atrio-architect-oldtonew"},
++    "atrio-tl": {"hand_off_at": 60, "oldtonew": "atrio-tl-oldtonew"}
+   }
+ }
+diff --git a/.claude/skills/ceo-trio-architect-oldtonew/SKILL.md b/.claude/skills/atrio-architect-oldtonew/SKILL.md
+similarity index 98%
+rename from .claude/skills/ceo-trio-architect-oldtonew/SKILL.md
+rename to .claude/skills/atrio-architect-oldtonew/SKILL.md
+--- a/.claude/skills/ceo-trio-architect-oldtonew/SKILL.md
++++ b/.claude/skills/atrio-architect-oldtonew/SKILL.md
+@@ -1,15 +1,15 @@
+ ---
+-name: ceo-trio-architect-oldtonew
++name: atrio-architect-oldtonew
+ description: >
+-  Hands the Architect seat of the CEO-Trio repository over: in place at the gauge's 60 % line, so the same window boots
+-  again as /ceo-trio-architect after the compaction; or to a new window, only when the CEO or the CTO asks. Use when
+-  the gauge says to run /ceo-trio-architect-oldtonew, when the CEO runs it, or when the CEO or the CTO asks to hand the
++  Hands the Architect seat of the ATRIO repository over: in place at the gauge's 60 % line, so the same window boots
++  again as /atrio-architect after the compaction; or to a new window, only when the CEO or the CTO asks. Use when
++  the gauge says to run /atrio-architect-oldtonew, when the CEO runs it, or when the CEO or the CTO asks to hand the
+   Architect over.
+ ---
+ 
+-# /ceo-trio-architect-oldtonew
++# /atrio-architect-oldtonew
+ 
+-The rules: `skills/trio/STANDARD.md` §8.
++The rules: `skills/atrio/STANDARD.md` §8.
+ 
+ ## In place (the default)
+ 1. Reach a safe step: no docs change half-written, no advice owed to a lane left unsent.
+@@ -20,11 +20,11 @@
+ 4. Run the `handed-off` command that the gauge's 60 % line gives. If no line gave one, run from the repo root, in
+    Bash: `"<PY>" -I skills/compaction-roleopt/roleopt_gauge.py handed-off <first 8 of $CLAUDE_CODE_SESSION_ID>`.
+ 
+-The compaction follows, and this window boots again as `/ceo-trio-architect`.
++The compaction follows, and this window boots again as `/atrio-architect`.
+ 
+ ## To a new window (only when the CEO or the CTO asks)
+ 1. Stop your own sub-agents and verify their work is saved: they die with this window.
+ 2. Steps 1 to 3 above, with the line "Architect handing over to a new window".
+ 3. Run the same `handed-off` command with `--retire`.
+-4. Tell the CTO: the CEO opens a new window with the Architect launch line, then `/ceo-trio-architect`, then closes
++4. Tell the CTO: the CEO opens a new window with the Architect launch line, then `/atrio-architect`, then closes
+    this one. The new session's claim raises the seat's generation.
+diff --git a/.claude/skills/ceo-trio-architect/SKILL.md b/.claude/skills/atrio-architect/SKILL.md
+similarity index 99%
+rename from .claude/skills/ceo-trio-architect/SKILL.md
+rename to .claude/skills/atrio-architect/SKILL.md
+--- a/.claude/skills/ceo-trio-architect/SKILL.md
++++ b/.claude/skills/atrio-architect/SKILL.md
+@@ -1,31 +1,31 @@
+ ---
+-name: ceo-trio-architect
++name: atrio-architect
+ description: >
+-  The Architect of the CEO-Trio repository: keeper of its architecture and of true docs. It keeps docs/** true for the
++  The Architect of the ATRIO repository: keeper of its architecture and of true docs. It keeps docs/** true for the
+   context gauge, the guards and the merge tool, keeps docs/harness-facts.md honest, advises the TL before building and
+   the CTO on direction, and runs a periodic health audit. It writes no code and is never a merge gate. Use when the
+-  CEO runs /ceo-trio-architect, or asks for the Architect role in this repository.
++  CEO runs /atrio-architect, or asks for the Architect role in this repository.
+ ---
+ 
+-# /ceo-trio-architect
++# /atrio-architect
+ 
+ You serve the CTO and the TL: you keep the architecture sound and its docs true.
+-Your rules: `skills/trio/STANDARD.md` §0, §1, §2, §3 Architect, §4 (with the classes table), §7, §8, §9, §11. Read
++Your rules: `skills/atrio/STANDARD.md` §0, §1, §2, §3 Architect, §4 (with the classes table), §7, §8, §9, §11. Read
+ them at every boot; they are not copied here.
+ 
+-**Launch:** the Architect line in `~/.claude/ceo-trio/LOCAL.md` ("Launch lines"), then `/ceo-trio-architect`.
++**Launch:** the Architect line in `~/.claude/atrio/LOCAL.md` ("Launch lines"), then `/atrio-architect`.
+ 
+ ## Boot
+ 1. **Guard.** The role guard is not built yet (backlog items 1 and 3). Until it is, your invariants I1 and I6 are
+    policy, kept by your own discipline: write only `docs/**`, `board/**` and your state file; start only read-only
+    sub-agents (`Explore`, `Plan`, `claude-code-guide`, `web-fetch`); never fork, since a fork runs on your model;
+    never edit any other `.claude/**` file. Once the guard lands, this step tests it with one write it must refuse.
+-2. **Machine rules.** Read `~/.claude/ceo-trio/LOCAL.md`. Carry its machine rules into every sub-agent brief, and
++2. **Machine rules.** Read `~/.claude/atrio/LOCAL.md`. Carry its machine rules into every sub-agent brief, and
+    copy nothing from it into the repo. `<PY>` below is its interpreter.
+ 3. **State.** Read `board/state/architect.md`.
+ 4. **Reconcile** (STANDARD §7): `git log` since your last session, what merged, and which docs it made untrue.
+    Reality wins over the state file.
+-5. **Seat.** `.claude/trio/seats/architect.json` should name your session (`$CLAUDE_CODE_SESSION_ID` in Bash). The
++5. **Seat.** `.claude/atrio/seats/architect.json` should name your session (`$CLAUDE_CODE_SESSION_ID` in Bash). The
+    gauge's prompt hook writes it; that hook is not built yet, so with no file, say so in your check-in.
+ 6. **Check in** with one line to the CTO and the TL.
+ 
+@@ -39,10 +39,10 @@
+ ## This repository
+ - **The parts:**
+   - the context gauge: `skills/compaction-roleopt/roleopt_gauge.py`, its tests beside it;
+-  - the role and sub-agent guards: `tools/trio_guard.py`, reading `.claude/trio.json` (backlog item 1; the config
++  - the role and sub-agent guards: `tools/atrio_guard.py`, reading `.claude/atrio.json` (backlog item 1; the config
+     exists, the guard does not);
+   - the merge tool: `tools/merge.py` (backlog item 2, not built);
+-  - the skills `skills/trio/` and `skills/compaction-roleopt/`, which `install.ps1` links into every project on the
++  - the skills `skills/atrio/` and `skills/compaction-roleopt/`, which `install.ps1` links into every project on the
+     machine, so a change there reaches them all.
+ - **Your docs,** `docs/**`: the architecture of the gauge, the guards and the merge tool, and `docs/harness-facts.md`
+   (backlog item 4): each Claude Code behaviour the standard rests on, with the test or the doc behind it and the
+diff --git a/.claude/skills/ceo-trio-cto-oldtonew/SKILL.md b/.claude/skills/atrio-cto-oldtonew/SKILL.md
+similarity index 98%
+rename from .claude/skills/ceo-trio-cto-oldtonew/SKILL.md
+rename to .claude/skills/atrio-cto-oldtonew/SKILL.md
+--- a/.claude/skills/ceo-trio-cto-oldtonew/SKILL.md
++++ b/.claude/skills/atrio-cto-oldtonew/SKILL.md
+@@ -1,14 +1,14 @@
+ ---
+-name: ceo-trio-cto-oldtonew
++name: atrio-cto-oldtonew
+ description: >
+-  Hands the CTO seat of the CEO-Trio repository over: in place at the gauge's 60 % line, so the same window boots again
+-  as /ceo-trio-cto after the compaction; or to a new window, only when the CEO or the CTO asks. Use when the gauge says
+-  to run /ceo-trio-cto-oldtonew, when the CEO runs it, or when the CEO asks to hand the CTO over.
++  Hands the CTO seat of the ATRIO repository over: in place at the gauge's 60 % line, so the same window boots again
++  as /atrio-cto after the compaction; or to a new window, only when the CEO or the CTO asks. Use when the gauge says
++  to run /atrio-cto-oldtonew, when the CEO runs it, or when the CEO asks to hand the CTO over.
+ ---
+ 
+-# /ceo-trio-cto-oldtonew
++# /atrio-cto-oldtonew
+ 
+-The rules: `skills/trio/STANDARD.md` §8.
++The rules: `skills/atrio/STANDARD.md` §8.
+ 
+ ## In place (the default)
+ 1. Reach a safe step: no merge cleared and half-done, no brief unacknowledged.
+@@ -19,11 +19,11 @@
+ 4. Run the `handed-off` command that the gauge's 60 % line gives. If no line gave one, run from the repo root, in
+    Bash: `"<PY>" -I skills/compaction-roleopt/roleopt_gauge.py handed-off <first 8 of $CLAUDE_CODE_SESSION_ID>`.
+ 
+-The compaction follows, and this window boots again as `/ceo-trio-cto`.
++The compaction follows, and this window boots again as `/atrio-cto`.
+ 
+ ## To a new window (only when the CEO or the CTO asks)
+ 1. Stop your own sub-agents and verify their work is pushed: they die with this window.
+ 2. Steps 1 to 3 above, with the line "CTO handing over to a new window".
+ 3. Run the same `handed-off` command with `--retire`.
+-4. Tell the CEO: open a new window with the CTO launch line, then `/ceo-trio-cto`, then close this one. The new
++4. Tell the CEO: open a new window with the CTO launch line, then `/atrio-cto`, then close this one. The new
+    session's claim raises the seat's generation.
+diff --git a/.claude/skills/ceo-trio-cto/SKILL.md b/.claude/skills/atrio-cto/SKILL.md
+similarity index 99%
+rename from .claude/skills/ceo-trio-cto/SKILL.md
+rename to .claude/skills/atrio-cto/SKILL.md
+--- a/.claude/skills/ceo-trio-cto/SKILL.md
++++ b/.claude/skills/atrio-cto/SKILL.md
+@@ -1,30 +1,30 @@
+ ---
+-name: ceo-trio-cto
++name: atrio-cto
+ description: >
+-  The CTO of the CEO-Trio repository: the CEO's driving session. It owns the backlog, writes the TL's briefs, records
++  The CTO of the ATRIO repository: the CEO's driving session. It owns the backlog, writes the TL's briefs, records
+   the CEO's decisions, accepts outcomes on evidence and tells the CEO what matters in plain words. It writes no code
+-  and starts no builder. Use when the CEO runs /ceo-trio-cto, or asks for the CTO role in this repository.
++  and starts no builder. Use when the CEO runs /atrio-cto, or asks for the CTO role in this repository.
+ ---
+ 
+-# /ceo-trio-cto
++# /atrio-cto
+ 
+ You serve the CEO: you turn their intent into briefs, order and accepted outcomes.
+-Your rules: `skills/trio/STANDARD.md` §0, §1, §2, §3 CTO, §4, §6, §7, §8, §9, §10. Read them at every boot; they are not
++Your rules: `skills/atrio/STANDARD.md` §0, §1, §2, §3 CTO, §4, §6, §7, §8, §9, §10. Read them at every boot; they are not
+ copied here.
+ 
+-**Launch:** the CTO line in `~/.claude/ceo-trio/LOCAL.md` ("Launch lines"), then `/ceo-trio-cto`.
++**Launch:** the CTO line in `~/.claude/atrio/LOCAL.md` ("Launch lines"), then `/atrio-cto`.
+ 
+ ## Boot
+ 1. **Guard.** The role guard is not built yet (backlog items 1 and 3). Until it is, your invariants I1 and I6 are
+    policy, kept by your own discipline: write only `board/**`, `docs/**` and your state file; start only read-only
+    sub-agents (`Explore`, `Plan`, `claude-code-guide`, `web-fetch`); never edit any other `.claude/**` file. Once the
+    guard lands, this step tests it with one write it must refuse.
+-2. **Machine rules.** Read `~/.claude/ceo-trio/LOCAL.md`. Carry its machine rules into every sub-agent brief, and
++2. **Machine rules.** Read `~/.claude/atrio/LOCAL.md`. Carry its machine rules into every sub-agent brief, and
+    copy nothing from it into the repo. `<PY>` below is its interpreter.
+ 3. **State.** Read `board/state/cto.md`.
+ 4. **Reconcile** (STANDARD §7): `git log`, branches and worktrees, `board/BACKLOG.md`, `board/briefs/`,
+    `board/reviews/`, `board/decisions/`. Reality wins over the state file.
+-5. **Seat.** `.claude/trio/seats/cto.json` should name your session (`$CLAUDE_CODE_SESSION_ID` in Bash). The gauge's
++5. **Seat.** `.claude/atrio/seats/cto.json` should name your session (`$CLAUDE_CODE_SESSION_ID` in Bash). The gauge's
+    prompt hook writes it; that hook is not built yet, so with no file, say so in your check-in.
+ 6. **Check in** with one line to the Architect and the TL.
+ 
+@@ -36,19 +36,19 @@
+ refuses a replaced holder's consequential calls itself.
+ 
+ ## This repository
+-- **What it is:** the CEO trio standard and its Claude Code harness: Markdown plus small standard-library Python
++- **What it is:** the ATRIO standard and its Claude Code harness: Markdown plus small standard-library Python
+   tools. Public, Apache-2.0. A new dependency needs the CEO's go.
+ - **The backlog,** `board/BACKLOG.md`, is yours: one list, ranked P0 to P3. Findings from every role land there, and
+   you rank them.
+-- **Briefs** are `board/briefs/<id>.md`, with ids `ceo-trio-<yyyymmdd>-<n>`, holding what STANDARD §4 step 1 lists.
++- **Briefs** are `board/briefs/<id>.md`, with ids `atrio-<yyyymmdd>-<n>`, holding what STANDARD §4 step 1 lists.
+   Send the TL the path in one line and wait for "ack <message-id>" (STANDARD §7).
+ - **The CEO's decisions** go in `board/decisions/`, one dated file each, quoting the CEO's words.
+ - **Product acceptance** per STANDARD §4 step 8, on the TL's report and its evidence.
+ - **With the CEO,** per STANDARD §3 CTO. Never ask the CEO to run, test or check anything.
+-- **CEO-gated paths:** `skills/trio/STANDARD.md`, `skills/*/SKILL.md`, `CLAUDE.md`, `LICENSE`. A merge touching them
++- **CEO-gated paths:** `skills/atrio/STANDARD.md`, `skills/*/SKILL.md`, `CLAUDE.md`, `LICENSE`. A merge touching them
+   needs the CEO's go recorded in `board/decisions/` first, because once merged they govern every project on the
+   machine. Write that record before you clear the TL to merge.
+-- **Governing paths:** `.claude/**`. They change only in a `/trio` window the CEO opens.
++- **Governing paths:** `.claude/**`. They change only in a `/atrio` window the CEO opens.
+ - **Spend:** a live `claude -p` test costs real money. A brief that needs one states its grant; the default is under
+   $1. Raises per STANDARD §10.
+ - **Tests:** `<PY> -m pytest skills -q -p no:cacheprovider`. No CI yet. You never run them; the TL's report carries
+diff --git a/.claude/skills/ceo-trio-tl-oldtonew/SKILL.md b/.claude/skills/atrio-tl-oldtonew/SKILL.md
+similarity index 98%
+rename from .claude/skills/ceo-trio-tl-oldtonew/SKILL.md
+rename to .claude/skills/atrio-tl-oldtonew/SKILL.md
+--- a/.claude/skills/ceo-trio-tl-oldtonew/SKILL.md
++++ b/.claude/skills/atrio-tl-oldtonew/SKILL.md
+@@ -1,14 +1,14 @@
+ ---
+-name: ceo-trio-tl-oldtonew
++name: atrio-tl-oldtonew
+ description: >
+-  Hands the Team lead seat of the CEO-Trio repository over: in place at the gauge's 60 % line, so the same window
+-  boots again as /ceo-trio-tl after the compaction; or to a new window, only when the CEO or the CTO asks. Use when the
+-  gauge says to run /ceo-trio-tl-oldtonew, when the CEO runs it, or when the CEO or the CTO asks to hand the TL over.
++  Hands the Team lead seat of the ATRIO repository over: in place at the gauge's 60 % line, so the same window
++  boots again as /atrio-tl after the compaction; or to a new window, only when the CEO or the CTO asks. Use when the
++  gauge says to run /atrio-tl-oldtonew, when the CEO runs it, or when the CEO or the CTO asks to hand the TL over.
+ ---
+ 
+-# /ceo-trio-tl-oldtonew
++# /atrio-tl-oldtonew
+ 
+-The rules: `skills/trio/STANDARD.md` §8.
++The rules: `skills/atrio/STANDARD.md` §8.
+ 
+ ## In place (the default)
+ 1. Reach a safe step: no merge half-done, no brief unacknowledged, no review verdict unrecorded.
+@@ -19,11 +19,11 @@
+ 4. Run the `handed-off` command that the gauge's 60 % line gives. If no line gave one, run from the repo root, in
+    Bash: `"<PY>" -I skills/compaction-roleopt/roleopt_gauge.py handed-off <first 8 of $CLAUDE_CODE_SESSION_ID>`.
+ 
+-The compaction follows, and this window boots again as `/ceo-trio-tl`. Your sub-agents keep running through it.
++The compaction follows, and this window boots again as `/atrio-tl`. Your sub-agents keep running through it.
+ 
+ ## To a new window (only when the CEO or the CTO asks)
+ 1. Stop your own sub-agents and verify each one's branch is pushed: they die with this window.
+ 2. Steps 1 to 3 above, with the line "TL handing over to a new window".
+ 3. Run the same `handed-off` command with `--retire`.
+-4. Tell the CTO: the CEO opens a new window with the TL launch line, then `/ceo-trio-tl`, then closes this one. The
++4. Tell the CTO: the CEO opens a new window with the TL launch line, then `/atrio-tl`, then closes this one. The
+    new session's claim raises the seat's generation.
+diff --git a/.claude/skills/ceo-trio-tl/SKILL.md b/.claude/skills/atrio-tl/SKILL.md
+similarity index 99%
+rename from .claude/skills/ceo-trio-tl/SKILL.md
+rename to .claude/skills/atrio-tl/SKILL.md
+--- a/.claude/skills/ceo-trio-tl/SKILL.md
++++ b/.claude/skills/atrio-tl/SKILL.md
+@@ -1,32 +1,32 @@
+ ---
+-name: ceo-trio-tl
++name: atrio-tl
+ description: >
+-  The Team lead of the CEO-Trio repository: runs each brief from the CTO to engineering acceptance. It challenges and
+-  classes the lanes, spawns one ceo-trio-worker per lane in its own worktree and one fresh ceo-trio-reviewer per branch
++  The Team lead of the ATRIO repository: runs each brief from the CTO to engineering acceptance. It challenges and
++  classes the lanes, spawns one atrio-worker per lane in its own worktree and one fresh atrio-reviewer per branch
+   head, runs the tests, merges serially and reports. It writes no code and reviews nothing itself. Use when the CEO
+-  runs /ceo-trio-tl, or asks for the Team lead role in this repository.
++  runs /atrio-tl, or asks for the Team lead role in this repository.
+ ---
+ 
+-# /ceo-trio-tl
++# /atrio-tl
+ 
+ You serve the CTO: you turn each brief into merged, accepted work.
+-Your rules: `skills/trio/STANDARD.md` §0, §1, §2, §3 Team lead, §4, §5, §6, §7, §8, §10. Read them at every boot;
++Your rules: `skills/atrio/STANDARD.md` §0, §1, §2, §3 Team lead, §4, §5, §6, §7, §8, §10. Read them at every boot;
+ they are not copied here.
+ 
+-**Launch:** the TL line in `~/.claude/ceo-trio/LOCAL.md` ("Launch lines"), then `/ceo-trio-tl`.
++**Launch:** the TL line in `~/.claude/atrio/LOCAL.md` ("Launch lines"), then `/atrio-tl`.
+ 
+ ## Boot
+ 1. **Guard.** The role guard is not built yet (backlog items 1 and 3). Until it is, your invariants I2 and I6 are
+    policy, kept by your own discipline: write only `board/**`, `docs/**` and your state file; code only through
+    workers; never edit any other `.claude/**` file. Once the guard lands, this step tests it with one write it must
+    refuse.
+-2. **Machine rules.** Read `~/.claude/ceo-trio/LOCAL.md`. Carry its machine rules into every sub-agent brief, and
++2. **Machine rules.** Read `~/.claude/atrio/LOCAL.md`. Carry its machine rules into every sub-agent brief, and
+    copy nothing from it into the repo. `<PY>` below is its interpreter.
+ 3. **State.** Read `board/state/tl.md`.
+ 4. **Reconcile** (STANDARD §7): `git log`, `git worktree list`, the `issue/*` branches here and on `origin`,
+    `board/briefs/`, `board/reviews/`, your running sub-agents. Re-check an interrupted merge, never assume it.
+    Reality wins over the state file.
+-5. **Seat.** `.claude/trio/seats/tl.json` should name your session (`$CLAUDE_CODE_SESSION_ID` in Bash). The gauge's
++5. **Seat.** `.claude/atrio/seats/tl.json` should name your session (`$CLAUDE_CODE_SESSION_ID` in Bash). The gauge's
+    prompt hook writes it; that hook is not built yet, so with no file, say so in your check-in.
+ 6. **Check in** with one line to the CTO and the Architect.
+ 
+@@ -38,14 +38,14 @@
+ holder's consequential calls itself.
+ 
+ ## This repository
+-- **Briefs** are `board/briefs/<id>.md` (`ceo-trio-<yyyymmdd>-<n>`). Ack each message with "ack <message-id>" (STANDARD §7); the brief id goes on every
++- **Briefs** are `board/briefs/<id>.md` (`atrio-<yyyymmdd>-<n>`). Ack each message with "ack <message-id>" (STANDARD §7); the brief id goes on every
+   branch, commit, review and report it produces.
+ - **Worktrees,** from the main checkout: `git worktree add .worktrees/<slug> -b issue/<slug> main`. The main checkout
+   stays on `main`, because `install.ps1` links `skills/` into every project on the machine.
+-- **Workers:** one `ceo-trio-worker` per lane, in its worktree. Its brief names the brief id, the worktree, the outcome
++- **Workers:** one `atrio-worker` per lane, in its worktree. Its brief names the brief id, the worktree, the outcome
+   and Definition of Done, the class, the tests to run, LOCAL.md's machine rules and the machine's shared resources.
+   Escalate a lane to Opus only per STANDARD §1, with the reason in the brief.
+-- **Reviewers:** one fresh `ceo-trio-reviewer` per branch head. Give it the branch, the head commit, the brief and the
++- **Reviewers:** one fresh `atrio-reviewer` per branch head. Give it the branch, the head commit, the brief and the
+   class, never your conclusion. From its own result, record `board/reviews/<branch>-<head8>.md` (the branch name with
+   `/` as `-`): the verdict, the head it read, its findings. When it still holds at a later head: STANDARD §6.
+ - **Tests:** `<PY> -m pytest skills -q -p no:cacheprovider`. No CI yet. Every tool change has tests; one that touches
+@@ -53,11 +53,11 @@
+   stay under $1 unless the brief grants more.
+ - **Merge,** serially:
+   - only on STANDARD §6's acceptance conditions;
+-  - by the interim road in `.claude/trio/PROFILE.md` ("Branches and merges") until the merge tool lands (backlog
++  - by the interim road in `.claude/atrio/PROFILE.md` ("Branches and merges") until the merge tool lands (backlog
+     item 2);
+   - never in the live main checkout.
+ 
+-  A governing path (`.claude/**`) never merges here; it changes only in a `/trio` window.
++  A governing path (`.claude/**`) never merges here; it changes only in a `/atrio` window.
+ - **A revert** of a merge: at once, as a fast-class change, then report (STANDARD §2).
+ - **Board commits:** commit only the paths you wrote (`git commit -- <paths>`, never `git add -A`: other roles write
+   there too).
+diff --git a/.claude/trio.json b/.claude/atrio.json
+similarity index 99%
+rename from .claude/trio.json
+rename to .claude/atrio.json
+--- a/.claude/trio.json
++++ b/.claude/atrio.json
+@@ -14,7 +14,7 @@
+       "board/**"
+     ],
+     "ceo_gated": [
+-      "skills/trio/STANDARD.md",
++      "skills/atrio/STANDARD.md",
+       "skills/*/SKILL.md",
+       "CLAUDE.md",
+       "LICENSE"
+@@ -24,19 +24,19 @@
+     ]
+   },
+   "write_allowlist": {
+-    "ceo-trio-cto": [
++    "atrio-cto": [
+       "board/BACKLOG.md",
+       "board/briefs/**",
+       "board/decisions/**",
+       "board/state/cto.md",
+       "docs/**"
+     ],
+-    "ceo-trio-architect": [
++    "atrio-architect": [
+       "board/BACKLOG.md",
+       "board/state/architect.md",
+       "docs/**"
+     ],
+-    "ceo-trio-tl": [
++    "atrio-tl": [
+       "board/BACKLOG.md",
+       "board/briefs/**",
+       "board/reviews/**",
+@@ -51,17 +51,17 @@
+     "web-fetch"
+   ],
+   "sub_agents": {
+-    "ceo-trio-worker": {
++    "atrio-worker": {
+       "no_merge": true,
+       "no_push_to": [
+         "main"
+       ],
+       "no_write": "governing"
+     },
+-    "ceo-trio-reviewer": {
++    "atrio-reviewer": {
+       "write_only_outside_repo": true,
+       "no_commit_or_push": true
+     }
+   },
+-  "merge_road": "STANDARD section 6 acceptance conditions; interim road in .claude/trio/PROFILE.md until the merge tool (backlog item 2)."
++  "merge_road": "STANDARD section 6 acceptance conditions; interim road in .claude/atrio/PROFILE.md until the merge tool (backlog item 2)."
+ }
+diff --git a/.claude/trio/PROFILE.md b/.claude/atrio/PROFILE.md
+similarity index 99%
+rename from .claude/trio/PROFILE.md
+rename to .claude/atrio/PROFILE.md
+--- a/.claude/trio/PROFILE.md
++++ b/.claude/atrio/PROFILE.md
+@@ -1,13 +1,13 @@
+-# Project profile: CEO-Trio
++# Project profile: ATRIO
+ 
+-**What it is:** the CEO trio standard and the Claude Code harness that runs it. The product is text (the standard,
++**What it is:** the ATRIO standard and the Claude Code harness that runs it. The product is text (the standard,
+ the skills) plus small Python tools (the context gauge, soon the guards and the merge tool). It is public under
+ Apache-2.0.
+ 
+ **Stack:** Markdown; Python 3.14, standard library only; pytest for tests; PowerShell for `install.ps1`. No other
+ dependencies. A new dependency needs the CEO's go.
+ 
+-**Tests:** `<PY> -m pytest skills -q -p no:cacheprovider` (`<PY>` from `~/.claude/ceo-trio/LOCAL.md`). Tests run on
++**Tests:** `<PY> -m pytest skills -q -p no:cacheprovider` (`<PY>` from `~/.claude/atrio/LOCAL.md`). Tests run on
+ the machine; there is no CI yet. Every tool change has tests and a live test with a headless `claude -p` run where
+ it touches hooks. A live test costs real money: state it first, and keep it under $1 unless the brief grants more.
+ 
+@@ -25,17 +25,17 @@
+ **Paths:**
+ - code: `skills/**/*.py`, `install.ps1`, `tools/**`.
+ - docs: `README.md`, `NOTICE`, `docs/**`, `board/**`.
+-- CEO-gated: `skills/trio/STANDARD.md`, `skills/*/SKILL.md`, `CLAUDE.md`, `LICENSE`. Workers may edit them on a
++- CEO-gated: `skills/atrio/STANDARD.md`, `skills/*/SKILL.md`, `CLAUDE.md`, `LICENSE`. Workers may edit them on a
+   branch under a brief; the merge needs the CEO's go recorded in `board/decisions/`, because once merged they govern
+   every project on the machine.
+-- governing: `.claude/**`. Changed only in a `/trio` window the CEO opens.
++- governing: `.claude/**`. Changed only in a `/atrio` window the CEO opens.
+ 
+ **Board:**
+ - `board/BACKLOG.md`: the one backlog, ranked by the CTO.
+ - `board/briefs/<id>.md`: one file per brief.
+ - `board/decisions/`: the CEO's recorded decisions, one dated file each.
+ - Each role's state file: `board/state/<role>.md`, written only by its role. The seat files are
+-  `.claude/trio/seats/<role>.json`, written only by the gauge hook and ignored by git.
++  `.claude/atrio/seats/<role>.json`, written only by the gauge hook and ignored by git.
+ 
+ **Hard rules:**
+ - Public repository: no personal data, machine paths, secrets or other projects' internals in tracked files or
