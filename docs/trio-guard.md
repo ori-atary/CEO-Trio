@@ -96,6 +96,10 @@ config refuses; there is no default config.
 - The merge tool is not flagged when it is run through `cmd /c python tools/merge.py` or `"$PY" -m merge`, and an
   editor named by a variable (`$EDITOR tools/merge.py`) is refused as if it ran the tool. A heredoc's body is scanned
   as commands, so a merge line inside a heredoc is flagged.
+- A reviewer is refused `git merge` and not the merge tool or `gh pr merge`: those two are refused only for an entry
+  with `no_merge`, and the reviewer's entry in `.claude/trio.json` has none today. Adding it is a config change, so it
+  belongs to lane D's patch. Lane A3's review noted it:
+  `board/reviews/issue-ceo-trio-20261211-1-guard-fixes-45770636.md`.
 - Under `claude --agent` (backlog item 6) a role window might carry an `agent_type` and be treated as an unnamed
   sub-agent type; untested.
 - Not tested on Linux or macOS.
