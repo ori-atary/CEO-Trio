@@ -1,7 +1,7 @@
 ATRIO is mid-rename: some commands and paths still use the old name until the switch-over.
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/ea3526a0-48f6-416a-98f3-2a1ca159e996" width="180" alt="ATRIO">
+    <img width="480" height="480" alt="atrio_logo" src="https://github.com/user-attachments/assets/a7e31696-a021-4807-8967-869e0b81fa05" />
 </p>
 
 <h1 align="center">ATRIO</h1>
