@@ -11,9 +11,10 @@ Brief `ceo-trio-20261211-1` (grant $180; alarm the CTO if the projection passes 
 - A1 merged at `1b0d3e0` (PASS-WITH-MINORS at d56b5586, round 7). Config gap for the CEO (nested `CLAUDE.md` and
   `.claude/`) carried in `lanes.md` for lane D.
 - A2 merged at `5f95295` (PASS-WITH-MINORS at 72472c64, round 2); product acceptance after lane D arms it.
-- A3 (guard fixes): FAIL at 978d6991 (a redirect hides an implicit push); round 2 folding (CTO's go), in
-  `.worktrees/ceo-trio-20261211-1-guard-fixes`.
-- C (merge tool): FAIL at 2eccc819 (security: merge commits); round 2 under review at 9ea6f31f. Refuses to run until
+- A3 (guard fixes): FAIL twice (978d6991, 67cac7f1). The CTO approved a push allowlist fold and one scoped review;
+  a third FAIL holds the lane for the CEO. Worktree `.worktrees/ceo-trio-20261211-1-guard-fixes`.
+- C (merge tool): FAIL twice (2eccc819, 9ea6f31f); HOLDS at 9ea6f31f for the CEO: extend the ruling to
+  `**/CLAUDE.local.md`, `**/AGENTS.md` (and decide `.mcp.json`), then fold the tool's list and two Should-fixes. Refuses to run until
   lane D's nested patterns are on main.
 - Brief 1 projects to about $157 after A3's round 2 (2026-12-11).
 - B merged `a16b644`; F merged `bd057c9`; both accepted.
@@ -51,6 +52,8 @@ Brief `ceo-trio-20261211-3` (the board contract, $80; acked `/1`, `/3`, `/4`): S
 ## Lessons
 - The main checkout is shared with the CTO and the Architect: a `git pull` can race their commits. Check
   `git status` before acting on a pull error, and never `reset --hard` there.
+- Reviewers share the scratchpad: give each a unique folder name in its brief (a lane C reviewer's folder was
+  deleted by a parallel agent).
 - `git commit -- <path>` does not take a new file: `git add -- <path>` first, and chain the merge only after the
   record's push succeeds.
 - Running a script under `MSYS_NO_PATHCONV=1` needs a drive-form script path.
