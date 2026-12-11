@@ -50,11 +50,11 @@ All of these are true, or the cut-over does not start. The CTO checks them and t
 |---|---|---|---|---|
 | 1 | the CEO | The GitHub repository is renamed to `atrio`. **Done 2026-12-11.** | `git ls-remote <new-url>` answers; a push to the old address prints the new one | rename back on GitHub (the old address redirects meanwhile); never create a repository under the old name, which ends the redirect |
 | 2 | the TL, then the CTO confirms | **Quiet point.** No lane in flight, no sub-agent running, every branch pushed, open worktrees removed (`git worktree list` shows only `<checkout>`; `git worktree remove <path>` for each). No new brief starts. | `git worktree list`; `git branch -r` has nothing unpushed; the TL's report says "no sub-agent running" | nothing changed yet; resume work |
-| 3 | the CTO and the Architect | Each hands over to a new window: state file rewritten and pushed (**converted to the new names as part of that rewrite**, see "The board files" below), then `handed-off --retire` (STANDARD §8, "To a new window"). The two windows are closed and **no new window is opened**. | each seat's state file on `main` names the head it was written at and passes the board-file check; the seat's gauge entry says retired | open the seat again with its role command (old names, still valid at this step) |
-| 4 | the TL | **Freeze `main`:** record `git rev-parse origin/main` as the frozen head `F`. Run the rename script on `F`: `<PY> <script> <args>` in a fresh worktree on a new branch `issue/<rename-branch>`. It writes no `.claude/**`. A fresh reviewer reads the delta (the script's diff against `F`, not a hand-made branch). The TL then hands over (as step 3, with its own board files converted after the merge, step 6). | the suite and the name check pass on the branch (`<PY> -m pytest skills tools -q -p no:cacheprovider`); the reviewer's verdict names the branch head | discard the branch and its worktree; `main` has not moved |
+| 3 | the CTO and the Architect (the TL does the same in step 4) | Each hands over to a new window: state file rewritten and pushed (**converted to the new names as part of that rewrite**, see "The board files" below), then `handed-off --retire` (STANDARD §8, "To a new window"). The two windows are closed and **no new window is opened**. | each seat's state file on `main` names the head it was written at and passes the board-file check; the seat's gauge entry says retired | open the seat again with its role command (old names, still valid at this step) |
+| 4 | the TL | **Freeze `main`:** record `git rev-parse origin/main` as the frozen head `F`. Run the rename script on `F`: `<PY> <script> <args>` in a fresh worktree on a new branch `issue/<rename-branch>`. It writes no `.claude/**`. A fresh reviewer reads the delta (the script's diff against `F`, not a hand-made branch). The TL then hands over (as step 3), converting its own board files as part of that hand-over. | the suite and the name check pass on the branch (`<PY> -m pytest skills tools -q -p no:cacheprovider`); the reviewer's verdict names the branch head | discard the branch and its worktree; `main` has not moved |
 | 5 | (dropped) | There is no disarm: nothing is armed. | `.claude/settings.json` holds no sub-agent guard entry | not applicable |
 | 5b | the CEO | **Open the governance window with `/trio`** (the old name, still valid): a plain Claude Code window in `<checkout>`. It stays open to step 11. It is not a role window and runs no sub-agent. | the window boots the `trio` skill | close the window |
-| 6 | the TL, with the CEO's go | **Merge the rename branch** by the merge road in `.claude/trio.json` (a fast-forward of `main`), with the CEO's go on the CEO-gated files (the standard, the skills, `CLAUDE.md`), each go bound to the reviewed head. Its last act, after the merge, is to convert its board files ("The board files" below); its window is then closed. (Whether the TL or the governance window merges is the
+| 6 | the TL, with the CEO's go | **Merge the rename branch** by the merge road in `.claude/trio.json` (a fast-forward of `main`), with the CEO's go on the CEO-gated files (the standard, the skills, `CLAUDE.md`), each go bound to the reviewed head. No role window is open after the merge, so nothing is converted at this step (see "The board files" below). (Whether the TL or the governance window merges is the
 CTO's to confirm; the draft keeps the TL, as the merge road names it.) | `<checkout>` is on `main` at the merge commit; `git status` clean; `skills/atrio` exists and `skills/trio` does not | `git revert -m 1 <merge>` (or the plain revert if it was a fast-forward: `git revert <F>..HEAD`), pushed through the same road; then step 7 below is run on the reverted checkout |
 | 7 | the governance window | **Run the installer in the merged checkout:** `<PY> install.py --dry-run`, read the plan (it removes the old skill link, renames the profile folder `<config>/ceo-trio/` to `<config>/atrio/`, makes `<config>/skills/atrio`), then `<PY> install.py`. Both run against the real config folder, which is why the rehearsal must have passed (G6). | `<config>/skills/atrio` is a link into `<checkout>/skills/atrio`; `<config>/skills/trio` is gone; `<config>/atrio/LOCAL.md` exists; `compaction-roleopt` link intact; a second `--dry-run` reports no change | put the checkout back (step 6's undo) and run `<PY> install.py` again: the installer converges on the checkout it is run from, so this restores the old links and the old profile folder |
 | 8 | the governance window, then a fresh window only if needed | **Make `/atrio` available. Decided by the rehearsal.** Claude Code is documented to watch the skill folders (not with `--bare`), so a skill added to the personal skills folder takes effect in a running session, and `/reload-skills` scans again and reports what it added. Not documented: whether the watcher sees a newly made link, and junctions on Windows at all. So, in order: **(A) type `/atrio` in the governance window.** **(B) If it is not found, type `/reload-skills`,** read what it reports, then type `/atrio` again. **(C) Only if that fails, the CEO opens one fresh window in `<checkout>`** and types `/atrio` there; the governance window hands the drive over and closes. Phase 2 records which of A, B and C worked, with the Claude Code version, and this step is then cut to that branch. | `/atrio` boots (its skill text loads). If still unknown after C, stop: the installer did not run or failed (re-check step 7) | close the window |
@@ -67,15 +67,18 @@ CTO's to confirm; the draft keeps the TL, as the merge road names it.) | `<check
 ## The board files
 
 The rename script never touches `board/**` (it is main-only: the merge tool refuses a branch that touches it). So each
-role converts its own active board files on `main`, by hand, to the new names (the CTO's ruling
-`ceo-trio-20261211-4/cto/13`). History stays as written: briefs, reviews, decisions, old ids and dated lines are not
+role converts its own active board files on `main`, by hand, to the new names, **as part of its
+hand-over, before its window closes** (the CTO's ruling `ceo-trio-20261211-4/cto/13` and its correction: no role
+window is open after the merge). The state file is rewritten in place at hand-over anyway and names the new commands
+and paths as they will be; each new window's first boot checks them against reality, as every boot does. The rename
+script excludes `board/**`, so these hand edits on `main` do not conflict with the rename merge. History stays as written: briefs, reviews, decisions, old ids and dated lines are not
 rewritten.
 
 | Role | Files | When |
 |---|---|---|
-| the CTO | `board/BACKLOG.md`, `board/state/cto.md` | as part of its hand-over rewrite (step 3), before the merge |
+| the CTO | `board/BACKLOG.md`, `board/state/cto.md` | as part of its hand-over rewrite (step 3) |
 | the Architect | `board/state/architect.md` | as part of its hand-over rewrite (step 3), before the merge |
-| the TL | the lane files, `board/state/tl.md` | after the merge (step 6), as its last act before it closes |
+| the TL | the lane files, `board/state/tl.md` | as part of its hand-over (step 4), before the merge |
 
 All three finish before step 13, so each new window boots into converted state. **Check,** by each role on its own
 files: grep for the old identifiers (the names in the rename map) outside dated history lines; the result is empty,
@@ -113,7 +116,9 @@ Not made mechanical, and why:
 
 ## Open points for the TL
 
-- Step 6: who merges, the TL (as drafted) or the governance window. The CTO's ruling names the window for the
+- Step 6: who merges. The TL hands over in step 4, so no TL window may be open at the merge: the TL can no longer be
+  "its last act", and the governance window (or a CEO-approved TL window kept open to the merge) must do it. The
+  draft's wording keeps the TL until the CTO rules. The CTO's ruling names the window for the
   installer, the patch, the remote and the arming, not for the merge.
 - Step 8 is decided by the rehearsal (A, B or C); phase 2 rehearses all three and records the Claude Code version.
 - The undo of an armed project relies on a window outside the project's folder (consult §2, "The lock-out", not
