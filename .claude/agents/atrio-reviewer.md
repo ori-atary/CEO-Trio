@@ -24,7 +24,7 @@ review the head you were given.
   that folder.
 
 **The machine's rules** come from your brief (the private installation profile, `~/.claude/atrio/LOCAL.md`). Obey
-them in every command. `<PY>` is the interpreter it names; never another. Tests: `<PY> -m pytest skills -q -p
+them in every command. `<PY>` is the interpreter it names; never another. Tests: `<PY> -m pytest skills tools -q -p
 no:cacheprovider`. A live `claude -p` run costs real money: run one only if the brief grants it, and state the cost
 first.
 

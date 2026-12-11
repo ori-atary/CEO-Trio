@@ -7,7 +7,7 @@ Apache-2.0.
 **Stack:** Markdown; Python 3.14, standard library only; pytest for tests; PowerShell for `install.ps1`. No other
 dependencies. A new dependency needs the CEO's go.
 
-**Tests:** `<PY> -m pytest skills -q -p no:cacheprovider` (`<PY>` from `~/.claude/atrio/LOCAL.md`). Tests run on
+**Tests:** `<PY> -m pytest skills tools -q -p no:cacheprovider` (`<PY>` from `~/.claude/atrio/LOCAL.md`). Tests run on
 the machine; there is no CI yet. Every tool change has tests and a live test with a headless `claude -p` run where
 it touches hooks. A live test costs real money: state it first, and keep it under $1 unless the brief grants more.
 
@@ -15,8 +15,10 @@ it touches hooks. A live test costs real money: state it first, and keep it unde
 - `main` is the integration branch, and the main checkout stays on it, because `install.ps1` links `skills/` into
   `~/.claude/skills` and a branch checked out there would change every project on the machine.
 - Work happens in worktrees: `git worktree add .worktrees/<slug> -b issue/<slug> main`.
-- There is no `gh` CLI. Until the merge tool exists (backlog item 2), the TL merges on STANDARD §6's acceptance
-  conditions in a scratch worktree, never in the live main checkout:
+- There is no `gh` CLI. The TL merges through `tools/merge.py` (`docs/merge-tool.md`), at the branch's exact head, once
+  the config on `origin/main` lists the tool's seven required patterns (they are in `.claude/atrio.json`). Never in
+  the live main checkout. Until the config on `origin/main` has them, the tool refuses to run and the TL merges on
+  STANDARD §6's acceptance conditions in a scratch worktree:
   1. `git worktree add --detach .worktrees/merge-<slug> main`
   2. `git merge --no-ff issue/<slug>`, then run the tests there
   3. `git push origin HEAD:main`
@@ -25,14 +27,17 @@ it touches hooks. A live test costs real money: state it first, and keep it unde
 **Paths:**
 - code: `skills/**/*.py`, `install.ps1`, `tools/**`.
 - docs: `README.md`, `NOTICE`, `docs/**`, `board/**`.
-- CEO-gated: `skills/atrio/STANDARD.md`, `skills/*/SKILL.md`, `CLAUDE.md`, `LICENSE`. Workers may edit them on a
-  branch under a brief; the merge needs the CEO's go recorded in `board/decisions/`, because once merged they govern
-  every project on the machine.
-- governing: `.claude/**`. Changed only in an `/atrio` window the CEO opens.
+- CEO-gated: `skills/atrio/STANDARD.md`, `skills/*/SKILL.md`, `CLAUDE.md`, `LICENSE`, and `**/CLAUDE.md`,
+  `**/CLAUDE.local.md`, `**/AGENTS.md` at any depth. Workers may edit them on a branch under a brief; the merge needs
+  the CEO's go recorded in `board/decisions/`, because once merged they govern every project on the machine.
+- governing: `**/.claude/**`, `**/.mcp.json`, `**/.worktreeinclude`, `**/.gitattributes`, `.git/**`, `.worktrees/**`.
+  Changed only in an `/atrio` window the CEO opens.
+- main only: `board/**`. The roles write it directly on `main`, never through a branch; the merge tool's refusal of a
+  branch that touches it comes with lane N2b of brief ceo-trio-20261211-4.
 
 **Board:**
-- `board/BACKLOG.md`: the one backlog, ranked by the CTO.
-- `board/briefs/<id>.md`: one file per brief.
+- `board/BACKLOG.md`: the one backlog, written by the CTO alone.
+- `board/briefs/<id>.md`: one file per brief; `board/briefs/<id>/lanes.md`: its lane file, written by the TL.
 - `board/decisions/`: the CEO's recorded decisions, one dated file each.
 - Each role's state file: `board/state/<role>.md`, written only by its role. The seat files are
   `.claude/atrio/seats/<role>.json`, written only by the gauge hook and ignored by git.
