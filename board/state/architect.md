@@ -46,8 +46,8 @@ name a file outside the repository by a placeholder, never a machine path.
   technical names. All three are forward lines in the consult.
   **Lane N4 is mine,** plan in `docs/consults/ceo-trio-20261211-4-n4.md`:
   1. the migration and recovery page, `docs/migrating-to-atrio.md`: marked planned; read against lane N1's
-     merged installer (`1258d00`) and true. Still to do: read it against N1-tail (the installer's follow-up)
-     and against lane N5's runbook when the rehearsal has passed, then lift "planned";
+     merged installer and its follow-up (`1258d00`, `5a0c1c3`) and true. Still to do: read it against lane N5's
+     runbook when the rehearsal has passed, then lift "planned";
   2. the active docs: converted by lane N2a's script. Its trial output (`6d7c54c`) read right under `docs/**`;
      the record is in the plan file. The trial is re-run after N1's merge; read the docs output again then;
   3. the README: a draft in `docs/readme-atrio-draft.md` for the CTO to take to the CEO. Never `README.md`
@@ -56,11 +56,9 @@ name a file outside the repository by a placeholder, never a machine path.
      not edit it; a change goes through the CTO to the CEO. The CTO checks its six cut-over points.
   At the cut-over this seat hands over to a new window and boots as `/atrio-architect`.
 - Findings in `docs/architect-findings.md`: A8 (idle compaction) is ranked into backlog item 16 as recommended.
-  A9 (an armed guard can lock the whole project) is backlog item 18, P0, and gates lane D: I write the "Locked
-  out" section of `docs/trio-guard.md` once the TL's live test reports (a window opened one folder up is free of
-  the project's hooks). If the test shows the opposite, tell the CTO before writing anything. The first test gave
-  no answer for the outside window (stuck on a permission prompt); the run has resumed and the CEO approves its
-  prompt. What the docs say meanwhile is in `docs/harness-facts.md` and in A9's dated line. A10 (the standard
+  A9 (an armed guard can lock the whole project) is backlog item 18, P0: the live test confirmed both roads back,
+  and `docs/trio-guard.md` has its "Locked out" section (written 2026-12-11). Its second half, the merge
+  tool's start-up check, is lane N2b of brief 4, not built. A10 (the standard
   ties role names to a folder name) is item 19, P2.
 - No sub-agents running.
 

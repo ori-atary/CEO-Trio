@@ -74,6 +74,11 @@ price; what is missing is the road back.
   - `"disableAllHooks": true` in the project's local settings file outranks the committed file, and settings
     edits reach running sessions. If a test confirms both, one line written from outside frees every window in
     place. It also silences the gauge's hooks, so it comes out again once the guard is repaired.
+- **2026-12-11.** The live test ran and confirmed both roads: a session started one folder up runs none of the
+  project's hooks, and the local line switches them off for a session inside. `docs/trio-guard.md` now has its
+  "Locked out" section, with the runs and what was not tested. The CTO's condition is in it: the local line
+  switches every guard off, so it is for the CEO's repair only and no role writes it. Recommendation 1 is done;
+  recommendation 2 (the merge tool's start-up check) is planned as lane N2b of brief `ceo-trio-20261211-4`.
 
 ## A10 (2026-12-11): the standard ties a project's role names to one machine's folder name
 

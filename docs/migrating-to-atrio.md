@@ -54,12 +54,15 @@ generations of names".
 2. Run the installer from the checkout: `<python> install.py`. Add `--dry-run` first to see the plan only.
 
 The installer makes the machine match the checkout it is run from:
-- it removes the old skill link, when that link is its own;
-- if the old skill link belongs to another checkout while the old profile folder is still there, it stops and
-  changes nothing, with or without `--replace`, because that install still reads the old profile folder;
 - it renames the profile folder from the old name to the new one, in one step, with everything inside;
+- it then removes the old skill link, when that link is its own. The rename comes first, so a rename that fails
+  leaves the old install whole;
 - it links `/atrio`, and keeps the gauge's link;
 - it prints what it changed. A second run changes nothing.
+
+One case stops the whole run, with or without `--replace`: something that is not the installer's own sits at the
+old skill's place (another checkout's link, or a real folder) while the old profile folder is still there. Moving
+the profile would break that other install, so nothing is changed and the message says how to get past it.
 
 It never edits the profile's text, a settings file or a hook entry. A failed check changes nothing.
 
@@ -102,8 +105,8 @@ name check; a rehearsal in a copy of the repository has passed.
 **Why every role window closes first.** A window keeps the role name it booted with. After the rename the gauge and
 the guard no longer know that name: the gauge goes silent in that window, and an armed guard refuses it everything.
 
-**The guards are armed only after** the guard doc has its "Locked out" section and the live test behind it (finding
-A9 in `docs/architect-findings.md`).
+**The guards are armed only after** the guard doc had its "Locked out" section and the live test behind it. Both
+exist since 2026-12-11 (`docs/trio-guard.md`; finding A9 in `docs/architect-findings.md`).
 
 ### The folder
 
@@ -140,11 +143,11 @@ Without that option the installer sees two broken links it does not know and ref
 | `/atrio` is not found after `git pull` | the installer has not run since | run the installer |
 | the installer refuses and changes nothing | something that is not its own sits where a link goes | read what it printed; `--replace` moves the thing to a backup folder and links |
 | the installer says both profile folders exist | it will not choose between two profiles | keep one, move the other away, run it again |
-| on Windows the installer fails while renaming the profile folder, and no skill link is left | a program has a file or a folder open inside the old profile folder; the old link was already removed | close what holds the folder and run the installer again. It finishes the move, and the profile is intact |
-| after a migration, the installer's closing "Next:" line names the old profile path | a known fault in the merged installer, to be fixed before the cut-over | do not create a profile there; the profile is in the new folder |
+| the installer fails while renaming the profile folder | a program has something open inside the old profile folder (seen on Windows). Nothing was removed: the old link and the profile are as they were | close what holds the folder and run the installer again; it finishes from where it stopped |
 | the installer reports a broken link it does not know, after a folder was renamed | the link points at the checkout's former path | run it with `--old-checkout <the former path>` |
 | the installer stops because the old skill link belongs to another checkout | two installs share one profile folder, and moving it would break the other | remove the other install from its own checkout (`--uninstall`), then run this one again |
+| the installer stops because a real folder sits at the old skill's place | it is not a link, so not something the installer made, and `--replace` does not apply to it | move that folder away by hand, then run the installer again |
 | the gauge says nothing in a role window | the window was not booted with the new role command | type the role command; the gauge's `status` command shows what it sees |
-| every tool call in the project is refused | the guard's script cannot start | the guard doc's "Locked out" section (planned; not written yet) |
+| every tool call in the project is refused | the guard's script cannot start | `docs/trio-guard.md`, "Locked out": the repair is made from a window one folder up |
 | git does not find a worktree after the folder's rename | the worktree still points at the old path | `git worktree repair <worktree>` |
 | the project's memory is missing after the folder's rename | Claude Code looks under the new path's name | copy the per-project folder as in "The folder", step 4 |

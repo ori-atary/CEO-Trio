@@ -104,6 +104,68 @@ config refuses; there is no default config.
   sub-agent type; untested.
 - Not tested on Linux or macOS.
 
+## Locked out
+
+**What it looks like.** Every tool call in every window of the project is refused, with a failed hook as the reason.
+
+**Why it can happen.** Once the guards are armed, `.claude/settings.json` runs the sub-agent guard on every tool call
+of every session in the project, and a command that fails blocks the call. That is fail-closed on purpose. So one
+change that stops the script from starting locks everything at once: the script or the path module renamed, deleted
+or broken, or the interpreter variable missing. No window inside the project can repair it, the governance window
+included, because its own calls are refused too. An unreadable config is narrower: it refuses the role windows and
+the sub-agents, and a plain window in the project still works (code: a main window's call returns before the
+config is read).
+
+**The repair is the CEO's.** The CEO opens the window described below. No role opens it, and no role writes the
+line of the second road.
+
+**The first road: a window one folder up.** Start Claude Code in the folder that holds the project's folder, not in
+the project. That session does not run the project's hooks, and it does not load the project's `CLAUDE.md` or
+`.claude/` either, so it has no role and none of the project's rules: point it at this page.
+1. Work on the project by path, with `git -C <project>` and full file paths. Do not move the session into the
+   project with `/cd`: a session that moves reads the project's settings from then on (documented).
+2. Find the change that broke the guard (`git -C <project> log`), and revert it or fix the file.
+3. Check that the guard starts again: run its tests from where you are, `<python> -m pytest <project>/tools`
+   (tested: they run from one folder up).
+4. Push, then open a window inside the project. A role's boot tests its guard with one write it must refuse.
+5. Record the repair on the board: what broke, the commit that fixed it, who opened the window.
+
+**The second road: one line that switches every hook off.** In the project's `.claude/settings.local.json`:
+
+```
+{ "disableAllHooks": true }
+```
+
+With it, a session inside the project runs no hook, and still loads `CLAUDE.md`. It outranks the committed settings
+file (documented). It has to be written from outside the project, since inside every call is refused.
+
+The other side of that line: it switches **every guard off**, and the gauge with them. So:
+- it is for the CEO's repair only, when the fix has to be made from inside the project;
+- it comes out as soon as the repair is done, and the next boot's refused write shows the guards are back;
+- a role never writes it. `.claude/**` is on no role's write list, so the guard refuses a role's file-tool write to
+  that file; a shell command is not covered ("Named limits").
+
+Prefer the first road. It needs nothing switched off.
+
+**What was tested,** on 2026-12-11 with Claude Code 2.1.345, as headless runs against a fixture project whose
+`.claude/settings.json` held a hook on every tool call and a hook on every prompt:
+
+| Run | Where the session started | What it did | Result |
+|---|---|---|---|
+| 1 | inside the project | a prompt and a tool call | both hooks ran; `CLAUDE.md` was loaded |
+| 2 | one folder up | a Bash command | no hook ran; `CLAUDE.md` and `.claude/` were not loaded |
+| 2b | one folder up | read a file inside the project by its path | no hook ran |
+| 3 | inside the project, with the local line above | a prompt and a tool call | no hook ran; `CLAUDE.md` was loaded |
+
+**Not tested:** a write into the project from one folder up; a shell `cd` into the project from there; an
+interactive window in place of a headless run; whether a window already open picks the local line up without a
+restart (the docs say a settings edit reaches a running session); a skill's own frontmatter hooks under the local
+line. The first road's steps use reads, `git -C` and a test run, and step 2's write is the untested one: if a write
+from outside is refused, fall back to the second road.
+
+**What keeps it from happening.** A check in the merge tool that the guard's script starts on the merge result is
+planned (backlog item 18); it is not built.
+
 ## Live test record
 
 Run on 2026-12-11 with Claude Code 2.1.345 on Windows 11, in a fixture project outside the repository (its own copy of

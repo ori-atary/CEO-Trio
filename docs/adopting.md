@@ -43,17 +43,21 @@ profile if none exists. It changes nothing else: no settings, no hooks, no other
 
 **Two generations of names.** The installer knows the old names (`skills/trio`, profile folder `ceo-trio/`) and
 the new ones (`skills/atrio`, profile folder `atrio/`), and makes the machine match the checkout it is run from.
-Run in a checkout of the other generation, it removes the other generation's skill link when it is a link to this
-checkout's own folder (anything else there is reported and left), renames the other generation's profile folder to
-this one's name in one rename (if both folders exist it changes nothing and says so), then makes its links. So
-"pull, run it" migrates, and "put the checkout back, run it" undoes. `--old-checkout <path>` names a checkout folder
-that has since been renamed: links that point into it count as ours and are remade. One case stops the whole
-run, `--replace` or not: the other generation's link belongs to another checkout and the other generation's
-profile folder is still there. Moving that folder would break the other install, so nothing is changed and the
-message names the way past it. See `docs/migrating-to-atrio.md`.
+Run in a checkout of the other generation, it works in this order:
+1. it renames the other generation's profile folder to this one's name, in one rename. If both folders exist it
+   changes nothing and says so;
+2. it removes the other generation's skill link, when that is a link to this checkout's own folder. The rename
+   comes first, so a rename that fails leaves the old install whole, and running the installer again finishes;
+3. it makes its links.
 
-The profile is renamed before the old link is removed, so a rename that fails leaves the old install whole; run the
-installer again to finish. When the other generation's path is a real folder, the way past is to move it away by hand.
+So "pull, run it" migrates, and "put the checkout back, run it" undoes. `--old-checkout <path>` names a checkout
+folder that has since been renamed: links that point into it count as ours and are remade.
+
+**One case stops the whole run,** `--replace` or not: something that is not ours sits at the other generation's
+skill path, and the other generation's profile folder is still there. Moving that folder would break the other
+install, so nothing is changed. If the thing is another checkout's link, the way past is `--uninstall` from that
+checkout, or `--old-checkout` if that checkout was only renamed. If it is a real folder, move it away by hand.
+See `docs/migrating-to-atrio.md`.
 
 **Checks, before any change:** Python 3.13 or later (the tests run on 3.14 only), `git`, `claude` (a version older
 than 2.1.340, the lowest verified, is a warning), and on Windows Git for Windows' own `bash`.
