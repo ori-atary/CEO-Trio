@@ -182,7 +182,6 @@ docs/                        the architecture docs, kept by the Architect
   standard-vs-readme.md      where the standard and the README disagree, for the CEO to decide
   architect-findings.md      the Architect's findings, for the CTO to rank
   migrating-to-atrio.md      the rename to ATRIO: what changes, how to move over and how to go back (planned)
-  readme-atrio-draft.md      the README as it will read after the rename; it replaces README.md at the cut-over
   consults/                  the Architect's recorded advice, one file per consult
 board/                       the working record of this repository's own trio
   BACKLOG.md                 the one backlog, ranked by the CTO
