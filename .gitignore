@@ -2,5 +2,5 @@ __pycache__/
 .pytest_cache/
 .worktrees/
 .claude/settings.local.json
-.claude/trio_backup_*/
-.claude/trio/seats/
+.claude/atrio_backup_*/
+.claude/atrio/seats/

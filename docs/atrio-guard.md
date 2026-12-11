@@ -1,6 +1,6 @@
 # The guards
 
-`tools/trio_guard.py` holds the invariants of STANDARD section 2 at the tool-call boundary. It is built and tested; it
+`tools/atrio_guard.py` holds the invariants of STANDARD section 2 at the tool-call boundary. It is built and tested; it
 is **not armed** in this repository until the governing patch that arms it is applied in the CEO's governance window,
 at the cut-over to ATRIO (`docs/migrating-to-atrio.md`), and no document calls it live before its live tests have
 passed there. The design record is `docs/consults/ceo-trio-20261211-1-3.md` section 5.
@@ -13,11 +13,11 @@ them against is `board/decisions/2026-12-11-guard-review-bar.md`.
 The hook command, in a role skill's frontmatter or in `.claude/settings.json`:
 
 ```
-"$TRIO_PY" -I "$CLAUDE_PROJECT_DIR/tools/trio_guard.py" role ceo-trio-tl || exit 2
-"$TRIO_PY" -I "$CLAUDE_PROJECT_DIR/tools/trio_guard.py" subagent || exit 2
+"$ATRIO_PY" -I "$CLAUDE_PROJECT_DIR/tools/atrio_guard.py" role atrio-tl || exit 2
+"$ATRIO_PY" -I "$CLAUDE_PROJECT_DIR/tools/atrio_guard.py" subagent || exit 2
 ```
 
-with `"shell": "bash"` and `"onFailure": "block"`. `TRIO_PY` is the interpreter's full path, set in the `env` block of
+with `"shell": "bash"` and `"onFailure": "block"`. `ATRIO_PY` is the interpreter's full path, set in the `env` block of
 untracked settings; no tracked file holds it.
 
 - **`role <skill>`** runs in a role's main window. The skill is a key of `write_allowlist`.
@@ -34,7 +34,7 @@ directory.
   CEO-gated path. Held: I1, I2, I6. Strength: enforced for the file tools.
 - The CTO and the Architect start only `readonly_agent_types` (Agent and Task). Held: I1. Strength: enforced for the
   Agent tool.
-- The call's `session_id` must equal `.claude/trio/seats/<seat>.json`; a missing, invalid or other-session seat file
+- The call's `session_id` must equal `.claude/atrio/seats/<seat>.json`; a missing, invalid or other-session seat file
   refuses, and the reason tells the window to type its role command. Held: I8. Strength: enforced for file tools,
   Agent and SendMessage.
 - A worker writes no governing path and nothing under `board/reviews/**` or `board/decisions/**`. Held: I3, I6.
@@ -55,10 +55,10 @@ directory.
   `switch`, `restore`, `stash`, `clean`. Held: I4. Strength: drift guard.
 - A replaced holder's `git merge`, `git push`, `gh pr merge` or `merge.py`. Held: I8. Strength: drift guard.
 
-The path classes come from `tools/trio_paths.py` (`docs/path-classes.md`). A path that cannot be placed (relative, `~`,
+The path classes come from `tools/atrio_paths.py` (`docs/path-classes.md`). A path that cannot be placed (relative, `~`,
 UNC, a stray colon) is refused with "give a full drive path".
 
-## Config fields the guard reads (`.claude/trio.json`)
+## Config fields the guard reads (`.claude/atrio.json`)
 
 `paths`, `write_allowlist`, `readonly_agent_types`, `integration_branch` (default `main`), and under
 `sub_agents.<type>`: `no_write` (a class name or list), `no_merge`, `no_push_to`, `write_only_outside_repo`,
@@ -100,7 +100,7 @@ config refuses; there is no default config.
   editor named by a variable (`$EDITOR tools/merge.py`) is refused as if it ran the tool. A heredoc's body is scanned
   as commands, so a merge line inside a heredoc is flagged.
 - A reviewer is refused `git merge` and not the merge tool or `gh pr merge`: those two are refused only for an entry
-  with `no_merge`, and the reviewer's entry in `.claude/trio.json` has none today. Adding it is a config change, so it
+  with `no_merge`, and the reviewer's entry in `.claude/atrio.json` has none today. Adding it is a config change, so it
   belongs to lane D's patch. Lane A3's review noted it:
   `board/reviews/issue-ceo-trio-20261211-1-guard-fixes-45770636.md`.
 - Under `claude --agent` (backlog item 6) a role window might carry an `agent_type` and be treated as an unnamed
@@ -132,12 +132,12 @@ determined agent.
   A target may be relative, absolute in Windows form, with forward slashes, or as a Git Bash `/d/...` path. A
   relative target is read against the hook's `cwd` and against every literal `cd` (or `Set-Location`) target in the
   same line (`cd`, `pushd`, `Set-Location`, `Push-Location`), and refused if any reading is protected; so
-  `cd .claude && echo x > trio.json` is refused, and so is `cd <scratch> && echo x > CLAUDE.md`, because the `cwd`
+  `cd .claude && echo x > atrio.json` is refused, and so is `cd <scratch> && echo x > CLAUDE.md`, because the `cwd`
   reading is protected too. That is kept on purpose: a `cd` in the line may not run first. The reason for a relative
   name says it was read against the session folder; a full path outside the repository, such as in scratch, passes.
 - **Folders:** `rm`, `mv`, `Remove-Item`, `Move-Item` and the renames (`Rename-Item`, `rni`, `ren`, `rename`) are also
-  refused on a folder or file that holds protected files (`rm -rf skills/trio`, `mv .claude ...`, `Rename-Item
-  skills/trio old`; for a move or a rename, the source, not the destination; a folder on the way to a pattern such as
+  refused on a folder or file that holds protected files (`rm -rf skills/atrio`, `mv .claude ...`, `Rename-Item
+  skills/atrio old`; for a move or a rename, the source, not the destination; a folder on the way to a pattern such as
   `skills/*/SKILL.md`), and on the repository root (`rm -rf .`). Removing a worktree folder, `.worktrees/<slug>`,
   passes; `git worktree remove` is the clean way.
 - **Passes:** commands that only read a governing file (`cat`, `grep`, `diff`), and `cp .claude/x /tmp/y`, whose

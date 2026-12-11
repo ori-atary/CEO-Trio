@@ -1,4 +1,4 @@
-"""Tests for tools/trio_paths.py (brief ceo-trio-20261211-1, lane A1)."""
+"""Tests for tools/atrio_paths.py (brief ceo-trio-20261211-1, lane A1)."""
 import json
 import os
 import subprocess
@@ -9,15 +9,15 @@ import pytest
 
 TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))
-import trio_paths as tp  # noqa: E402
+import atrio_paths as tp  # noqa: E402
 
-# a fixture copy of the config's shape, not the repository's own .claude/trio.json
-REAL_CONFIG = TOOLS / "fixtures" / "trio_config.json"
+# a fixture copy of the config's shape, not the repository's own .claude/atrio.json
+REAL_CONFIG = TOOLS / "fixtures" / "atrio_config.json"
 CONFIG = {
     "paths": {
         "code": ["skills/**/*.py", "install.ps1", "tools/**"],
         "docs": ["README.md", "NOTICE", "docs/**", "board/**"],
-        "ceo_gated": ["skills/trio/STANDARD.md", "skills/*/SKILL.md", "CLAUDE.md", "LICENSE"],
+        "ceo_gated": ["skills/atrio/STANDARD.md", "skills/*/SKILL.md", "CLAUDE.md", "LICENSE"],
         "governing": [".claude/**"],
     }
 }
@@ -25,17 +25,17 @@ CONFIG = {
 
 @pytest.mark.parametrize("path,expected", [
     # governing: hit, deep hit, case and separator, near miss
-    (".claude/trio.json", "governing"),
+    (".claude/atrio.json", "governing"),
     (".claude/a/b/c.md", "governing"),
-    (".CLAUDE/trio.json", "governing"),
+    (".CLAUDE/atrio.json", "governing"),
     (".claude\\settings.json", "governing"),
-    ("claude/trio.json", "code"),
-    (".claudex/trio.json", "code"),
+    ("claude/atrio.json", "code"),
+    (".claudex/atrio.json", "code"),
     # ceo_gated: each pattern, near misses
-    ("skills/trio/STANDARD.md", "ceo_gated"),
-    ("skills/trio/standard.md", "ceo_gated"),
-    ("skills/trio/OTHER.md", "code"),
-    ("skills/trio/SKILL.md", "ceo_gated"),
+    ("skills/atrio/STANDARD.md", "ceo_gated"),
+    ("skills/atrio/standard.md", "ceo_gated"),
+    ("skills/atrio/OTHER.md", "code"),
+    ("skills/atrio/SKILL.md", "ceo_gated"),
     ("skills/a/b/SKILL.md", "code"),
     ("skills/SKILL.md", "code"),
     ("CLAUDE.md", "ceo_gated"),
@@ -48,7 +48,7 @@ CONFIG = {
     ("skills/x.txt", "code"),
     ("install.ps1", "code"),
     ("install.ps2", "code"),
-    ("tools/trio_paths.py", "code"),
+    ("tools/atrio_paths.py", "code"),
     ("tools/a/b/c.txt", "code"),
     ("toolsx/a.txt", "code"),
     # docs
@@ -67,7 +67,7 @@ CONFIG = {
     (".worktrees/x/docs/payload.py", "governing"),
     (".worktrees/x/board/reviews/fake.md", "governing"),
     (".worktrees/x/README.md", "governing"),
-    (".worktrees/x/.claude/trio.json", "governing"),
+    (".worktrees/x/.claude/atrio.json", "governing"),
     (".claude", "code"),
     (".worktrees/x", "governing"),
 ])
@@ -198,7 +198,7 @@ def test_absolute_outside_and_escape(root):
     assert tp.to_repo_relative(str(root.parent / "repo2" / "f"), root) is None
 
 
-@pytest.mark.parametrize("bad", ["a/b.py", ".claude/trio.json", "../x", ".", "", "~/x", "~", "~\\x", None, 5, b"/x"])
+@pytest.mark.parametrize("bad", ["a/b.py", ".claude/atrio.json", "../x", ".", "", "~/x", "~", "~\\x", None, 5, b"/x"])
 def test_non_absolute_or_non_string_raises(root, bad):
     with pytest.raises(tp.PathError):
         tp.to_repo_relative(bad, root)
@@ -214,22 +214,22 @@ def test_classify_non_string_raises():
 class TestWindowsForms:
     def _gov(self, form, root):
         rel = tp.to_repo_relative(form, root)
-        assert rel.lower() == ".claude/trio.json", form
+        assert rel.lower() == ".claude/atrio.json", form
         assert tp.classify(rel, CONFIG) == "governing"
 
     def test_extended_length_prefix(self, root):
-        plain = str(root / ".worktrees" / "x" / ".claude" / "trio.json")
+        plain = str(root / ".worktrees" / "x" / ".claude" / "atrio.json")
         self._gov("\\\\?\\" + plain, root)
         self._gov("//?/" + plain.replace("\\", "/"), root)
         self._gov("\\\\?\\" + plain.upper(), root)
 
     def test_git_bash_drive_form(self, root):
-        plain = str(root / ".worktrees" / "x" / ".claude" / "trio.json").replace("\\", "/")
+        plain = str(root / ".worktrees" / "x" / ".claude" / "atrio.json").replace("\\", "/")
         self._gov("/" + plain[0].lower() + plain[2:], root)
         self._gov("/" + plain[0].upper() + plain[2:], root)
 
     def test_worktree_through_prefix_forms(self, root):
-        plain = str(root / ".worktrees" / "x" / ".claude" / "trio.json")
+        plain = str(root / ".worktrees" / "x" / ".claude" / "atrio.json")
         for form in ("\\\\?\\" + plain, "/" + plain[0].lower() + plain[2:].replace("\\", "/")):
             rel = tp.to_repo_relative(form, root)
             assert tp.classify(rel, CONFIG) == "governing", form
@@ -248,10 +248,10 @@ class TestWindowsForms:
 
 
 @pytest.mark.parametrize("tail,expected,cls", [
-    (".worktrees/x/.claude/trio.json", ".claude/trio.json", "governing"),
-    (".WORKTREES/X/.CLAUDE/trio.json", ".claude/trio.json", "governing"),
+    (".worktrees/x/.claude/atrio.json", ".claude/atrio.json", "governing"),
+    (".WORKTREES/X/.CLAUDE/atrio.json", ".claude/atrio.json", "governing"),
     (".worktrees/x/.worktrees/y/.claude/z", ".claude/z", "governing"),
-    (".worktrees/x/skills/trio/SKILL.md", "skills/trio/SKILL.md", "ceo_gated"),
+    (".worktrees/x/skills/atrio/SKILL.md", "skills/atrio/SKILL.md", "ceo_gated"),
     (".worktrees/x/board/y.md", "board/y.md", "docs"),
     (".worktrees/x/a.py", "a.py", "code"),
     (".worktrees/x/docs/a.md", "docs/a.md", "docs"),
@@ -278,7 +278,7 @@ def test_windows_case(root):
 # -- the closed name set and ASCII folding ------------------------------------
 
 @pytest.mark.parametrize("name", ["docſ/x.py", "NOTıCE", "NOTİCE", "docs/é.md", "board./x.py", "docs /x.md",
-                                  "CLAUDE.md.", "CLAUDE.md ", "LICENSE.", "skills/trio/STANDARD.md.",
+                                  "CLAUDE.md.", "CLAUDE.md ", "LICENSE.", "skills/atrio/STANDARD.md.",
                                   "skills/new/SKILL.md::$DATA", "a:b", "a<b", "a?b", "a*b", "tab\tname",
                                   "ctl\x01", "CLAUDE~1/agents/x.md", "CLAUDE~1/settings.json", "docs/notes.md~",
                                   "docs\\payload.py", "docs/./payload.py", "docs//payload.py", "docs/", "",
@@ -305,15 +305,15 @@ def test_windows_dot_space_and_stream_names_raise(root, tail):
 
 
 def test_legal_names_stay_legal(root):
-    for name in (".claude/trio.json", "my file-1_a.md", "a/b.c/d~e!f#g$h%i&j(k)l[m]n{o}p,q;r=s+t@u^v`w'x"):
+    for name in (".claude/atrio.json", "my file-1_a.md", "a/b.c/d~e!f#g$h%i&j(k)l[m]n{o}p,q;r=s+t@u^v`w'x"):
         assert tp.to_repo_relative(_abs(root, name), root) == name
 
 
 def test_ascii_fold_is_applied_both_sides():
-    assert tp.classify(".CLAUDE/trio.json", CONFIG) == "governing"
+    assert tp.classify(".CLAUDE/atrio.json", CONFIG) == "governing"
     assert tp.classify("README.MD", CONFIG) == "code"  # docs match with exact case
     assert tp.classify("README.md", CONFIG) == "docs"
-    assert tp.classify("Skills/Trio/Skill.MD", CONFIG) == "ceo_gated"
+    assert tp.classify("Skills/ATRIO/Skill.MD", CONFIG) == "ceo_gated"
     config = {"paths": {**CONFIG["paths"], "docs": ["DOCS/**"]}}
     assert tp.classify("DOCS/a.md", config) == "docs"
     assert tp.classify("docs/a.md", config) == "code"
@@ -396,15 +396,15 @@ def test_link_cannot_disguise(root, tmp_path):
     assert tp.to_repo_relative(_abs(root, "esc/f.py"), root) is None
     (root / ".claude").mkdir()
     _link(root / ".claude", root / "innocent")
-    rel = tp.to_repo_relative(_abs(root, "innocent/trio.json"), root)
+    rel = tp.to_repo_relative(_abs(root, "innocent/atrio.json"), root)
     assert tp.classify(rel, CONFIG) == "governing"
 
 
 # -- importing under -I --------------------------------------------------------
 
 def test_import_under_isolated_mode():
-    code = ("import sys; sys.path.insert(0, sys.argv[1]); import trio_paths; "
-            "print(trio_paths.classify('.claude/x', {'paths': {'governing': ['.claude/**'], "
+    code = ("import sys; sys.path.insert(0, sys.argv[1]); import atrio_paths; "
+            "print(atrio_paths.classify('.claude/x', {'paths': {'governing': ['.claude/**'], "
             "'ceo_gated': [], 'code': [], 'docs': []}}))")
     out = subprocess.run([sys.executable, "-I", "-c", code, str(TOOLS)],
                          capture_output=True, text=True, timeout=60)
@@ -412,7 +412,7 @@ def test_import_under_isolated_mode():
 
 
 def test_isolated_mode_without_caller_path_fails():
-    out = subprocess.run([sys.executable, "-I", "-c", "import trio_paths"],
+    out = subprocess.run([sys.executable, "-I", "-c", "import atrio_paths"],
                          capture_output=True, text=True, cwd=str(TOOLS), timeout=60)
     assert out.returncode != 0
 

@@ -1,4 +1,4 @@
-"""Tests for tools/trio_guard.py (brief ceo-trio-20261211-1, lane A2)."""
+"""Tests for tools/atrio_guard.py (brief ceo-trio-20261211-1, lane A2)."""
 import io
 import json
 import os
@@ -10,48 +10,48 @@ import pytest
 
 TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))
-import trio_guard as tg  # noqa: E402
+import atrio_guard as tg  # noqa: E402
 
 CONFIG = {
     "integration_branch": "main",
     "paths": {
         "code": ["skills/**/*.py", "install.ps1", "tools/**"],
         "docs": ["README.md", "NOTICE", "docs/**", "board/**"],
-        "ceo_gated": ["skills/trio/STANDARD.md", "skills/*/SKILL.md", "CLAUDE.md", "LICENSE"],
+        "ceo_gated": ["skills/atrio/STANDARD.md", "skills/*/SKILL.md", "CLAUDE.md", "LICENSE"],
         "governing": [".claude/**"],
     },
     "write_allowlist": {
-        "ceo-trio-cto": ["board/BACKLOG.md", "board/briefs/**", "board/decisions/**", "board/state/cto.md", "docs/**"],
-        "ceo-trio-architect": ["board/BACKLOG.md", "board/state/architect.md", "docs/**"],
-        "ceo-trio-tl": ["board/BACKLOG.md", "board/briefs/**", "board/reviews/**", "board/state/tl.md", "docs/**"],
+        "atrio-cto": ["board/BACKLOG.md", "board/briefs/**", "board/decisions/**", "board/state/cto.md", "docs/**"],
+        "atrio-architect": ["board/BACKLOG.md", "board/state/architect.md", "docs/**"],
+        "atrio-tl": ["board/BACKLOG.md", "board/briefs/**", "board/reviews/**", "board/state/tl.md", "docs/**"],
     },
     "readonly_agent_types": ["Explore", "Plan", "claude-code-guide", "web-fetch"],
     "sub_agents": {
-        "ceo-trio-worker": {"no_merge": True, "no_push_to": ["main"], "no_write": "governing"},
-        "ceo-trio-reviewer": {"write_only_outside_repo": True, "no_commit_or_push": True},
+        "atrio-worker": {"no_merge": True, "no_push_to": ["main"], "no_write": "governing"},
+        "atrio-reviewer": {"write_only_outside_repo": True, "no_commit_or_push": True},
     },
 }
-W, R = "ceo-trio-worker", "ceo-trio-reviewer"
+W, R = "atrio-worker", "atrio-reviewer"
 
 
 @pytest.fixture
 def root(tmp_path):
     r = tmp_path / "repo"
     (r / ".git").mkdir(parents=True)
-    (r / ".claude" / "trio" / "seats").mkdir(parents=True)
-    (r / ".claude" / "trio.json").write_text(json.dumps(CONFIG), encoding="utf-8")
+    (r / ".claude" / "atrio" / "seats").mkdir(parents=True)
+    (r / ".claude" / "atrio.json").write_text(json.dumps(CONFIG), encoding="utf-8")
     (tmp_path / "outside").mkdir()
     return r
 
 
 def seat(root, name, session="s1"):
-    rec = {"role": name, "skill": "ceo-trio-" + name, "session_id": session, "generation": 1,
+    rec = {"role": name, "skill": "atrio-" + name, "session_id": session, "generation": 1,
            "claimed_at": "2026-12-11T09:30:00Z"}
-    (root / ".claude" / "trio" / "seats" / (name + ".json")).write_text(json.dumps(rec), encoding="utf-8")
+    (root / ".claude" / "atrio" / "seats" / (name + ".json")).write_text(json.dumps(rec), encoding="utf-8")
 
 
 def put_config(root, cfg):
-    (root / ".claude" / "trio.json").write_text(json.dumps(cfg), encoding="utf-8")
+    (root / ".claude" / "atrio.json").write_text(json.dumps(cfg), encoding="utf-8")
 
 
 def call(tool, session="s1", agent=None, cwd=None, **tool_input):
@@ -77,9 +77,9 @@ def p(root, tail):
 # -- role guard: writes ----------------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("role,seatname,tail", [
-    ("ceo-trio-cto", "cto", "board/BACKLOG.md"), ("ceo-trio-cto", "cto", "board/briefs/x/y.md"),
-    ("ceo-trio-cto", "cto", "docs/a.md"), ("ceo-trio-architect", "architect", "board/state/architect.md"),
-    ("ceo-trio-tl", "tl", "board/reviews/r.md"), ("ceo-trio-tl", "tl", "board/state/tl.md"),
+    ("atrio-cto", "cto", "board/BACKLOG.md"), ("atrio-cto", "cto", "board/briefs/x/y.md"),
+    ("atrio-cto", "cto", "docs/a.md"), ("atrio-architect", "architect", "board/state/architect.md"),
+    ("atrio-tl", "tl", "board/reviews/r.md"), ("atrio-tl", "tl", "board/state/tl.md"),
 ])
 def test_role_allowed_writes(root, role, seatname, tail):
     seat(root, seatname)
@@ -88,25 +88,25 @@ def test_role_allowed_writes(root, role, seatname, tail):
 
 
 @pytest.mark.parametrize("role,seatname,tail,why", [
-    ("ceo-trio-cto", "cto", "tools/trio_guard.py", "allowlist"),
-    ("ceo-trio-cto", "cto", "skills/x/y.py", "allowlist"),
-    ("ceo-trio-cto", "cto", "board/state/tl.md", "allowlist"),          # another role's state file
-    ("ceo-trio-cto", "cto", "board/reviews/r.md", "allowlist"),
-    ("ceo-trio-architect", "architect", "board/decisions/d.md", "allowlist"),
-    ("ceo-trio-architect", "architect", "board/state/cto.md", "allowlist"),
-    ("ceo-trio-tl", "tl", "tools/x.py", "allowlist"),
-    ("ceo-trio-tl", "tl", "board/decisions/d.md", "allowlist"),
-    ("ceo-trio-tl", "tl", "board/state/cto.md", "allowlist"),
-    ("ceo-trio-tl", "tl", "README.md", "allowlist"),
-    ("ceo-trio-cto", "cto", "Board/BACKLOG.md", "allowlist"),           # exact case grants
-    ("ceo-trio-cto", "cto", "DOCS/a.md", "allowlist"),
-    ("ceo-trio-cto", "cto", ".claude/trio.json", "governing"),
-    ("ceo-trio-cto", "cto", ".CLAUDE/settings.json", "governing"),
-    ("ceo-trio-tl", "tl", ".claude/skills/ceo-trio-tl/SKILL.md", "governing"),
-    ("ceo-trio-tl", "tl", "skills/trio/STANDARD.md", "CEO-gated"),
-    ("ceo-trio-cto", "cto", "CLAUDE.md", "CEO-gated"),
-    ("ceo-trio-cto", "cto", "docs/.git/config", "governing"),
-    ("ceo-trio-cto", "cto", "docs/x~y.md", "governing"),
+    ("atrio-cto", "cto", "tools/atrio_guard.py", "allowlist"),
+    ("atrio-cto", "cto", "skills/x/y.py", "allowlist"),
+    ("atrio-cto", "cto", "board/state/tl.md", "allowlist"),          # another role's state file
+    ("atrio-cto", "cto", "board/reviews/r.md", "allowlist"),
+    ("atrio-architect", "architect", "board/decisions/d.md", "allowlist"),
+    ("atrio-architect", "architect", "board/state/cto.md", "allowlist"),
+    ("atrio-tl", "tl", "tools/x.py", "allowlist"),
+    ("atrio-tl", "tl", "board/decisions/d.md", "allowlist"),
+    ("atrio-tl", "tl", "board/state/cto.md", "allowlist"),
+    ("atrio-tl", "tl", "README.md", "allowlist"),
+    ("atrio-cto", "cto", "Board/BACKLOG.md", "allowlist"),           # exact case grants
+    ("atrio-cto", "cto", "DOCS/a.md", "allowlist"),
+    ("atrio-cto", "cto", ".claude/atrio.json", "governing"),
+    ("atrio-cto", "cto", ".CLAUDE/settings.json", "governing"),
+    ("atrio-tl", "tl", ".claude/skills/atrio-tl/SKILL.md", "governing"),
+    ("atrio-tl", "tl", "skills/atrio/STANDARD.md", "CEO-gated"),
+    ("atrio-cto", "cto", "CLAUDE.md", "CEO-gated"),
+    ("atrio-cto", "cto", "docs/.git/config", "governing"),
+    ("atrio-cto", "cto", "docs/x~y.md", "governing"),
 ])
 def test_role_refused_writes(root, role, seatname, tail, why):
     seat(root, seatname)
@@ -115,52 +115,52 @@ def test_role_refused_writes(root, role, seatname, tail, why):
 
 def test_role_worktree_paths_are_judged_by_their_name_inside(root):
     seat(root, "tl")
-    tg.role_decide("ceo-trio-tl", call("Write", file_path=p(root, ".worktrees/x/docs/a.md")), str(root))
-    assert "governing" in refused(tg.role_decide, "ceo-trio-tl",
-                                  call("Write", file_path=p(root, ".worktrees/x/.claude/trio.json")), str(root))
-    assert "allowlist" in refused(tg.role_decide, "ceo-trio-tl",
+    tg.role_decide("atrio-tl", call("Write", file_path=p(root, ".worktrees/x/docs/a.md")), str(root))
+    assert "governing" in refused(tg.role_decide, "atrio-tl",
+                                  call("Write", file_path=p(root, ".worktrees/x/.claude/atrio.json")), str(root))
+    assert "allowlist" in refused(tg.role_decide, "atrio-tl",
                                   call("Write", file_path=p(root, ".worktrees/x/tools/a.py")), str(root))
 
 
 def test_role_outside_repo_write_passes(root, tmp_path):
     seat(root, "cto")
-    tg.role_decide("ceo-trio-cto", call("Write", file_path=str(tmp_path / "outside" / "m.md")), str(root))
+    tg.role_decide("atrio-cto", call("Write", file_path=str(tmp_path / "outside" / "m.md")), str(root))
 
 
 @pytest.mark.parametrize("path", ["docs/a.md", "~/x", "", None, 5, "..\\docs\\a.md"])
 def test_role_bad_paths_refused(root, path):
     seat(root, "cto")
-    assert "full drive path" in refused(tg.role_decide, "ceo-trio-cto", call("Write", file_path=path), str(root))
+    assert "full drive path" in refused(tg.role_decide, "atrio-cto", call("Write", file_path=path), str(root))
 
 
 def test_role_refuses_missing_or_double_path(root):
     seat(root, "cto")
-    assert "path" in refused(tg.role_decide, "ceo-trio-cto", call("Write"), str(root))
+    assert "path" in refused(tg.role_decide, "atrio-cto", call("Write"), str(root))
     both = call("Write", file_path=p(root, "docs/a.md"), notebook_path=p(root, "docs/b.md"))
-    assert "path" in refused(tg.role_decide, "ceo-trio-cto", both, str(root))
+    assert "path" in refused(tg.role_decide, "atrio-cto", both, str(root))
 
 
 def test_notebook_edit_uses_notebook_path(root):
     seat(root, "cto")
-    tg.role_decide("ceo-trio-cto", call("NotebookEdit", notebook_path=p(root, "docs/n.ipynb")), str(root))
-    refused(tg.role_decide, "ceo-trio-cto", call("NotebookEdit", notebook_path=p(root, "tools/n.ipynb")), str(root))
+    tg.role_decide("atrio-cto", call("NotebookEdit", notebook_path=p(root, "docs/n.ipynb")), str(root))
+    refused(tg.role_decide, "atrio-cto", call("NotebookEdit", notebook_path=p(root, "tools/n.ipynb")), str(root))
 
 
 def test_unknown_role_and_unguarded_tools(root):
     seat(root, "cto")
-    refused(tg.role_decide, "ceo-trio-other", call("Write", file_path=p(root, "docs/a")), str(root))
-    tg.role_decide("ceo-trio-cto", call("Read", file_path=p(root, "tools/x.py")), str(root))
-    tg.role_decide("ceo-trio-cto", call("Grep", pattern="x"), str(root))
+    refused(tg.role_decide, "atrio-other", call("Write", file_path=p(root, "docs/a")), str(root))
+    tg.role_decide("atrio-cto", call("Read", file_path=p(root, "tools/x.py")), str(root))
+    tg.role_decide("atrio-cto", call("Grep", pattern="x"), str(root))
 
 
 # -- role guard: agents ----------------------------------------------------------------------------------------------
 
-@pytest.mark.parametrize("seatname,role", [("cto", "ceo-trio-cto"), ("architect", "ceo-trio-architect")])
+@pytest.mark.parametrize("seatname,role", [("cto", "atrio-cto"), ("architect", "atrio-architect")])
 def test_cto_and_architect_spawn_only_readonly_types(root, seatname, role):
     seat(root, seatname)
     for ok in ("Explore", "Plan", "claude-code-guide", "web-fetch"):
         tg.role_decide(role, call("Agent", subagent_type=ok, prompt="x"), str(root))
-    for bad in ("ceo-trio-worker", "general-purpose", "fork", "explore", "", None):
+    for bad in ("atrio-worker", "general-purpose", "fork", "explore", "", None):
         assert "read-only" in refused(tg.role_decide, role, call("Agent", subagent_type=bad), str(root))
     assert "read-only" in refused(tg.role_decide, role, call("Agent", prompt="no type"), str(root))
     assert "read-only" in refused(tg.role_decide, role, call("Task", subagent_type="general-purpose"), str(root))
@@ -168,8 +168,8 @@ def test_cto_and_architect_spawn_only_readonly_types(root, seatname, role):
 
 def test_tl_may_spawn_workers_and_reviewers(root):
     seat(root, "tl")
-    for t in ("ceo-trio-worker", "ceo-trio-reviewer", "general-purpose"):
-        tg.role_decide("ceo-trio-tl", call("Agent", subagent_type=t), str(root))
+    for t in ("atrio-worker", "atrio-reviewer", "general-purpose"):
+        tg.role_decide("atrio-tl", call("Agent", subagent_type=t), str(root))
 
 
 @pytest.mark.parametrize("bad", [None, "Explore", [1], ["a/../b"]])
@@ -179,37 +179,37 @@ def test_agent_refused_when_readonly_list_missing_or_bad(root, bad):
     if bad is not None:
         cfg["readonly_agent_types"] = bad
     put_config(root, cfg)
-    refused(tg.role_decide, "ceo-trio-cto", call("Agent", subagent_type="Explore"), str(root))
+    refused(tg.role_decide, "atrio-cto", call("Agent", subagent_type="Explore"), str(root))
 
 
 # -- I8: the seat ----------------------------------------------------------------------------------------------------
 
 def test_seat_missing_tells_the_window_to_type_its_command(root):
-    reason = refused(tg.role_decide, "ceo-trio-cto", call("Write", file_path=p(root, "docs/a.md")), str(root))
-    assert "/ceo-trio-cto" in reason and "seat" in reason
+    reason = refused(tg.role_decide, "atrio-cto", call("Write", file_path=p(root, "docs/a.md")), str(root))
+    assert "/atrio-cto" in reason and "seat" in reason
 
 
 def test_replaced_holder_is_refused_and_current_holder_passes(root):
     seat(root, "tl", session="new")
-    tg.role_decide("ceo-trio-tl", call("Write", session="new", file_path=p(root, "docs/a.md")), str(root))
+    tg.role_decide("atrio-tl", call("Write", session="new", file_path=p(root, "docs/a.md")), str(root))
     old = call("Write", session="old", file_path=p(root, "docs/a.md"))
-    assert "no longer holds" in refused(tg.role_decide, "ceo-trio-tl", old, str(root))
+    assert "no longer holds" in refused(tg.role_decide, "atrio-tl", old, str(root))
     for hook in (call("Agent", session="old", subagent_type="x"), call("SendMessage", session="old", to="x"),
                  call("Bash", session="old", command="git merge x"),
                  call("PowerShell", session="old", command="git push origin main")):
-        assert "no longer holds" in refused(tg.role_decide, "ceo-trio-tl", hook, str(root))
+        assert "no longer holds" in refused(tg.role_decide, "atrio-tl", hook, str(root))
 
 
 def test_plain_commands_need_no_seat_or_config(root):
-    tg.role_decide("ceo-trio-tl", call("Bash", session="old", command="git status"), str(root))
-    (root / ".claude" / "trio.json").unlink()
-    tg.role_decide("ceo-trio-tl", call("Bash", session="old", command="ls"), str(root))
+    tg.role_decide("atrio-tl", call("Bash", session="old", command="git status"), str(root))
+    (root / ".claude" / "atrio.json").unlink()
+    tg.role_decide("atrio-tl", call("Bash", session="old", command="ls"), str(root))
 
 
 @pytest.mark.parametrize("content", ["", "not json", "[]", "null", '{"session_id": ""}', '{"session_id": 5}', "{}"])
 def test_invalid_seat_files_are_refused(root, content):
-    (root / ".claude" / "trio" / "seats" / "cto.json").write_text(content, encoding="utf-8")
-    assert "seat" in refused(tg.role_decide, "ceo-trio-cto", call("Write", file_path=p(root, "docs/a.md")), str(root))
+    (root / ".claude" / "atrio" / "seats" / "cto.json").write_text(content, encoding="utf-8")
+    assert "seat" in refused(tg.role_decide, "atrio-cto", call("Write", file_path=p(root, "docs/a.md")), str(root))
 
 
 @pytest.mark.parametrize("sid", [None, 5, ""])
@@ -217,7 +217,7 @@ def test_session_id_missing_or_wrong_type_is_refused(root, sid):
     seat(root, "cto")
     hook = call("Write", file_path=p(root, "docs/a.md"))
     hook["session_id"] = sid
-    refused(tg.role_decide, "ceo-trio-cto", hook, str(root))
+    refused(tg.role_decide, "atrio-cto", hook, str(root))
 
 
 def test_role_without_a_seat_name_is_refused(root):
@@ -243,19 +243,19 @@ def _lock_seat_reads(monkeypatch, failures):
 def test_seat_read_retries_a_sharing_error(root, monkeypatch):
     seat(root, "cto")
     calls = _lock_seat_reads(monkeypatch, 2)
-    tg.role_decide("ceo-trio-cto", call("Write", file_path=p(root, "docs/a.md")), str(root))
+    tg.role_decide("atrio-cto", call("Write", file_path=p(root, "docs/a.md")), str(root))
     assert len(calls) == 2
 
 
 def test_seat_read_gives_up_after_the_tries(root, monkeypatch):
     seat(root, "cto")
     _lock_seat_reads(monkeypatch, 99)
-    assert "locked" in refused(tg.role_decide, "ceo-trio-cto", call("Write", file_path=p(root, "docs/a.md")), str(root))
+    assert "locked" in refused(tg.role_decide, "atrio-cto", call("Write", file_path=p(root, "docs/a.md")), str(root))
 
 
 def test_seat_of_matches_the_gauge_examples():
-    assert tg.seat_of("ceo-trio-tl") == "tl"
-    assert tg.seat_of("ceo-trio-tl-oldtonew") is None
+    assert tg.seat_of("atrio-tl") == "tl"
+    assert tg.seat_of("atrio-tl-oldtonew") is None
     assert tg.seat_of("x-lead") is None
     assert tg.seat_of("tl") is None
 
@@ -265,31 +265,31 @@ def test_seat_of_matches_the_gauge_examples():
 @pytest.mark.parametrize("content", [None, "", "not json", "[]", "{}", '{"paths": {}}'])
 def test_bad_config_refuses_file_writes(root, content):
     seat(root, "cto")
-    cfg = root / ".claude" / "trio.json"
+    cfg = root / ".claude" / "atrio.json"
     if content is None:
         cfg.unlink()
     else:
         cfg.write_text(content, encoding="utf-8")
-    assert "trio.json" in refused(tg.role_decide, "ceo-trio-cto", call("Write", file_path=p(root, "docs/a.md")),
+    assert "atrio.json" in refused(tg.role_decide, "atrio-cto", call("Write", file_path=p(root, "docs/a.md")),
                                   str(root))
-    assert "trio.json" in refused(tg.subagent_decide, call("Write", agent=W, file_path=p(root, "docs/a.md")),
+    assert "atrio.json" in refused(tg.subagent_decide, call("Write", agent=W, file_path=p(root, "docs/a.md")),
                                   str(root))
 
 
 @pytest.mark.parametrize("mutate", [
     lambda c: c.pop("write_allowlist"),
     lambda c: c.update(write_allowlist=[]),
-    lambda c: c["write_allowlist"].pop("ceo-trio-cto"),
-    lambda c: c["write_allowlist"].update({"ceo-trio-cto": "docs/**"}),
-    lambda c: c["write_allowlist"].update({"ceo-trio-cto": ["docs/"]}),
-    lambda c: c["write_allowlist"].update({"ceo-trio-cto": ["d\u00f6cs/**"]}),
+    lambda c: c["write_allowlist"].pop("atrio-cto"),
+    lambda c: c["write_allowlist"].update({"atrio-cto": "docs/**"}),
+    lambda c: c["write_allowlist"].update({"atrio-cto": ["docs/"]}),
+    lambda c: c["write_allowlist"].update({"atrio-cto": ["d\u00f6cs/**"]}),
 ])
 def test_bad_allowlist_refuses(root, mutate):
     seat(root, "cto")
     cfg = json.loads(json.dumps(CONFIG))
     mutate(cfg)
     put_config(root, cfg)
-    refused(tg.role_decide, "ceo-trio-cto", call("Write", file_path=p(root, "docs/a.md")), str(root))
+    refused(tg.role_decide, "atrio-cto", call("Write", file_path=p(root, "docs/a.md")), str(root))
 
 
 # -- commands --------------------------------------------------------------------------------------------------------
@@ -358,10 +358,10 @@ def test_command_scanner_sees_through_shell_keywords(command):
 
 def test_ceo_gated_and_governing_reasons_differ(root):
     seat(root, "tl")
-    gated = refused(tg.role_decide, "ceo-trio-tl", call("Write", file_path=p(root, "CLAUDE.md")), str(root))
-    governing = refused(tg.role_decide, "ceo-trio-tl", call("Write", file_path=p(root, ".claude/x")), str(root))
-    assert "recorded go" in gated and "/trio" not in gated
-    assert "/trio" in governing
+    gated = refused(tg.role_decide, "atrio-tl", call("Write", file_path=p(root, "CLAUDE.md")), str(root))
+    governing = refused(tg.role_decide, "atrio-tl", call("Write", file_path=p(root, ".claude/x")), str(root))
+    assert "recorded go" in gated and "/atrio" not in gated
+    assert "/atrio" in governing
 
 
 @pytest.mark.parametrize("command", [
@@ -373,7 +373,7 @@ def test_command_scanner_ignores_other_commands(command):
 
 
 PUSH_ALLOWED = [
-    "git push origin issue/x", "git push -u origin issue/ceo-trio-x", "git push --set-upstream origin issue/x",
+    "git push origin issue/x", "git push -u origin issue/atrio-x", "git push --set-upstream origin issue/x",
     "git push origin issue/x 2>&1", "git push origin issue/x 2>&1 | tail -3", "git push -u origin issue/x > out.txt",
     "git push origin feature_1.2-b", "git -C D:/r/.worktrees/x push origin issue/x", "git -C ../w -c a=b push origin x",
     "cd w && git push -u origin issue/x", "git push origin issue/main-fix", "git push origin mainline",
@@ -449,16 +449,16 @@ def test_the_scanner_keeps_only_the_push_arguments():
 
 # -- the sub-agent guard ---------------------------------------------------------------------------------------------
 
-@pytest.mark.parametrize("tail", [".claude/trio.json", ".claude/agents/x.md", ".worktrees/x/.claude/settings.json",
-                                  ".worktrees/x/.CLAUDE/trio.json", "board/reviews/r.md", "board/decisions/d.md",
+@pytest.mark.parametrize("tail", [".claude/atrio.json", ".claude/agents/x.md", ".worktrees/x/.claude/settings.json",
+                                  ".worktrees/x/.CLAUDE/atrio.json", "board/reviews/r.md", "board/decisions/d.md",
                                   ".worktrees/x/board/reviews/r.md", "BOARD/DECISIONS/d.md", ".git/config"])
 def test_worker_refused_writes(root, tail):
     refused(tg.subagent_decide, call("Write", agent=W, file_path=p(root, tail)), str(root))
 
 
 @pytest.mark.parametrize("tail", [".worktrees/x/tools/a.py", ".worktrees/x/docs/a.md", "tools/a.py",
-                                  "board/state/tl.md", ".worktrees/x/skills/trio/SKILL.md",
-                                  "skills/trio/STANDARD.md", "board/briefs/b.md"])
+                                  "board/state/tl.md", ".worktrees/x/skills/atrio/SKILL.md",
+                                  "skills/atrio/STANDARD.md", "board/briefs/b.md"])
 def test_worker_allowed_writes(root, tail):
     tg.subagent_decide(call("Write", agent=W, file_path=p(root, tail)), str(root))
     tg.subagent_decide(call("Edit", agent=W, file_path=p(root, tail)), str(root))
@@ -519,8 +519,8 @@ def test_reviewer_allowed_commands(root, command):
 
 
 def test_main_window_and_other_tools_pass(root):
-    tg.subagent_decide(call("Write", file_path=p(root, ".claude/trio.json")), str(root))      # no agent_type
-    tg.subagent_decide(call("Read", agent=W, file_path=p(root, ".claude/trio.json")), str(root))
+    tg.subagent_decide(call("Write", file_path=p(root, ".claude/atrio.json")), str(root))      # no agent_type
+    tg.subagent_decide(call("Read", agent=W, file_path=p(root, ".claude/atrio.json")), str(root))
     tg.subagent_decide(call("Agent", agent=W, subagent_type="x"), str(root))
     tg.subagent_decide(call("Grep", agent="general-purpose", pattern="x"), str(root))
 
@@ -529,8 +529,8 @@ UNNAMED = ["general-purpose", "made-up-type", "Explore", "x"]
 
 
 @pytest.mark.parametrize("agent", UNNAMED)
-@pytest.mark.parametrize("tail", [".claude/trio.json", ".claude/agents/x.md", ".worktrees/x/.claude/settings.json",
-                                  "skills/trio/STANDARD.md", "CLAUDE.md", "skills/a/SKILL.md", "board/reviews/r.md",
+@pytest.mark.parametrize("tail", [".claude/atrio.json", ".claude/agents/x.md", ".worktrees/x/.claude/settings.json",
+                                  "skills/atrio/STANDARD.md", "CLAUDE.md", "skills/a/SKILL.md", "board/reviews/r.md",
                                   "board/decisions/d.md", ".worktrees/x/board/reviews/r.md", ".git/config"])
 def test_unnamed_agent_types_get_the_strictest_file_rules(root, agent, tail):
     refused(tg.subagent_decide, call("Write", agent=agent, file_path=p(root, tail)), str(root))
@@ -599,12 +599,12 @@ def test_subagent_entry_ignores_the_main_window_before_the_root_check(root, tmp_
 def test_main_allow_deny_and_crash(root):
     seat(root, "cto")
     env = {"CLAUDE_PROJECT_DIR": str(root)}
-    assert run(["role", "ceo-trio-cto"], call("Write", file_path=p(root, "docs/a.md")), env) == (0, "", "")
-    code, out, _ = run(["role", "ceo-trio-cto"], call("Write", file_path=p(root, "tools/a.py")), env)
+    assert run(["role", "atrio-cto"], call("Write", file_path=p(root, "docs/a.md")), env) == (0, "", "")
+    code, out, _ = run(["role", "atrio-cto"], call("Write", file_path=p(root, "tools/a.py")), env)
     decision = json.loads(out)["hookSpecificOutput"]
     assert code == 0 and decision["permissionDecision"] == "deny" and decision["hookEventName"] == "PreToolUse"
     assert "allowlist" in decision["permissionDecisionReason"]
-    for argv, hook in ((["role", "ceo-trio-cto"], "not json"), (["role", "ceo-trio-cto"], "[]"),
+    for argv, hook in ((["role", "atrio-cto"], "not json"), (["role", "atrio-cto"], "[]"),
                        (["role"], call("Write")), (["bogus"], call("Write")), ([], call("Write")),
                        (["subagent", "x"], call("Write"))):
         code, out, err = run(argv, hook, env)
@@ -613,7 +613,7 @@ def test_main_allow_deny_and_crash(root):
 
 def test_main_without_project_dir_denies(root):
     seat(root, "cto")
-    code, out, _ = run(["role", "ceo-trio-cto"], call("Write", file_path=p(root, "docs/a.md")), {})
+    code, out, _ = run(["role", "atrio-cto"], call("Write", file_path=p(root, "docs/a.md")), {})
     assert code == 0 and "CLAUDE_PROJECT_DIR" in json.loads(out)["hookSpecificOutput"]["permissionDecisionReason"]
 
 
@@ -626,7 +626,7 @@ def test_main_root_is_not_a_checkout_denies(root, tmp_path):
 def test_run_as_a_script_under_isolated_mode(root):
     seat(root, "cto")
     env = {**os.environ, "CLAUDE_PROJECT_DIR": str(root)}
-    cmd = [sys.executable, "-I", str(TOOLS / "trio_guard.py"), "role", "ceo-trio-cto"]
+    cmd = [sys.executable, "-I", str(TOOLS / "atrio_guard.py"), "role", "atrio-cto"]
 
     def go(stdin):
         return subprocess.run(cmd, input=stdin, capture_output=True, text=True, env=env, timeout=60)
@@ -653,10 +653,10 @@ WRITE_FORMS = [
     "Move-Item {t} C:/a.txt", "Remove-Item {t}", "sc {t} x", "ni {t}",
 ]
 # a governing path at several depths and in several spellings
-GOVERNING_TARGETS = [".claude/settings.local.json", "./.claude/settings.local.json", ".claude/trio.json",
+GOVERNING_TARGETS = [".claude/settings.local.json", "./.claude/settings.local.json", ".claude/atrio.json",
                      ".claude/agents/x.md", "sub/.claude/settings.local.json", "a/b/c/.claude/settings.local.json",
-                     ".worktrees/x/.claude/trio.json", ".worktrees/x/.claude/settings.local.json",
-                     "tools/../.claude/trio.json", ".CLAUDE/Settings.Local.JSON"]
+                     ".worktrees/x/.claude/atrio.json", ".worktrees/x/.claude/settings.local.json",
+                     "tools/../.claude/atrio.json", ".CLAUDE/Settings.Local.JSON"]
 
 
 def _forms(root, tail):
@@ -675,7 +675,7 @@ def test_shell_write_forms_to_governing_paths_are_refused_for_every_guard(root, 
             for tool in ("Bash", "PowerShell"):
                 command = form.format(t=target)
                 reasons = [
-                    refused(tg.role_decide, "ceo-trio-tl", call(tool, command=command, cwd=root), str(root)),
+                    refused(tg.role_decide, "atrio-tl", call(tool, command=command, cwd=root), str(root)),
                     refused(tg.subagent_decide, call(tool, agent=W, command=command, cwd=root), str(root)),
                     refused(tg.subagent_decide, call(tool, agent="general-purpose", command=command, cwd=root),
                             str(root)),
@@ -685,38 +685,38 @@ def test_shell_write_forms_to_governing_paths_are_refused_for_every_guard(root, 
 
 
 def test_the_refusal_names_the_path_and_the_rule(root):
-    reason = refused(tg.role_decide, "ceo-trio-cto", call("Bash", command="echo x > .claude/trio.json", cwd=root),
+    reason = refused(tg.role_decide, "atrio-cto", call("Bash", command="echo x > .claude/atrio.json", cwd=root),
                      str(root))
-    assert ".claude/trio.json" in reason and "governing path" in reason and "(I6)" in reason
+    assert ".claude/atrio.json" in reason and "governing path" in reason and "(I6)" in reason
     reason = refused(tg.subagent_decide, call("Bash", agent=W, command="tee sub/.claude/settings.local.json",
                                               cwd=root), str(root))
     assert "sub/.claude/settings.local.json" in reason and "governing file" in reason and "(I6)" in reason
 
 
 @pytest.mark.parametrize("command", [
-    "cat .claude/settings.local.json", "cat .claude/trio.json | grep x", "grep -r hooks .claude/",
-    "cp .claude/trio.json /tmp/y", "cp .claude/settings.local.json /tmp/y", "cp -r .claude /tmp/backup",
-    "head -3 .claude/agents/x.md > /tmp/out.txt", "diff .claude/trio.json /tmp/y 2>&1", "ls .claude",
-    "sed 's/a/b/' .claude/trio.json", "sed -n 1,3p .claude/trio.json > /tmp/x", "git diff -- .claude/trio.json",
+    "cat .claude/settings.local.json", "cat .claude/atrio.json | grep x", "grep -r hooks .claude/",
+    "cp .claude/atrio.json /tmp/y", "cp .claude/settings.local.json /tmp/y", "cp -r .claude /tmp/backup",
+    "head -3 .claude/agents/x.md > /tmp/out.txt", "diff .claude/atrio.json /tmp/y 2>&1", "ls .claude",
+    "sed 's/a/b/' .claude/atrio.json", "sed -n 1,3p .claude/atrio.json > /tmp/x", "git diff -- .claude/atrio.json",
     "git status", "echo hi > tools/a.py", "echo hi >> docs/a.md", "touch tools/new.py", "rm tools/old.py",
-    "tee /tmp/x < .claude/trio.json", "wc -l .claude/trio.json 2>/dev/null", "cp tools/a.py tools/b.py",
-    "dd if=.claude/trio.json of=/tmp/x", "mv tools/a.py tools/b.py", "cp x .", "ln -s ../tools/a.py link",
+    "tee /tmp/x < .claude/atrio.json", "wc -l .claude/atrio.json 2>/dev/null", "cp tools/a.py tools/b.py",
+    "dd if=.claude/atrio.json of=/tmp/x", "mv tools/a.py tools/b.py", "cp x .", "ln -s ../tools/a.py link",
     "echo '.claude/settings.local.json' > /tmp/notes.txt", "grep settings.local.json docs/a.md",
-    "python -m pytest tools -q 2>&1 | tail -3", "git commit -m 'touch .claude/trio.json in docs'",
-    "Get-Content .claude/trio.json", "Copy-Item .claude/trio.json C:/tmp/y", "Set-Content tools/a.py 'x'",
+    "python -m pytest tools -q 2>&1 | tail -3", "git commit -m 'touch .claude/atrio.json in docs'",
+    "Get-Content .claude/atrio.json", "Copy-Item .claude/atrio.json C:/tmp/y", "Set-Content tools/a.py 'x'",
     "Get-ChildItem .claude | Out-File C:/tmp/list.txt", "cp $SRC $DEST", "echo x > $OUT",
 ])
 def test_honest_shell_commands_pass(root, command):
     for tool in ("Bash", "PowerShell"):
-        tg.role_decide("ceo-trio-tl", call(tool, command=command, cwd=root), str(root))
+        tg.role_decide("atrio-tl", call(tool, command=command, cwd=root), str(root))
         tg.subagent_decide(call(tool, agent=W, command=command, cwd=root), str(root))
 
 
 def test_a_relative_target_is_read_against_the_hooks_cwd(root):
     work = root / ".worktrees" / "w1"
     (work / "tools").mkdir(parents=True)
-    refused(tg.subagent_decide, call("Bash", agent=W, command="echo x > .claude/trio.json", cwd=work), str(root))
-    refused(tg.subagent_decide, call("Bash", agent=W, command="echo x > ../.claude/trio.json", cwd=work / "tools"),
+    refused(tg.subagent_decide, call("Bash", agent=W, command="echo x > .claude/atrio.json", cwd=work), str(root))
+    refused(tg.subagent_decide, call("Bash", agent=W, command="echo x > ../.claude/atrio.json", cwd=work / "tools"),
             str(root))
     tg.subagent_decide(call("Bash", agent=W, command="echo x > a.txt", cwd=work), str(root))
     tg.subagent_decide(call("Bash", agent=W, command="echo x > ../a.txt", cwd=work / "tools"), str(root))
@@ -724,14 +724,14 @@ def test_a_relative_target_is_read_against_the_hooks_cwd(root):
 
 def test_a_settings_local_name_is_refused_outside_the_repository_too(root, tmp_path):
     target = str(tmp_path / "outside" / ".claude" / "settings.local.json")
-    refused(tg.role_decide, "ceo-trio-tl", call("Bash", command="echo x > " + target), str(root))
+    refused(tg.role_decide, "atrio-tl", call("Bash", command="echo x > " + target), str(root))
     for agent in (W, R, "general-purpose"):
         refused(tg.subagent_decide, call("Bash", agent=agent, command="tee " + target), str(root))
 
 
 def test_ceo_gated_shell_writes_are_refused_for_a_role_and_when_the_agent_lists_the_class(root):
     command = "echo x >> CLAUDE.md"
-    reason = refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=command, cwd=root), str(root))
+    reason = refused(tg.role_decide, "atrio-tl", call("Bash", command=command, cwd=root), str(root))
     assert "CEO-gated" in reason and "CLAUDE.md" in reason
     tg.subagent_decide(call("Bash", agent=W, command=command, cwd=root), str(root))  # the worker's config: governing only
     cfg = json.loads(json.dumps(CONFIG))
@@ -741,20 +741,20 @@ def test_ceo_gated_shell_writes_are_refused_for_a_role_and_when_the_agent_lists_
 
 
 def test_the_reviewer_gets_the_protected_classes_for_shell_writes_too(root):
-    for command in ("echo x > .claude/trio.json", "echo x > CLAUDE.md", "tee skills/x/SKILL.md",
+    for command in ("echo x > .claude/atrio.json", "echo x > CLAUDE.md", "tee skills/x/SKILL.md",
                     "Set-Content .claude/agents/x.md 'y'", "echo x > .claude/settings.local.json"):
         for tool in ("Bash", "PowerShell"):
             refused(tg.subagent_decide, call(tool, agent=R, command=command, cwd=root), str(root))
-    for command in ("cat .claude/trio.json", "cp .claude/trio.json /tmp/y", "echo x > /tmp/review.md",
+    for command in ("cat .claude/atrio.json", "cp .claude/atrio.json /tmp/y", "echo x > /tmp/review.md",
                     "git diff main...HEAD > /tmp/d.txt"):
         tg.subagent_decide(call("Bash", agent=R, command=command, cwd=root), str(root))
 
 
 def test_a_broken_config_refuses_a_shell_write_inside_the_repository_only(root):
-    (root / ".claude" / "trio.json").write_text("not json", encoding="utf-8")
-    refused(tg.role_decide, "ceo-trio-tl", call("Bash", command="echo x > tools/a.py", cwd=root), str(root))
-    tg.role_decide("ceo-trio-tl", call("Bash", command="echo x > /tmp/a.py", cwd=root), str(root))
-    tg.role_decide("ceo-trio-tl", call("Bash", command="git status", cwd=root), str(root))
+    (root / ".claude" / "atrio.json").write_text("not json", encoding="utf-8")
+    refused(tg.role_decide, "atrio-tl", call("Bash", command="echo x > tools/a.py", cwd=root), str(root))
+    tg.role_decide("atrio-tl", call("Bash", command="echo x > /tmp/a.py", cwd=root), str(root))
+    tg.role_decide("atrio-tl", call("Bash", command="git status", cwd=root), str(root))
 
 
 def test_the_hook_main_refuses_a_shell_write_end_to_end(root):
@@ -769,22 +769,22 @@ def test_the_hook_main_refuses_a_shell_write_end_to_end(root):
 
 HEREDOC_NOTES = [
     "cat > notes.md <<'EOF'\necho '{}' > .claude/settings.local.json\nEOF",
-    "cat > notes.md <<EOF\n> CLAUDE.md is gated\ncp x .claude/trio.json\nEOF\ngit status",
-    "cat >> docs/n.md <<-\"END\"\n\t> .claude/trio.json\n\tEND\n",
-    "cat <<'MSG' | wc -l\nUse tee .claude/trio.json, not that.\n> .claude/trio.json\nMSG",
+    "cat > notes.md <<EOF\n> CLAUDE.md is gated\ncp x .claude/atrio.json\nEOF\ngit status",
+    "cat >> docs/n.md <<-\"END\"\n\t> .claude/atrio.json\n\tEND\n",
+    "cat <<'MSG' | wc -l\nUse tee .claude/atrio.json, not that.\n> .claude/atrio.json\nMSG",
 ]
 
 
 @pytest.mark.parametrize("command", HEREDOC_NOTES)
 def test_here_document_bodies_are_not_commands(root, command):
-    tg.role_decide("ceo-trio-tl", call("Bash", command=command, cwd=root), str(root))
+    tg.role_decide("atrio-tl", call("Bash", command=command, cwd=root), str(root))
     tg.subagent_decide(call("Bash", agent=W, command=command, cwd=root), str(root))
 
 
 def test_a_command_after_the_here_document_is_still_read(root):
-    command = "cat > notes.md <<'EOF'\nquoted\nEOF\necho x > .claude/trio.json"
+    command = "cat > notes.md <<'EOF'\nquoted\nEOF\necho x > .claude/atrio.json"
     refused(tg.subagent_decide, call("Bash", agent=W, command=command, cwd=root), str(root))
-    refused(tg.subagent_decide, call("Bash", agent=W, command="cat <<'EOF' > .claude/trio.json\nx\nEOF", cwd=root),
+    refused(tg.subagent_decide, call("Bash", agent=W, command="cat <<'EOF' > .claude/atrio.json\nx\nEOF", cwd=root),
             str(root))
     tg.subagent_decide(call("Bash", agent=W, command="cat <<< 'x' > a.txt", cwd=root), str(root))
 
@@ -794,7 +794,7 @@ def test_a_command_after_the_here_document_is_still_read(root):
                                      "Remove-Item -Recurse -Force .\\.worktrees\\w1"])
 def test_removing_a_worktree_folder_passes(root, command):
     for tool in ("Bash", "PowerShell"):
-        tg.role_decide("ceo-trio-tl", call(tool, command=command, cwd=root), str(root))
+        tg.role_decide("atrio-tl", call(tool, command=command, cwd=root), str(root))
         tg.subagent_decide(call(tool, agent=W, command=command, cwd=root), str(root))
 
 
@@ -806,22 +806,22 @@ def test_other_removals_under_worktrees_are_still_judged(root, command):
     refused(tg.subagent_decide, call("Bash", agent=W, command=command, cwd=root), str(root))
 
 
-@pytest.mark.parametrize("command", ["rm -rf skills/trio", "rm -r skills", "mv skills/trio /tmp/t", "rm -rf skills/other",
-                                     "Remove-Item -Recurse skills\\trio", "Move-Item skills/trio C:/tmp/t",
-                                     "mv .claude /tmp/c", "rm -rf .claude", "del skills\\trio"])
+@pytest.mark.parametrize("command", ["rm -rf skills/atrio", "rm -r skills", "mv skills/atrio /tmp/t", "rm -rf skills/other",
+                                     "Remove-Item -Recurse skills\\atrio", "Move-Item skills/atrio C:/tmp/t",
+                                     "mv .claude /tmp/c", "rm -rf .claude", "del skills\\atrio"])
 def test_removing_or_moving_a_folder_that_holds_protected_files_is_refused(root, command):
     cfg = json.loads(json.dumps(CONFIG))
     cfg["sub_agents"][W]["no_write"] = ["governing", "ceo_gated"]
     put_config(root, cfg)
     for tool in ("Bash", "PowerShell"):
-        refused(tg.role_decide, "ceo-trio-tl", call(tool, command=command, cwd=root), str(root))
+        refused(tg.role_decide, "atrio-tl", call(tool, command=command, cwd=root), str(root))
         refused(tg.subagent_decide, call(tool, agent=W, command=command, cwd=root), str(root))
 
 
 @pytest.mark.parametrize("command", ["rm -rf tools", "rm -rf docs/old", "rm -rf board/x", "mv tools/a.py tools/b.py",
-                                     "ls skills/trio", "cp -r skills/trio /tmp/t"])
+                                     "ls skills/atrio", "cp -r skills/atrio /tmp/t"])
 def test_removals_of_unprotected_folders_and_reads_of_protected_ones_pass(root, command):
-    tg.role_decide("ceo-trio-tl", call("Bash", command=command, cwd=root), str(root))
+    tg.role_decide("atrio-tl", call("Bash", command=command, cwd=root), str(root))
 
 
 @pytest.mark.parametrize("command", ["rm -rf .", "rm -rf ./", "Remove-Item -Recurse .", "mv . /tmp/r",
@@ -829,36 +829,36 @@ def test_removals_of_unprotected_folders_and_reads_of_protected_ones_pass(root, 
 def test_removing_the_repository_root_is_refused(root, command):
     command = command.format(root=str(root))
     for tool in ("Bash", "PowerShell"):
-        reason = refused(tg.role_decide, "ceo-trio-tl", call(tool, command=command, cwd=root), str(root))
+        reason = refused(tg.role_decide, "atrio-tl", call(tool, command=command, cwd=root), str(root))
         assert "repository root" in reason
         refused(tg.subagent_decide, call(tool, agent=W, command=command, cwd=root), str(root))
 
 
 def test_the_root_named_as_something_not_removed_passes(root):
-    tg.role_decide("ceo-trio-tl", call("Bash", command="cp tools/a.py .", cwd=root), str(root))
-    tg.role_decide("ceo-trio-tl", call("Bash", command="ls .; echo x > a.txt", cwd=root), str(root))
+    tg.role_decide("atrio-tl", call("Bash", command="cp tools/a.py .", cwd=root), str(root))
+    tg.role_decide("atrio-tl", call("Bash", command="ls .; echo x > a.txt", cwd=root), str(root))
 
 
-@pytest.mark.parametrize("command", ["cd .claude && echo x > trio.json", "cd .claude; tee settings.json",
+@pytest.mark.parametrize("command", ["cd .claude && echo x > atrio.json", "cd .claude; tee settings.json",
                                      "cd /tmp && cd {root}/.claude && echo x > t",
-                                     "cd .claude\necho x > trio.json", "cd {root}/.claude && rm trio.json",
-                                     "Set-Location .claude; Set-Content trio.json 'x'"])
+                                     "cd .claude\necho x > atrio.json", "cd {root}/.claude && rm atrio.json",
+                                     "Set-Location .claude; Set-Content atrio.json 'x'"])
 def test_a_literal_cd_changes_where_a_relative_target_lands(root, command):
     command = command.format(root=str(root).replace("\\", "/"))
     for tool in ("Bash", "PowerShell"):
-        refused(tg.role_decide, "ceo-trio-tl", call(tool, command=command, cwd=root), str(root))
+        refused(tg.role_decide, "atrio-tl", call(tool, command=command, cwd=root), str(root))
         refused(tg.subagent_decide, call(tool, agent=W, command=command, cwd=root), str(root))
 
 
 def test_a_cd_to_an_unprotected_folder_and_a_variable_cd_do_not_refuse(root):
-    for command in ("cd tools && echo x > a.py", "cd docs; cat ../.claude/trio.json", "cd $D && echo x > trio.json",
-                    "cd /tmp && echo x > trio.json"):
-        tg.role_decide("ceo-trio-tl", call("Bash", command=command, cwd=root), str(root))
+    for command in ("cd tools && echo x > a.py", "cd docs; cat ../.claude/atrio.json", "cd $D && echo x > atrio.json",
+                    "cd /tmp && echo x > atrio.json"):
+        tg.role_decide("atrio-tl", call("Bash", command=command, cwd=root), str(root))
 
 
 def test_tee_object_is_read(root):
-    for command in ("'x' | Tee-Object -FilePath .claude/settings.local.json", "Tee-Object .claude/trio.json",
-                    "Get-Date | Tee-Object -FilePath C:/tmp/x.txt -Variable v; Tee-Object -FilePath .claude/trio.json"):
+    for command in ("'x' | Tee-Object -FilePath .claude/settings.local.json", "Tee-Object .claude/atrio.json",
+                    "Get-Date | Tee-Object -FilePath C:/tmp/x.txt -Variable v; Tee-Object -FilePath .claude/atrio.json"):
         refused(tg.subagent_decide, call("PowerShell", agent=W, command=command, cwd=root), str(root))
     tg.subagent_decide(call("PowerShell", agent=W, command="Get-Date | Tee-Object -FilePath C:/tmp/x.txt -Variable v",
                             cwd=root), str(root))
@@ -866,8 +866,8 @@ def test_tee_object_is_read(root):
 
 def test_the_name_rule_reason_says_it_covers_the_shell_wherever_the_file_is(root, tmp_path):
     target = str(tmp_path / "outside" / "settings.local.json")
-    reason = refused(tg.role_decide, "ceo-trio-tl", call("Bash", command="echo x > " + target), str(root))
-    assert "wherever it is" in reason and "file tool" in reason and "/trio window" in reason
+    reason = refused(tg.role_decide, "atrio-tl", call("Bash", command="echo x > " + target), str(root))
+    assert "wherever it is" in reason and "file tool" in reason and "/atrio window" in reason
 
 
 # -- lane N6-tail: mv sources, the cwd note, delimiters, sed scripts, New-Item -Name, shell here-documents --------------
@@ -883,29 +883,29 @@ def test_a_mv_destination_is_written_not_removed(root, command):
     (work / "sub").mkdir(parents=True, exist_ok=True)
     command = command.format(work=str(work).replace("\\", "/"))
     for tool in ("Bash", "PowerShell"):
-        tg.role_decide("ceo-trio-tl", call(tool, command=command, cwd=root), str(root))
+        tg.role_decide("atrio-tl", call(tool, command=command, cwd=root), str(root))
         tg.subagent_decide(call(tool, agent=W, command=command, cwd=root), str(root))
     tg.subagent_decide(call("Bash", agent=W, command=command, cwd=work), str(root))
 
 
 def test_a_worker_may_move_a_file_into_a_ceo_gated_folder_it_does_not_replace(root):
-    tg.subagent_decide(call("Bash", agent=W, command="mv tools/a.py skills/trio/", cwd=root), str(root))
+    tg.subagent_decide(call("Bash", agent=W, command="mv tools/a.py skills/atrio/", cwd=root), str(root))
 
 
-@pytest.mark.parametrize("command", ["mv x .claude/", "mv x .claude/trio.json", "mv -t .claude x", "mv .claude/trio.json /tmp/y",
+@pytest.mark.parametrize("command", ["mv x .claude/", "mv x .claude/atrio.json", "mv -t .claude x", "mv .claude/atrio.json /tmp/y",
                                      "move x .claude\\", "Move-Item x .claude\\", "Move-Item -Path x -Destination .claude/",
-                                     "Move-Item -Path .claude/trio.json -Destination C:/tmp/y", "mv skills/trio /tmp/t"])
+                                     "Move-Item -Path .claude/atrio.json -Destination C:/tmp/y", "mv skills/atrio /tmp/t"])
 def test_a_mv_into_or_out_of_a_protected_path_is_still_refused(root, command):
     cfg = json.loads(json.dumps(CONFIG))
     cfg["sub_agents"][W]["no_write"] = ["governing", "ceo_gated"]
     put_config(root, cfg)
     for tool in ("Bash", "PowerShell"):
-        refused(tg.role_decide, "ceo-trio-tl", call(tool, command=command, cwd=root), str(root))
+        refused(tg.role_decide, "atrio-tl", call(tool, command=command, cwd=root), str(root))
         refused(tg.subagent_decide, call(tool, agent=W, command=command, cwd=root), str(root))
 
 
 def test_a_refused_relative_name_says_how_it_was_read(root):
-    reason = refused(tg.subagent_decide, call("Bash", agent=W, command="cd /tmp/s && echo x > .claude/trio.json",
+    reason = refused(tg.subagent_decide, call("Bash", agent=W, command="cd /tmp/s && echo x > .claude/atrio.json",
                                               cwd=root), str(root))
     assert "relative" in reason and "session folder" in reason and str(root) in reason
     assert "`cd`" in reason and "full path" in reason and "scratch" in reason
@@ -914,21 +914,21 @@ def test_a_refused_relative_name_says_how_it_was_read(root):
 
 
 def test_a_refused_full_path_has_no_relative_note(root):
-    reason = refused(tg.subagent_decide, call("Bash", agent=W, command="echo x > " + p(root, ".claude/trio.json"),
+    reason = refused(tg.subagent_decide, call("Bash", agent=W, command="echo x > " + p(root, ".claude/atrio.json"),
                                               cwd=root), str(root))
     assert "session folder" not in reason
 
 
-@pytest.mark.parametrize("command", ["cat > n.md <<'END-NOTE'\necho x > .claude/trio.json\nEND-NOTE",
-                                     "cat > n.md <<END-NOTE\necho x > .claude/trio.json\nEND-NOTE\ngit status",
-                                     "cat > n.md <<-'E.OF'\n\techo x > .claude/trio.json\n\tE.OF",
+@pytest.mark.parametrize("command", ["cat > n.md <<'END-NOTE'\necho x > .claude/atrio.json\nEND-NOTE",
+                                     "cat > n.md <<END-NOTE\necho x > .claude/atrio.json\nEND-NOTE\ngit status",
+                                     "cat > n.md <<-'E.OF'\n\techo x > .claude/atrio.json\n\tE.OF",
                                      "cat > n.md <<\"__x\"\n> CLAUDE.md\n__x"])
 def test_here_document_delimiters_may_hold_a_dash_or_a_dot(root, command):
     tg.subagent_decide(call("Bash", agent=W, command=command, cwd=root), str(root))
 
 
 def test_a_command_after_a_dashed_delimiter_is_read(root):
-    refused(tg.subagent_decide, call("Bash", agent=W, command="cat <<END-NOTE\nx\nEND-NOTE\necho x > .claude/trio.json",
+    refused(tg.subagent_decide, call("Bash", agent=W, command="cat <<END-NOTE\nx\nEND-NOTE\necho x > .claude/atrio.json",
                                      cwd=root), str(root))
 
 
@@ -940,74 +940,74 @@ def test_a_sed_script_is_not_read_as_a_file(root, command):
     tg.subagent_decide(call("Bash", agent=W, command=command, cwd=root), str(root))
 
 
-@pytest.mark.parametrize("command", ["sed -i 's/a/b/' .claude/trio.json", "sed -i -e 's~a~b~' .claude/trio.json",
-                                     "sed -ie 's/a/b/' .claude/trio.json", "sed -i -f /tmp/s.sed .claude/trio.json",
-                                     "sed --in-place --expression=s/a/b/ .claude/trio.json",
-                                     "sed -i 's/a/b/' tools/a.py .claude/trio.json"])
+@pytest.mark.parametrize("command", ["sed -i 's/a/b/' .claude/atrio.json", "sed -i -e 's~a~b~' .claude/atrio.json",
+                                     "sed -ie 's/a/b/' .claude/atrio.json", "sed -i -f /tmp/s.sed .claude/atrio.json",
+                                     "sed --in-place --expression=s/a/b/ .claude/atrio.json",
+                                     "sed -i 's/a/b/' tools/a.py .claude/atrio.json"])
 def test_a_sed_in_place_on_a_protected_file_is_still_refused(root, command):
     refused(tg.subagent_decide, call("Bash", agent=W, command=command, cwd=root), str(root))
 
 
-@pytest.mark.parametrize("command", ["New-Item -Path . -Name CLAUDE.md", "New-Item -Path .claude -Name trio.json -ItemType File",
+@pytest.mark.parametrize("command", ["New-Item -Path . -Name CLAUDE.md", "New-Item -Path .claude -Name atrio.json -ItemType File",
                                      "ni -Path .claude -Name x.json", "New-Item -Path . -Name '.claude'",
-                                     "Push-Location .claude; Set-Content trio.json x",
-                                     "Push-Location .claude; New-Item -Name trio.json"])
+                                     "Push-Location .claude; Set-Content atrio.json x",
+                                     "Push-Location .claude; New-Item -Name atrio.json"])
 def test_new_item_name_and_push_location_are_read(root, command):
-    refused(tg.role_decide, "ceo-trio-tl", call("PowerShell", command=command, cwd=root), str(root))
+    refused(tg.role_decide, "atrio-tl", call("PowerShell", command=command, cwd=root), str(root))
 
 
 def test_new_item_with_a_name_in_an_unprotected_place_passes(root):
     for command in ("New-Item -Path tools -Name a.py", "New-Item -Path C:/tmp -Name CLAUDE.md",
                     "New-Item -Name a.txt", "Push-Location tools; Set-Content a.py x"):
-        tg.role_decide("ceo-trio-tl", call("PowerShell", command=command, cwd=root), str(root))
+        tg.role_decide("atrio-tl", call("PowerShell", command=command, cwd=root), str(root))
 
 
-@pytest.mark.parametrize("command", ["bash <<'EOF'\necho x > .claude/trio.json\nEOF",
+@pytest.mark.parametrize("command", ["bash <<'EOF'\necho x > .claude/atrio.json\nEOF",
                                      "cat <<EOF | sh\ntee .claude/settings.json\nEOF",
                                      "sh -s <<'EOF'\ncp /tmp/a .claude/x.json\nEOF",
-                                     "pwsh -Command - <<'EOF'\nSet-Content .claude/trio.json x\nEOF",
-                                     "bash <<EOF\nrm .claude/trio.json\nEOF"])
+                                     "pwsh -Command - <<'EOF'\nSet-Content .claude/atrio.json x\nEOF",
+                                     "bash <<EOF\nrm .claude/atrio.json\nEOF"])
 def test_a_here_document_fed_to_a_shell_is_read_as_commands(root, command):
-    refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=command, cwd=root), str(root))
+    refused(tg.role_decide, "atrio-tl", call("Bash", command=command, cwd=root), str(root))
     refused(tg.subagent_decide, call("Bash", agent=W, command=command, cwd=root), str(root))
 
 
 def test_a_here_document_fed_to_a_shell_with_honest_commands_passes(root):
-    tg.role_decide("ceo-trio-tl", call("Bash", command="bash <<'EOF'\necho hi > /tmp/x\ncat .claude/trio.json\nEOF",
+    tg.role_decide("atrio-tl", call("Bash", command="bash <<'EOF'\necho hi > /tmp/x\ncat .claude/atrio.json\nEOF",
                                        cwd=root), str(root))
 
 
 # -- lane N6-fix: renames, delimiter edge cases, which shell reads a body --------------------------------------------------
 
-@pytest.mark.parametrize("command", ["Rename-Item skills/trio trio-old", "Rename-Item -Path skills\\trio -NewName trio-old",
-                                     "rni skills/trio trio-old", "ren skills\\trio trio-old", "rename skills/trio trio-old",
+@pytest.mark.parametrize("command", ["Rename-Item skills/atrio atrio-old", "Rename-Item -Path skills\\atrio -NewName atrio-old",
+                                     "rni skills/atrio atrio-old", "ren skills\\atrio atrio-old", "rename skills/atrio atrio-old",
                                      "Rename-Item .claude old-claude", "Rename-Item CLAUDE.md OLD.md"])
 def test_renaming_a_protected_folder_or_file_is_refused(root, command):
     cfg = json.loads(json.dumps(CONFIG))
     cfg["sub_agents"][W]["no_write"] = ["governing", "ceo_gated"]
     put_config(root, cfg)
     for tool in ("Bash", "PowerShell"):
-        refused(tg.role_decide, "ceo-trio-tl", call(tool, command=command, cwd=root), str(root))
+        refused(tg.role_decide, "atrio-tl", call(tool, command=command, cwd=root), str(root))
         refused(tg.subagent_decide, call(tool, agent=R, command=command, cwd=root), str(root))
         refused(tg.subagent_decide, call(tool, agent=W, command=command, cwd=root), str(root))
 
 
 @pytest.mark.parametrize("command", ["Rename-Item tools/a.py b.py", "rni docs/a.md b.md", "ren tools\\a.py b.py"])
 def test_renaming_an_unprotected_file_passes(root, command):
-    tg.role_decide("ceo-trio-tl", call("PowerShell", command=command, cwd=root), str(root))
+    tg.role_decide("atrio-tl", call("PowerShell", command=command, cwd=root), str(root))
     tg.subagent_decide(call("PowerShell", agent=W, command=command, cwd=root), str(root))
 
 
-@pytest.mark.parametrize("command", ["echo $((1<<2)) > .claude/trio.json", "x=$((1<<2)); echo x > .claude/trio.json\ny",
-                                     "echo $((x<<y))\necho x > .claude/trio.json",
-                                     "cat <<\\EOF\nquoted\nEOF\necho x > .claude/trio.json",
-                                     "cat <<\\END-1\nquoted\nEND-1\necho x > .claude/trio.json"])
+@pytest.mark.parametrize("command", ["echo $((1<<2)) > .claude/atrio.json", "x=$((1<<2)); echo x > .claude/atrio.json\ny",
+                                     "echo $((x<<y))\necho x > .claude/atrio.json",
+                                     "cat <<\\EOF\nquoted\nEOF\necho x > .claude/atrio.json",
+                                     "cat <<\\END-1\nquoted\nEND-1\necho x > .claude/atrio.json"])
 def test_arithmetic_shifts_and_backslash_delimiters_do_not_hide_a_later_write(root, command):
     refused(tg.subagent_decide, call("Bash", agent=W, command=command, cwd=root), str(root))
 
 
 def test_a_backslash_delimiter_still_skips_its_body(root):
-    tg.subagent_decide(call("Bash", agent=W, command="cat > n.md <<\\EOF\necho x > .claude/trio.json\nEOF\n", cwd=root),
+    tg.subagent_decide(call("Bash", agent=W, command="cat > n.md <<\\EOF\necho x > .claude/atrio.json\nEOF\n", cwd=root),
                        str(root))
 
 
@@ -1017,7 +1017,7 @@ def test_a_shell_elsewhere_on_the_line_does_not_make_the_body_commands(root):
                     "cat > n.md <<'EOF' ; bash -c true\nmv .claude old\nEOF",
                     "echo hi | cat > n.md <<'EOF'\nmv .claude old\nEOF"):
         tg.subagent_decide(call("Bash", agent=W, command=command, cwd=root), str(root))
-        tg.role_decide("ceo-trio-tl", call("Bash", command=command, cwd=root), str(root))
+        tg.role_decide("atrio-tl", call("Bash", command=command, cwd=root), str(root))
 
 
 def test_a_shell_fed_by_the_heredoc_or_its_pipe_still_reads_the_body(root):
@@ -1035,7 +1035,7 @@ import tempfile  # noqa: E402
 @pytest.fixture
 def scratch():
     """A folder outside the project's parent: the temp folder itself, not the one pytest's tmp_path lives in."""
-    folder = tempfile.mkdtemp(prefix="trio-scratch-")
+    folder = tempfile.mkdtemp(prefix="atrio-scratch-")
     yield Path(folder)
     import shutil
     shutil.rmtree(folder, ignore_errors=True)
@@ -1071,10 +1071,10 @@ def test_a_sub_agent_start_is_refused_even_with_the_cap_and_a_scratch_folder(roo
 
 @pytest.mark.parametrize("command", CLAUDE_FORMS)
 def test_the_cto_and_the_architect_never_start_claude(root, scratch, command):
-    for role in ("ceo-trio-cto", "ceo-trio-architect"):
+    for role in ("atrio-cto", "atrio-architect"):
         reason = refused(tg.role_decide, role, call("Bash", command=command, cwd=scratch), str(root))
         assert "ruling on Claude starts" in reason
-    refused(tg.role_decide, "ceo-trio-cto",
+    refused(tg.role_decide, "atrio-cto",
             call("Bash", command="claude -p hi --max-budget-usd 2", cwd=scratch), str(root))
 
 
@@ -1089,10 +1089,10 @@ def test_the_tl_may_start_the_capped_form_in_a_scratch_fixture(root, scratch):
                     "cd /nowhere; cd %s; claude -p hi --max-budget-usd 1" % sc(scratch),
                     "bash -c 'cd %s && claude -p hi --max-budget-usd 1'" % sc(scratch),
                     "cd %s && claude -p hi --max-budget-usd 1 --add-dir %s" % (sc(scratch), sc(scratch))):
-        tg.role_decide("ceo-trio-tl", call("Bash", command=command, cwd=scratch), str(root))
-    tg.role_decide("ceo-trio-tl", call("Bash", command="cd %s && claude -p hi --max-budget-usd 1" % sc(scratch),
+        tg.role_decide("atrio-tl", call("Bash", command=command, cwd=scratch), str(root))
+    tg.role_decide("atrio-tl", call("Bash", command="cd %s && claude -p hi --max-budget-usd 1" % sc(scratch),
                                        cwd=root), str(root))  # the window sits in the project; the cd moves it out
-    tg.role_decide("ceo-trio-tl", call("PowerShell", command="Set-Location %s; & claude -p hi --max-budget-usd 1"
+    tg.role_decide("atrio-tl", call("PowerShell", command="Set-Location %s; & claude -p hi --max-budget-usd 1"
                                        % sc(scratch), cwd=root), str(root))
 
 
@@ -1101,7 +1101,7 @@ def test_the_tl_may_start_the_capped_form_in_a_scratch_fixture(root, scratch):
                                      "claude -p hi --max-budget-usd abc", "claude -p hi --max-budget-usd inf",
                                      "claude -p hi --max-budget-usd", "claude --version", "claude mcp list"])
 def test_the_tl_may_not_start_claude_without_the_cap(root, scratch, command):
-    reason = refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=command, cwd=scratch), str(root))
+    reason = refused(tg.role_decide, "atrio-tl", call("Bash", command=command, cwd=scratch), str(root))
     assert "max-budget-usd" in reason and "ruling on Claude starts" in reason
 
 
@@ -1114,16 +1114,16 @@ def test_the_tl_may_not_start_claude_outside_a_scratch_fixture(root, scratch, tm
     worktree = root / ".worktrees" / "w1"
     worktree.mkdir(parents=True)
     for folder in (root, inside, worktree, tmp_path, sibling, tmp_path.parent):
-        reason = refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=capped, cwd=folder), str(root))
+        reason = refused(tg.role_decide, "atrio-tl", call("Bash", command=capped, cwd=folder), str(root))
         assert "scratch fixture" in reason and "ruling on Claude starts" in reason
     for command in ("cd %s && %s" % (str(root).replace("\\", "/"), capped), "cd %s && %s" % (str(tmp_path).replace("\\", "/"), capped),
                     "pushd %s; %s" % (str(sibling).replace("\\", "/"), capped),
                     "cd %s && cd %s && %s" % (sc(scratch), str(root).replace("\\", "/"), capped),
                     "cd $WORK && " + capped, "cd && " + capped, "cd ~ && " + capped, "cd - && " + capped):
-        refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=command, cwd=scratch), str(root))
-    refused(tg.role_decide, "ceo-trio-tl", call("Bash", command="cd tools && " + capped, cwd=root), str(root))
-    refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=capped), str(root))  # no cwd: cannot prove it
-    refused(tg.role_decide, "ceo-trio-tl", call("PowerShell", command="Set-Location %s; & %s"
+        refused(tg.role_decide, "atrio-tl", call("Bash", command=command, cwd=scratch), str(root))
+    refused(tg.role_decide, "atrio-tl", call("Bash", command="cd tools && " + capped, cwd=root), str(root))
+    refused(tg.role_decide, "atrio-tl", call("Bash", command=capped), str(root))  # no cwd: cannot prove it
+    refused(tg.role_decide, "atrio-tl", call("PowerShell", command="Set-Location %s; & %s"
                                                 % (str(root).replace("\\", "/"), capped), cwd=scratch), str(root))
 
 
@@ -1143,19 +1143,19 @@ def test_the_tl_may_not_add_the_project_to_the_capped_start(root, scratch):
     for extra in ("--add-dir " + rootp, "--add-dir=" + rootp, "--add-dir %s/tools" % rootp,
                   "--add-dir %s --add-dir %s" % (sc(scratch), rootp), "--add-dir %s %s" % (sc(scratch), rootp),
                   "--add-dir " + str(root.parent).replace("\\", "/"), "--add-dir $PROJECT", "--add-dir ~/x"):
-        reason = refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=base + extra, cwd=scratch), str(root))
+        reason = refused(tg.role_decide, "atrio-tl", call("Bash", command=base + extra, cwd=scratch), str(root))
         assert "--add-dir" in reason and "ruling on Claude starts" in reason
 
 
 def test_start_process_is_not_the_tls_form_and_is_refused_for_every_role(root, scratch):
     capped = "Start-Process claude -ArgumentList '-p','hi','--max-budget-usd','1' -WorkingDirectory %s" % sc(scratch)
-    for role in ("ceo-trio-cto", "ceo-trio-architect", "ceo-trio-tl"):
+    for role in ("atrio-cto", "atrio-architect", "atrio-tl"):
         refused(tg.role_decide, role, call("PowerShell", command=capped, cwd=scratch), str(root))
 
 
-HONEST_CLAUDE_WORDS = ["cat CLAUDE.md", "ls .claude", "ls -la .claude/skills", "cat .claude/trio.json", "cd .claude && ls",
+HONEST_CLAUDE_WORDS = ["cat CLAUDE.md", "ls .claude", "ls -la .claude/skills", "cat .claude/atrio.json", "cd .claude && ls",
                        "ls ~/.claude", "ls ~/.claude/projects", "cat /home/x/.claude/settings.json", "type CLAUDE.md",
-                       "Get-Content .claude\\trio.json", "cp CLAUDE.md /tmp/c.md", "ls C:/Users/x/.claude",
+                       "Get-Content .claude\\atrio.json", "cp CLAUDE.md /tmp/c.md", "ls C:/Users/x/.claude",
                        "cd ~/.claude/projects/p && ls", "cat docs/claude-notes.md", "git diff -- skills/claude-x",
                        "cat docs/CLAUDE.md.bak", "ls /home/x/claude/projects", "cat C:\\x\\claude\\a.txt",
                        "echo claude_x claude-foo claudeish xclaude claude.md", "git log --oneline -3"]
@@ -1173,7 +1173,7 @@ HONEST_MENTIONS_REFUSED = ["git log --grep claude", "git log --grep=claude --one
 @pytest.mark.parametrize("command", HONEST_CLAUDE_WORDS)
 def test_words_that_only_contain_claude_pass_for_every_caller(root, command):
     for tool in ("Bash", "PowerShell"):
-        for role in ("ceo-trio-cto", "ceo-trio-architect", "ceo-trio-tl"):
+        for role in ("atrio-cto", "atrio-architect", "atrio-tl"):
             tg.role_decide(role, call(tool, command=command, cwd=root), str(root))
         for agent in (W, R, "general-purpose"):
             tg.subagent_decide(call(tool, agent=agent, command=command, cwd=root), str(root))
@@ -1184,8 +1184,8 @@ def test_a_command_that_only_mentions_the_word_is_refused_and_told_to_rephrase(r
     for agent in (W, R):
         reason = refused(tg.subagent_decide, call("Bash", agent=agent, command=command, cwd=root), str(root))
         assert "rephrase" in reason and "ruling on Claude starts" in reason
-    refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=command, cwd=root), str(root))
-    refused(tg.role_decide, "ceo-trio-cto", call("Bash", command=command, cwd=root), str(root))
+    refused(tg.role_decide, "atrio-tl", call("Bash", command=command, cwd=root), str(root))
+    refused(tg.role_decide, "atrio-cto", call("Bash", command=command, cwd=root), str(root))
 
 
 WRAPPERS_IN_FRONT = ["timeout 600", "timeout -s KILL 30", "timeout --kill-after=5 60s", "stdbuf -oL", "stdbuf -o L -e0", "nice",
@@ -1199,21 +1199,21 @@ def test_a_wrapper_in_front_does_not_hide_a_claude_start(root, scratch, wrapper)
                     wrapper + " /usr/bin/claude -p hi", wrapper + " npx @anthropic-ai/claude-code -p hi"):
         for agent in (W, R, "general-purpose"):
             refused(tg.subagent_decide, call("Bash", agent=agent, command=command, cwd=scratch), str(root))
-        for role in ("ceo-trio-cto", "ceo-trio-architect"):
+        for role in ("atrio-cto", "atrio-architect"):
             refused(tg.role_decide, role, call("Bash", command=command, cwd=scratch), str(root))
-    refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=wrapper + " claude -p hi", cwd=scratch), str(root))
-    refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=wrapper + " claude hi --max-budget-usd 1", cwd=scratch),
+    refused(tg.role_decide, "atrio-tl", call("Bash", command=wrapper + " claude -p hi", cwd=scratch), str(root))
+    refused(tg.role_decide, "atrio-tl", call("Bash", command=wrapper + " claude hi --max-budget-usd 1", cwd=scratch),
             str(root))
-    refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=wrapper + " claude -p hi --max-budget-usd 1", cwd=root),
+    refused(tg.role_decide, "atrio-tl", call("Bash", command=wrapper + " claude -p hi --max-budget-usd 1", cwd=root),
             str(root))
 
 
 @pytest.mark.parametrize("wrapper", ["timeout 600", "stdbuf -oL", "nice -n 5", "winpty", "env X=1", "time", "xargs",
                                      "timeout 600 stdbuf -oL"])
 def test_the_tl_may_start_the_capped_form_behind_a_wrapper(root, scratch, wrapper):
-    tg.role_decide("ceo-trio-tl", call("Bash", command=wrapper + " claude -p hi --max-budget-usd 1", cwd=scratch),
+    tg.role_decide("atrio-tl", call("Bash", command=wrapper + " claude -p hi --max-budget-usd 1", cwd=scratch),
                    str(root))
-    tg.role_decide("ceo-trio-tl", call("Bash", command="cd %s && %s claude -p hi --max-budget-usd 1" % (sc(scratch), wrapper),
+    tg.role_decide("atrio-tl", call("Bash", command="cd %s && %s claude -p hi --max-budget-usd 1" % (sc(scratch), wrapper),
                                        cwd=root), str(root))
 
 
@@ -1221,8 +1221,8 @@ def test_a_whole_number_budget_before_a_redirect_is_read(root, scratch):
     for command in ("claude -p hi --max-budget-usd 1 < /dev/null", "claude -p hi --max-budget-usd 2 > /tmp/out.txt",
                     "claude -p hi --max-budget-usd 3 2>&1", "claude -p hi --max-budget-usd 1 >> /tmp/o 2>/dev/null",
                     "claude --max-budget-usd 1 -p hi 1<&0", "claude -p hi --max-budget-usd 5 | tee /tmp/o"):
-        tg.role_decide("ceo-trio-tl", call("Bash", command=command, cwd=scratch), str(root))
-    refused(tg.role_decide, "ceo-trio-tl", call("Bash", command="claude -p hi --max-budget-usd 0 < /dev/null", cwd=scratch),
+        tg.role_decide("atrio-tl", call("Bash", command=command, cwd=scratch), str(root))
+    refused(tg.role_decide, "atrio-tl", call("Bash", command="claude -p hi --max-budget-usd 0 < /dev/null", cwd=scratch),
             str(root))
 
 
@@ -1249,10 +1249,10 @@ def test_other_refusals_are_read_through_a_wrapper(root):
     cfg = json.loads(json.dumps(CONFIG))
     cfg["sub_agents"][W]["no_write"] = ["governing", "ceo_gated"]
     put_config(root, cfg)
-    for command in ("timeout 30 rm -rf skills/trio", "timeout 60 git merge x", "nice python tools/merge.py b",
+    for command in ("timeout 30 rm -rf skills/atrio", "timeout 60 git merge x", "nice python tools/merge.py b",
                     "timeout 5 tee .claude/settings.json"):
         refused(tg.subagent_decide, call("Bash", agent=W, command=command, cwd=root), str(root))
-        refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=command, cwd=root), str(root))
+        refused(tg.role_decide, "atrio-tl", call("Bash", command=command, cwd=root), str(root))
 
 
 def test_npm_views_are_not_starts_but_runners_are(root, scratch):
@@ -1260,26 +1260,26 @@ def test_npm_views_are_not_starts_but_runners_are(root, scratch):
                     "pnpm dlx @anthropic-ai/claude-code", "npm exec @anthropic-ai/claude-code -- -p hi",
                     "yarn dlx @anthropic-ai/claude-code", "bun x @anthropic-ai/claude-code"):
         refused(tg.subagent_decide, call("Bash", agent=W, command=command, cwd=scratch), str(root))
-        refused(tg.role_decide, "ceo-trio-cto", call("Bash", command=command, cwd=scratch), str(root))
+        refused(tg.role_decide, "atrio-cto", call("Bash", command=command, cwd=scratch), str(root))
 
 
 def test_an_open_arithmetic_hides_a_here_document_but_a_closed_one_does_not(root):
-    refused(tg.subagent_decide, call("Bash", agent=W, command="x=$((1+2)); cat <<EOF\nq\nEOF\necho x > .claude/trio.json",
+    refused(tg.subagent_decide, call("Bash", agent=W, command="x=$((1+2)); cat <<EOF\nq\nEOF\necho x > .claude/atrio.json",
                                      cwd=root), str(root))
-    refused(tg.subagent_decide, call("Bash", agent=W, command="echo $((1+2)) && cat <<'EOF' > .claude/trio.json\nx\nEOF",
+    refused(tg.subagent_decide, call("Bash", agent=W, command="echo $((1+2)) && cat <<'EOF' > .claude/atrio.json\nx\nEOF",
                                      cwd=root), str(root))
-    tg.subagent_decide(call("Bash", agent=W, command="echo $((1+2)) && cat > n.md <<'EOF'\necho x > .claude/trio.json\nEOF",
+    tg.subagent_decide(call("Bash", agent=W, command="echo $((1+2)) && cat > n.md <<'EOF'\necho x > .claude/atrio.json\nEOF",
                             cwd=root), str(root))
 
 
-@pytest.mark.parametrize("command", ["cmd /c ren skills\\trio old", "cmd /c del .claude\\trio.json",
-                                     "cmd /c echo x > .claude\\trio.json", "pwsh -c Set-Content .claude/trio.json x",
-                                     "powershell -Command Remove-Item .claude/trio.json"])
+@pytest.mark.parametrize("command", ["cmd /c ren skills\\atrio old", "cmd /c del .claude\\atrio.json",
+                                     "cmd /c echo x > .claude\\atrio.json", "pwsh -c Set-Content .claude/atrio.json x",
+                                     "powershell -Command Remove-Item .claude/atrio.json"])
 def test_the_write_scan_reads_an_unquoted_shell_command(root, command):
     cfg = json.loads(json.dumps(CONFIG))
     cfg["sub_agents"][W]["no_write"] = ["governing", "ceo_gated"]
     put_config(root, cfg)
-    refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=command, cwd=root), str(root))
+    refused(tg.role_decide, "atrio-tl", call("Bash", command=command, cwd=root), str(root))
     refused(tg.subagent_decide, call("Bash", agent=W, command=command, cwd=root), str(root))
 
 
@@ -1318,7 +1318,7 @@ RAW_FORMS = [
 @pytest.mark.parametrize("command", RAW_FORMS)
 def test_every_form_that_names_claude_is_refused_for_every_role_and_agent(root, scratch, command):
     for tool in ("Bash", "PowerShell"):
-        for role in ("ceo-trio-cto", "ceo-trio-architect"):
+        for role in ("atrio-cto", "atrio-architect"):
             reason = refused(tg.role_decide, role, call(tool, command=command, cwd=scratch), str(root))
             assert "ruling on Claude starts" in reason
         for agent in (W, R, "general-purpose", "made-up-type"):
@@ -1328,7 +1328,7 @@ def test_every_form_that_names_claude_is_refused_for_every_role_and_agent(root, 
 
 @pytest.mark.parametrize("command", RAW_FORMS)
 def test_the_tl_is_refused_every_form_that_is_not_the_one_plain_start(root, scratch, command):
-    refused(tg.role_decide, "ceo-trio-tl", call("PowerShell", command=command, cwd=scratch), str(root))
+    refused(tg.role_decide, "atrio-tl", call("PowerShell", command=command, cwd=scratch), str(root))
 
 
 @pytest.mark.parametrize("command", ["{claude -p hi --max-budget-usd 1}", "out=`claude -p hi --max-budget-usd 1`",
@@ -1341,7 +1341,7 @@ def test_the_tl_is_refused_every_form_that_is_not_the_one_plain_start(root, scra
                                      "claude -p hi --max-budget-usd 1 --append-system-prompt claude",
                                      "bash -c 'claude -p hi --max-budget-usd 1' && claude -p x --max-budget-usd 1"])
 def test_the_tl_passes_only_when_the_raw_match_is_the_one_parsed_start(root, scratch, command):
-    reason = refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=command, cwd=scratch), str(root))
+    reason = refused(tg.role_decide, "atrio-tl", call("Bash", command=command, cwd=scratch), str(root))
     assert "ruling on Claude starts" in reason
 
 
@@ -1350,7 +1350,7 @@ def test_the_tls_one_plain_start_still_passes_and_may_skip_permissions(root, scr
                     "claude -p hi --max-budget-usd 1 --dangerously-skip-permissions",
                     "claude --dangerously-skip-permissions -p hi --max-budget-usd 2 --model x < /dev/null",
                     "cd %s && env X=1 claude -p hi --max-budget-usd 1 2>&1 | tee /tmp/o" % sc(scratch)):
-        tg.role_decide("ceo-trio-tl", call("Bash", command=command, cwd=scratch), str(root))
+        tg.role_decide("atrio-tl", call("Bash", command=command, cwd=scratch), str(root))
 
 
 @pytest.mark.parametrize("text,expect", [
@@ -1379,7 +1379,7 @@ def test_echo_git_push_is_no_push_but_a_wrapped_one_still_is(root):
 
 # -- prose is not a start: the commit trailer and PR footer the standard requires (the CTO's ruling /cto/33) ------------
 
-EVERY_CALLER = [("role", "ceo-trio-tl"), ("role", "ceo-trio-cto"), ("role", "ceo-trio-architect"), ("agent", W),
+EVERY_CALLER = [("role", "atrio-tl"), ("role", "atrio-cto"), ("role", "atrio-architect"), ("agent", W),
                 ("agent", R), ("agent", "made-up-type")]
 TRAILER = "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 PROSE_PASSES = [
@@ -1415,7 +1415,7 @@ def test_prose_and_trailers_that_say_claude_in_capitals_pass_for_every_caller(ro
 def test_a_lowercase_start_is_still_refused_for_every_caller(root, scratch, command):
     for kind, name in EVERY_CALLER:
         fn, args = _call_as(kind, name, command, root, scratch)
-        if name == "ceo-trio-tl" or kind == "agent" or "cto" in name or "architect" in name:
+        if name == "atrio-tl" or kind == "agent" or "cto" in name or "architect" in name:
             refused(fn, *args)
 
 

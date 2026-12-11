@@ -5,8 +5,8 @@ exact head. It is the standard-library implementation of §6's "merge tool", for
 host and no CI.
 
 **Status: merged on 2026-12-11 (`009c578`) and not in use yet; the tool enforces that itself.** Until the governing
-patch that adds the patterns below is applied to `.claude/trio.json`, merges stay on the interim road in
-`.claude/trio/PROFILE.md`. That patch is lane D's content; since the CEO's ruling
+patch that adds the patterns below is applied to `.claude/atrio.json`, merges stay on the interim road in
+`.claude/atrio/PROFILE.md`. That patch is lane D's content; since the CEO's ruling
 `board/decisions/2026-12-11-rename-before-arming.md` it is applied once, with the rename's governing changes, at the
 cut-over to ATRIO. The tool refuses to run unless the config on `origin/main` lists these patterns (one constant,
 `REQUIRED_PATTERNS` in `tools/merge.py`):
@@ -53,7 +53,7 @@ The path classes, the verdicts, the waivers and the CEO's go are read from `orig
 working tree. `board/**` is docs-class, so a branch could carry a record that approves itself, or rewrite a brief or
 a state file that the roles read at boot. `board/**` is therefore **main-only**: the tool refuses any branch whose
 diff touches a name under it, at any depth and in any ASCII case, on either side of a rename. The patterns are the
-built-in `board/**` plus the top-level `main_only` list in `.claude/trio.json` on `origin/main`, when it has one
+built-in `board/**` plus the top-level `main_only` list in `.claude/atrio.json` on `origin/main`, when it has one
 (`MAIN_ONLY_DEFAULT` in `tools/merge.py`). A config can add patterns but never remove the built-in one: an absent or
 empty `main_only` still refuses `board/**`, and a malformed one refuses every merge, checked next to the config
 gate. Records reach `main` only as their owner's own commit.
@@ -107,7 +107,7 @@ matches on the front matter; the file name is for people. Two files for one bran
     brief: ...
     branch: issue/...
     head: <full sha>
-    paths: [skills/trio/STANDARD.md]
+    paths: [skills/atrio/STANDARD.md]
     ---
 
 `paths` are exact repository paths. A go without `branch` and `head` does not count yet.
@@ -144,7 +144,7 @@ refusal to merge: it may still fast-forward the main checkout.)
 
 - The branch is not `issue/<slug>`, the head is not a full lower-case sha, or the brief id is malformed.
 - `origin` has no such branch, or the branch is not at the head named.
-- `origin/main` has no readable `.claude/trio.json`, or that config names an integration branch other than `main`.
+- `origin/main` has no readable `.claude/atrio.json`, or that config names an integration branch other than `main`.
 - The branch shares no history with `main`.
 - **A governing path**, or any name outside the plain set (see `docs/path-classes.md`), in any commit or in the net
   diff. Always refused, even with a verdict and a go.
@@ -246,7 +246,7 @@ as it stands (the scan reported no hits).
 ## The guard must start
 
 With the guard armed, `.claude/settings.json` runs it on every tool call and blocks the call when the command fails
-(`docs/trio-guard.md`), so a change that stops it from starting would lock every window of the project
+(`docs/atrio-guard.md`), so a change that stops it from starting would lock every window of the project
 (`docs/architect-findings.md` A9). The required check therefore also proves, on the merge result, that the guard
 starts. The tool exports the result's index to a probe folder beside the scratch worktree (with an empty `.git`
 folder, which the guard wants in a main checkout) and runs the guard exactly as the hook does:
@@ -259,7 +259,7 @@ and a path relative to the project (`x.py`, `./x.py`). Any other form that names
 variable, `~`, `..`, a command that does not parse) refuses the merge, and so does a named script the result does not
 have: the tool never falls back silently to a guess. A script followed by `role` or `subagent` is a guard and is probed,
 so the rename needs no edit to the tool (the hook then names `tools/atrio_guard.py`). With no settings file, or none
-naming a guard (not armed yet), the constant `GUARD_ENTRY` in `tools/merge.py` (`tools/trio_guard.py` today) stands in.
+naming a guard (not armed yet), the constant `GUARD_ENTRY` in `tools/merge.py` (`tools/atrio_guard.py` today) stands in.
 A settings file that is not JSON refuses the merge. So does a hook command that names `role` or `subagent` but yields no
 guard script the tool can read (a `-m` module form, an option), a `$` inside single quotes, and a `.py` that is not a
 word of its own (inside a quoted `-c` program, or after a `#`: no comments are read).
@@ -277,7 +277,7 @@ word of its own (inside a quoted `-c` program, or after a `#`: no comments are r
 - A Write for an unknown role to the `role` entry, which must answer with a well-formed PreToolUse deny and exit 0.
 
 An allowed call is exit 0 with nothing on standard output and nothing on standard error, within `GUARD_TIMEOUT`
-(30 s). A missing script, a syntax error in the guard or in `tools/trio_paths.py`, a crash, a deny where an allow is
+(30 s). A missing script, a syntax error in the guard or in `tools/atrio_paths.py`, a crash, a deny where an allow is
 expected, noise or a time-out refuses the merge. This runs before the suite.
 
 ## The tested tree
