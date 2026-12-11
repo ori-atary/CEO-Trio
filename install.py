@@ -228,8 +228,10 @@ def describe(action, repo, backup_root):
     return {
         'link': 'link %s -> %s' % (detail, os.path.join(repo, 'skills', name)),
         'keep': '%s already linked, no change' % detail,
-        'backup+link': 'move %s to %s, then link it to %s'
-                       % (detail, os.path.join(backup_root, name), os.path.join(repo, 'skills', name)),
+        'backup+link': 'move %s%s to %s, then link it to %s'
+                       % (detail, (' (a link to %s; only the link moves)' % os.path.realpath(detail))
+                          if is_link(detail) else '',
+                          os.path.join(backup_root, name), os.path.join(repo, 'skills', name)),
         'profile-keep': 'profile %s exists, never edited' % detail,
         'profile-create': 'create profile %s from the example, python = %s' % (detail, sys.executable),
     }[kind]
@@ -240,6 +242,20 @@ def backup_root_for(cfg, now=None):
     return os.path.join(cfg, 'ceo-trio', 'backup-' + stamp)
 
 
+def _makedirs(path, changed):
+    """os.makedirs that records each folder it really creates, outermost first."""
+    missing, p = [], os.path.abspath(path)
+    while not os.path.lexists(p):
+        missing.append(p)
+        parent = os.path.dirname(p)
+        if parent == p:
+            break
+        p = parent
+    os.makedirs(path, exist_ok=True)
+    for m in reversed(missing):
+        changed.append('created folder %s' % m)
+
+
 def apply_install(repo, cfg, actions, backup_root, changed, current):
     """Performs the plan. Appends each completed change to `changed`; `current` (a list) always holds the action
     in progress, so a caller that catches an exception knows what failed."""
@@ -247,9 +263,9 @@ def apply_install(repo, cfg, actions, backup_root, changed, current):
         current[:] = [describe((kind, name, detail), repo, backup_root)]
         target = os.path.join(repo, 'skills', name)
         if kind in ('link', 'backup+link'):
-            os.makedirs(os.path.dirname(detail), exist_ok=True)
+            _makedirs(os.path.dirname(detail), changed)
             if kind == 'backup+link':
-                os.makedirs(backup_root, exist_ok=True)
+                _makedirs(backup_root, changed)
                 dest = os.path.join(backup_root, name)
                 n = 1
                 while os.path.lexists(dest):
@@ -262,13 +278,17 @@ def apply_install(repo, cfg, actions, backup_root, changed, current):
         elif kind == 'profile-create':
             with open(os.path.join(repo, 'skills', 'trio', 'LOCAL.example.md'), encoding='utf-8') as f:
                 text = render_profile(f.read(), sys.executable)
-            os.makedirs(os.path.dirname(detail), exist_ok=True)
+            _makedirs(os.path.dirname(detail), changed)
             with open(detail, 'x', encoding='utf-8', newline='\n') as f:  # 'x': never overwrite
                 f.write(text)
             changed.append('created %s' % detail)
 
 
 def install(repo, cfg, replace=False, dry_run=False, out=print):
+    if _inside(cfg, repo):
+        out('The config folder %s is inside this checkout (%s). Nothing was changed. Choose a config folder outside it.'
+            % (cfg, repo))
+        return 1
     fails, warns, notes = check_prerequisites(repo)
     out('Prerequisites:')
     for n in notes:
@@ -327,17 +347,31 @@ def install(repo, cfg, replace=False, dry_run=False, out=print):
 
 
 def uninstall(repo, cfg, out=print):
+    if _inside(cfg, repo):
+        out('The config folder %s is inside this checkout (%s). Nothing was changed. Choose a config folder outside it.'
+            % (cfg, repo))
+        return 1
     removed, left = [], []
-    for name in SKILLS:
-        link = os.path.join(cfg, 'skills', name)
-        state = classify(link, os.path.join(repo, 'skills', name), repo)
-        if state == 'ours':
-            remove_link(link)
-            removed.append(link)
-        elif state == 'absent':
-            out('  %s: not installed' % link)
-        else:
-            left.append(link)
+    current = []
+    try:
+        for name in SKILLS:
+            link = os.path.join(cfg, 'skills', name)
+            state = classify(link, os.path.join(repo, 'skills', name), repo)
+            if state == 'ours':
+                current[:] = [link]
+                remove_link(link)
+                removed.append(link)
+            elif state == 'absent':
+                out('  %s: not installed' % link)
+            else:
+                left.append(link)
+    except Exception as e:  # report exactly what happened, whatever failed
+        out('FAILED: %s: %s' % (type(e).__name__, e))
+        out('  while removing: %s' % (current[0] if current else '(nothing yet)'))
+        out('Removed before the failure:' if removed else 'Nothing had been removed before the failure.')
+        for r in removed:
+            out('  ' + r)
+        return 1
     out('Removed:' if removed else 'Removed nothing.')
     for r in removed:
         out('  ' + r)

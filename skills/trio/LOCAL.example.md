@@ -32,18 +32,22 @@ Keep the block valid JSON: no comments, no trailing commas.
 - `python`: the full path of the interpreter every hook command uses. The installer fills it in with the interpreter
   that ran it, as a native path: on Windows a drive path with its backslashes escaped in the JSON, as the installer writes
   it. Commands that run it quote the path, so spaces in it are fine.
-- `seats`: one entry per seat of the trio. `model` is the model id for that seat. `context_window` is that model's
-  context window in tokens. `autocompact` is the token count at which Claude Code compacts the window; it goes into
-  the launch line as `--autocompact`. The numbers shown, a 1,000,000-token window and compaction at 650,000, are the
-  ones a live run validated; change them only after a run of your own.
+- `seats`: one entry per seat of the trio.
+  - `model` is the model id for that seat. It must be a model with a 1,000,000-token context window, run on Claude
+    Code 2.1.340 or later (the lowest version the harness facts were verified on). Nothing else is claimed.
+  - `context_window` is that model's context window in tokens, and `autocompact` is the token count at which Claude
+    Code compacts the window; it goes into the launch line as `--autocompact`. **Both are left as placeholders here
+    on purpose.** Their reference values are set only after a live run confirms them. A placeholder is a string, not a
+    number, so a tool that reads this block sees no value and falls back to the project's own numbers. Replace both
+    with whole numbers, for each seat, only when you have confirmed them in a run of your own.
 
 ```json
 {
   "python": "<full path of the interpreter>",
   "seats": {
-    "cto":       {"model": "<model id>", "context_window": 1000000, "autocompact": 650000},
-    "architect": {"model": "<model id>", "context_window": 1000000, "autocompact": 650000},
-    "tl":        {"model": "<model id>", "context_window": 1000000, "autocompact": 650000}
+    "cto":       {"model": "<model id>", "context_window": "<tokens, set after a live run>", "autocompact": "<tokens, set after a live run>"},
+    "architect": {"model": "<model id>", "context_window": "<tokens, set after a live run>", "autocompact": "<tokens, set after a live run>"},
+    "tl":        {"model": "<model id>", "context_window": "<tokens, set after a live run>", "autocompact": "<tokens, set after a live run>"}
   }
 }
 ```

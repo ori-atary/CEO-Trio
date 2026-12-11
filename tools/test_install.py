@@ -195,6 +195,9 @@ def test_example_profile_is_public_safe_and_parses():
     v = install.profile_values(text)
     assert v['python'] == install.PLACEHOLDER
     assert all(s['model'].startswith('<') for s in v['seats'].values())
+    for s in v['seats'].values():  # no number a reader of the block could take as confirmed
+        assert isinstance(s['context_window'], str) and isinstance(s['autocompact'], str)
+    assert '1,000,000-token' in text and '2.1.340' in text
     assert 'C:\\' not in text and '/home/' not in text and '/Users/' not in text
 
 
@@ -260,3 +263,58 @@ def test_failure_after_the_move_reports_changes_and_backup(fake_repo, cfg, monke
     found = [os.path.join(d, 'mine.txt') for d, _, fs in os.walk(os.path.join(cfg, 'ceo-trio')) if 'mine.txt' in fs]
     assert len(found) == 1 and open(found[0]).read() == 'keep me'
     assert found[0].startswith(out.split('Backup folder: ')[1].splitlines()[0])
+
+
+def test_example_profile_gives_no_confirmed_numbers(cfg):
+    run(cfg)
+    v = install.profile_values(open(os.path.join(cfg, 'ceo-trio', 'LOCAL.md'), encoding='utf-8').read())
+    assert v['python'] == sys.executable
+    for s in v['seats'].values():
+        assert not any(isinstance(x, (int, float)) for x in s.values())
+
+
+def test_uninstall_reports_a_partial_failure(cfg, monkeypatch):
+    run(cfg)
+    real, calls = install.remove_link, []
+
+    def second_fails(link):
+        calls.append(link)
+        if len(calls) == 2:
+            raise OSError('injected removal failure')
+        real(link)
+    monkeypatch.setattr(install, 'remove_link', second_fails)
+    lines = []
+    assert install.uninstall(REPO, cfg, out=lines.append) == 1
+    out = '\n'.join(lines)
+    assert 'FAILED: OSError: injected removal failure' in out
+    assert 'while removing: ' + link_of(cfg, install.SKILLS[1]) in out
+    assert 'Removed before the failure:' in out and link_of(cfg, install.SKILLS[0]) in out
+    assert not os.path.lexists(link_of(cfg, install.SKILLS[0]))
+    assert os.path.lexists(link_of(cfg, install.SKILLS[1]))  # the failed one is still there
+
+
+@pytest.mark.parametrize('what', ['install', 'uninstall'])
+def test_config_folder_inside_the_checkout_is_refused(fake_repo, what):
+    inside = os.path.join(fake_repo, 'cfg')
+    before = tree(fake_repo)
+    lines = []
+    f = install.install if what == 'install' else install.uninstall
+    assert f(fake_repo, inside, out=lines.append) == 1
+    assert 'inside this checkout' in '\n'.join(lines)
+    assert tree(fake_repo) == before and not os.path.exists(inside)
+
+
+def test_fresh_install_lists_the_folders_it_created(cfg):
+    code, out = run(cfg)
+    assert code == 0
+    assert 'created folder ' + os.path.join(cfg, 'skills') in out
+    assert 'created folder ' + os.path.join(cfg, 'ceo-trio') in out
+
+
+def test_replace_plan_shows_where_a_link_points(cfg, tmp_path):
+    other = tmp_path / 'other'
+    other.mkdir()
+    os.makedirs(os.path.join(cfg, 'skills'))
+    install.make_link(link_of(cfg, 'trio'), str(other))
+    code, out = run(cfg, '--dry-run', '--replace')
+    assert code == 0 and 'only the link moves' in out and os.path.realpath(str(other)) in out
