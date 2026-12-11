@@ -162,3 +162,6 @@ for the trio's own workers (their definition uses that form). Then one review sc
   docs): governing `**/.claude/**`, `**/.mcp.json`, `**/.worktreeinclude`; CEO-gated `**/CLAUDE.md`,
   `**/CLAUDE.local.md`, `**/AGENTS.md`; no `@` imports in tracked instruction files. Lane C's fold is prepared on this
   basis and waits for the ruling; lane D's `.claude/trio.json` patch carries the ruled list.
+- TL findings from A3 round 3, for the CTO to rank: (a) refuse a push branch starting with `heads/`, and allow only
+  `-C <folder>` before `push` (closes named limits 1 and the inline `-c` form, a few lines); (b) lane D's config
+  gives the reviewer `no_merge` (a reviewer could run `python tools/merge.py` today).
