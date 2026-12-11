@@ -47,12 +47,15 @@ name a file outside the repository by a placeholder, never a machine path.
   lane E after D. When C merges: read `docs/merge-tool.md` against the code, and add forward lines to consults
   `/3` and `/20`.
 - `ceo-trio-20261211-2`: lane I (installer) and its tail are merged; `docs/adopting.md` is up to date at `7b991e2`
-  (783 passed). Lane G (gauge) passed review with the CEO's go on its skill change and is not merged yet; its
-  branch touches `docs/seat-files.md` and adds `docs/gauge-failures.md`, both to read against the code when it
-  merges. Still expected: a consult on `/trio`'s setup report (lane T).
+  and records 830 passed at `e5ba066`. Lane G is merged (`5fb3000`): `docs/seat-files.md` and
+  `docs/gauge-failures.md` were read against the merged gauge and are true. Consult `/tl/24` (lane P,
+  persistence) is answered in
+  `docs/consults/ceo-trio-20261211-2-24.md`; lane P's live results come to me for `docs/harness-facts.md`.
+  Still expected: a consult on `/trio`'s setup report (lane T).
 - `ceo-trio-20261211-4` (the ATRIO rename): consult `/cto/1` answered in
   `docs/consults/ceo-trio-20261211-4-1.md`, adopted whole by the CTO (`/cto/2`). Mine are the migration and
-  recovery page and the active docs under `docs/`, written before the cut-over and merged with it. At the cut-over this seat hands over to a new window and boots as `/atrio-architect`.
+  recovery page and the active docs under `docs/`, written before the cut-over and merged with it. At the
+  cut-over this seat hands over to a new window and boots as `/atrio-architect`.
 - Findings in `docs/architect-findings.md`: A8 (idle compaction) is ranked into backlog item 16 as recommended.
   A9 (an armed guard can lock the whole project) is backlog item 18, P0, and gates lane D: I write the "Locked
   out" section of `docs/trio-guard.md` once the TL's live test reports (a window opened one folder up is free of
@@ -72,6 +75,7 @@ name a file outside the repository by a placeholder, never a machine path.
 - `ceo-trio-20261211-1/20` (is the path design complete, from the TL for the CTO): answered by file and acked.
 - `ceo-trio-20261211-4/cto/1` (the rename's discovery and migration design): answered by file and acked.
 - `ceo-trio-20261211-4/cto/2` (the CTO adopts the answer; A9 and A10 ranked): acked.
+- `ceo-trio-20261211-2/tl/24` (how to verify persistence, lane P): answered by file and acked.
 - The CTO's check-in and its rulings on A1 to A3 (no ids; not consequential messages).
 
 ## Messages drafted, not sent

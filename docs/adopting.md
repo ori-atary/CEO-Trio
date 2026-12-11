@@ -105,7 +105,7 @@ Nothing here is called built before it is merged and its tests pass.
 | The standard, v2.2 (`skills/trio/STANDARD.md`) | Published. v2.2 added the board contract, §13, on 2026-12-11. |
 | The board contract in practice (STANDARD §13) | Not adopted yet, here or by `/trio`. This repository's board still has three roles writing the backlog, no page for the CEO and no cap check. |
 | `/trio`: set up or audit a project's trio | Published. Its audit of an older trio has not been run in an adopting project yet. |
-| `/compaction-roleopt` and the context gauge | Built and tested. The hand-over cycle ran end to end on 2026-12-10. |
+| `/compaction-roleopt` and the context gauge | Built and tested. The hand-over cycle ran end to end on 2026-12-10. Since 2026-12-11 the gauge reads each seat's capacity from the installation profile, says once in the window when it fails, and has a `status` command. See `docs/gauge-failures.md`. The cycle's end-to-end check on the current Claude Code version is in progress. |
 | Seat files, written by the gauge | Built and tested; merged on 2026-12-11. See `docs/seat-files.md`. |
 | The path-class module (`tools/trio_paths.py`) | Built and tested; merged on 2026-12-11. It decides whether a path is governing, CEO-gated, code or docs, for the guards and the merge tool. See `docs/path-classes.md`. |
 | The role guard and the sub-agent guard (`tools/trio_guard.py`) | Built and tested; merged on 2026-12-11, with a live-test record from a fixture project. **Not armed** in this repository or anywhere else: arming changes governing files, which waits for the CEO's `/trio` window. Until then the roles' limits are policy the roles keep themselves. See `docs/trio-guard.md`. |
@@ -115,7 +115,7 @@ Nothing here is called built before it is merged and its tests pass.
 | A guide for a project with an older trio | Not written. |
 
 **Tests:** run `<python> -m pytest skills tools`; `tools/` holds the tools' and the installer's tests. There is no
-CI. The count on `main` changes with every merge; the Architect records it after each: 783 passed at `7b991e2`, on
+CI. The count on `main` changes with every merge; the Architect records it after each: 830 passed at `e5ba066`, on
 the reference machine, on 2026-12-11.
 
 **Platforms:** Windows 11 only today. The seat lock's macOS and Linux branch has never run (`docs/seat-files.md`,
@@ -153,6 +153,7 @@ docs/                        the architecture docs, kept by the Architect
   adopting.md                this page
   harness-facts.md           the Claude Code behaviours the standard rests on, with sources
   seat-files.md              the seat file: format, claim, lock, limits
+  gauge-failures.md          the gauge: where its capacity comes from, and how a failure shows
   path-classes.md            how a path gets its class, and the named limits
   trio-guard.md              the guards: each rule, its strength, the limits, the live-test record
   standard-vs-readme.md      where the standard and the README disagree, for the CEO to decide

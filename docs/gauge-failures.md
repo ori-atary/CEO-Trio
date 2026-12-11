@@ -27,7 +27,9 @@ The profile is `ceo-trio/LOCAL.md` under the Claude Code config folder: `CLAUDE_
 
 The seat is the part of the role key after its last `-` (`cto`, `architect`, `tl`; `docs/seat-files.md`).
 
-- `context_window`: a positive integer. A missing key, or a placeholder string such as `<tokens, set after a live run>` (starts with `<`, ends with `>`), means not set: the project's own numbers apply, silently, and `status` shows "profile value not set". Any other value is a fault.
+- `context_window`: a positive integer. A missing key, or a placeholder string such as
+  `<tokens, set after a live run>` (starts with `<`, ends with `>`), means not set: the project's own numbers apply,
+  silently, and `status` shows "profile value not set". Any other value is a fault.
 - `autocompact` (optional): a positive integer not above the window. The compaction point is
   `autocompact * 100 / context_window` percent. Without it the project's `compacts_at` (default 65) applies.
 - The 55 and 60 % lines are not in the profile. They stay the standard's.
@@ -59,8 +61,9 @@ line it writes says that.
    nothing. Input that is not JSON stays silent.
 2. **A gauge that cannot run: the harness's notice.** The hook command ends in `|| exit 1`, and a missing interpreter
    exits 1 with a line on stderr. A hook that fails with a code other than 2 does not block; the harness shows the
-   user its hook-failed notice (Claude Code docs, hooks reference, "Exit code output"; `docs/harness-facts.md`). The gauge never exits 2: an exit 2 from `UserPromptSubmit` rejects the prompt, and
-   Python itself exits 2 when the script file is missing, hence the `|| exit 1`. The model does not see this notice.
+   user its hook-failed notice (Claude Code docs, hooks reference, "Exit code output"; `docs/harness-facts.md`). The
+   gauge never exits 2: an exit 2 from `UserPromptSubmit` rejects the prompt, and Python itself exits 2 when the
+   script file is missing, hence the `|| exit 1`. The model does not see this notice.
 3. **`status`: the health line.** Run from the role's own shell:
 
    ```
@@ -70,7 +73,8 @@ line it writes says that.
    It reads `CLAUDE_CODE_SESSION_ID`, prints one line and exits 1 when unhealthy: the hook modes that have run and
    when, the last reading and its age, the capacity and its source (`profile` or `legacy`), the last fault. It is
    unhealthy when no hook has run for the session, when no prompt hook has run (the hooks are not installed), or when
-   a fault is unresolved. It reads the per-session state in `roleopt-state` under the config folder (`ROLEOPT_STATE_DIR` when set, else `CLAUDE_CONFIG_DIR`, else `~/.claude`), not a file in the repository.
+   a fault is unresolved. It reads the per-session state in `roleopt-state` under the config folder
+   (`ROLEOPT_STATE_DIR` when set, else `CLAUDE_CONFIG_DIR`, else `~/.claude`), not a file in the repository.
 
 Projects keep their old hook command (`2>/dev/null || true`) until `/compaction-roleopt` runs there again; it still
 works, but channel 2 is silent under it.
