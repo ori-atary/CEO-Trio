@@ -1,5 +1,4 @@
 {
-  "status": "config only; the guard that reads it is backlog item 1, not built yet",
   "integration_branch": "main",
   "paths": {
     "code": [
@@ -17,12 +16,24 @@
       "skills/atrio/STANDARD.md",
       "skills/*/SKILL.md",
       "CLAUDE.md",
-      "LICENSE"
+      "LICENSE",
+      "**/CLAUDE.md",
+      "**/CLAUDE.local.md",
+      "**/AGENTS.md"
     ],
     "governing": [
-      ".claude/**"
+      ".claude/**",
+      "**/.claude/**",
+      "**/.mcp.json",
+      "**/.worktreeinclude",
+      "**/.gitattributes",
+      ".git/**",
+      ".worktrees/**"
     ]
   },
+  "main_only": [
+    "board/**"
+  ],
   "write_allowlist": {
     "atrio-cto": [
       "board/BACKLOG.md",
@@ -32,12 +43,10 @@
       "docs/**"
     ],
     "atrio-architect": [
-      "board/BACKLOG.md",
       "board/state/architect.md",
       "docs/**"
     ],
     "atrio-tl": [
-      "board/BACKLOG.md",
       "board/briefs/**",
       "board/reviews/**",
       "board/state/tl.md",
@@ -59,9 +68,10 @@
       "no_write": "governing"
     },
     "atrio-reviewer": {
+      "no_merge": true,
       "write_only_outside_repo": true,
       "no_commit_or_push": true
     }
   },
-  "merge_road": "STANDARD section 6 acceptance conditions; interim road in .claude/atrio/PROFILE.md until the merge tool (backlog item 2)."
+  "merge_road": "STANDARD section 6 acceptance conditions, applied by tools/merge.py (docs/merge-tool.md)."
 }
