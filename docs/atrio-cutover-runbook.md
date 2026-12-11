@@ -126,3 +126,32 @@ Not made mechanical, and why:
 - Step 8 is decided by the rehearsal (A, B or C); phase 2 rehearses all three and records the Claude Code version.
 - The undo of an armed project relies on a window outside the project's folder (consult §2, "The lock-out", not
   tested there); G4's live test should cover it.
+
+## The lock-out drill (rehearsed 2026-12-11)
+
+Run with Claude Code 2.1.345 on Windows 11, in a throwaway fixture project outside the repository (its own copy of the
+guard, config and a worker agent definition; the sub-agent guard hook on every tool call in `.claude/settings.json`;
+the interpreter's full path in untracked local settings), through headless `claude -p --model claude-sonnet-5-5
+--permission-mode bypassPermissions`, each call capped. The default config folder was used, with nothing linked into it.
+The fixture is deleted.
+
+| Run | Where | What it did | Result | Cost (USD) |
+|---|---|---|---|---|
+| D1 | inside | a worker sub-agent writes `docs/ok.txt` and the governing `.claude/probe.txt` | as expected: first allowed, second refused ("may not write the governing path") | 0.2122 |
+| D2 | inside, guard script broken (a syntax error) | a main-window Write | as expected: refused, the hook error quotes the syntax error; a broken guard blocks every call | 0.0901 |
+| D3 | **one folder up** | one Bash `cp` of the good script over the broken one, by full path, no `/cd` | as expected: allowed, no hook ran, the file was repaired | 0.1041 |
+| D4 | inside, guard repaired | the same two writes as D1 | as expected: allowed and refused | 0.1753 |
+
+**The road that worked: the first (a window one folder up).** The second road (`disableAllHooks`) was not needed and
+was not run. The drill's total was $0.7347, including a first D1 attempt ($0.1530) that proved nothing: a reviewer
+sub-agent declined to write inside the repository on its own instructions, so the guard was never tested. The drill
+therefore used a worker agent, whose writes the guard decides.
+
+Notes:
+- A role window's own skill hooks were not part of this drill; the sub-agent guard on every call is what locks a
+  project, and it did.
+- A session one folder up did not run the project's hooks, as `docs/trio-guard.md` says; the repair by path worked
+  with a shell copy. A file-tool write by path from outside was not tested here.
+- The offline rehearsal (`tools/rehearsal.py`, a fixture of main at b3ae5bc, the rename script's own patch, synthetic
+  untracked state) passed every step, including the undo. It found one thing the runbook now covers: the rename
+  makes the old seat folder unignored (see step 7).
