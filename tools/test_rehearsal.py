@@ -304,3 +304,24 @@ def test_a_seat_folder_without_an_ignore_file_is_warned_about_and_never_committe
     repo = tmp_path / 'work' / 'local' / 'repo'
     tracked = subprocess.run(['git', 'ls-files'], cwd=repo, capture_output=True, text=True).stdout
     assert 'synthetic-seat' not in tracked and 'PASS local:undo-check-untracked' in log
+
+
+ARMING_PATCH = ('diff --git a/.claude/settings.json b/.claude/settings.json\nnew file mode 100644\n--- /dev/null\n'
+                '+++ b/.claude/settings.json\n@@ -0,0 +1 @@\n+{}\n')
+
+
+def test_the_interpreter_variable_is_set_and_checked_before_the_patch(tmp_path, src, files):
+    code, log = go(tmp_path, src, files)
+    order = [l.split()[2].split(':', 1)[1].rstrip(':') for l in log.splitlines() if l.startswith('[')]
+    assert order.index('window-ready') < order.index('arming-variable') < order.index('patch')
+    import json
+    cfg = json.loads((tmp_path / 'work' / 'local' / 'repo' / '.claude' / 'settings.local.json').read_text())
+    assert cfg['env']['ATRIO_PY'] == PY
+
+
+def test_an_arming_patch_without_the_variable_is_refused_before_it_is_applied(tmp_path, src, files):
+    (files / 'arm.patch').write_text(ARMING_PATCH)
+    code, log = go(tmp_path, src, files, '--arming-var', '', patch='arm.patch')
+    assert code == 1 and 'FAIL local:arming-variable' in log and 'local:patch' not in log
+    code, log = go(tmp_path, src, files, patch='arm.patch', work='work2')
+    assert code == 0 and 'PASS local:patch' in log

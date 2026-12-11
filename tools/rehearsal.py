@@ -14,7 +14,7 @@ With --wsl-distro ceo-trio-test the same sequence also runs inside that distribu
 
 The sequence (a failed mechanical step stops the run; a failed check does not):
   fixture, baseline-install, rename, install, window-ready (the new skill is linked: the CEO's window can open),
-  patch, checks (suite, name check, skills links match the checkout,
+  arming-variable (the interpreter variable is set and runs, before any arming), patch, checks (suite, name check, skills links match the checkout,
   installer dry run reports no change), optional headless boots, undo (revert, install again), undo checks (the
   config folder equals the baseline, links match, dry run reports no change).
 
@@ -306,7 +306,7 @@ def rehearse(t, a, log):
     def seed_hashes():
         code = ('import hashlib,json,os,sys\nr={}\nfor k in json.loads(sys.argv[1]):\n p=os.path.join(sys.argv[2],k)\n'
                 ' r[k]=hashlib.sha256(open(p,"rb").read()).hexdigest() if os.path.isfile(p) else None\nprint(json.dumps(r))')
-        rc, o = t.run([py, '-c', code, json.dumps(sorted(SEED)), t.repo])
+        rc, o = t.run([py, '-c', code, json.dumps(sorted(k for k in SEED if k != '.claude/settings.local.json')), t.repo])  # the harness itself edits that file
         return o.strip() if rc == 0 else None
 
     def snap():
@@ -376,7 +376,22 @@ def rehearse(t, a, log):
         return w('FAIL', 'window-ready', '; '.join(probs), o) and False
     w('PASS', 'window-ready', '/%s is available, so the governance window can open' % a.window_skill)
 
-    # 5. the governing patch, applied in that window
+    # 5. the governing patch, applied in that window. A patch that writes .claude/settings.json ARMS the guards, and
+    # with the interpreter variable unset every hook exits 2, so the variable is set and checked first.
+    with open(a.patch, encoding='utf-8', errors='replace') as f:
+        arms = bool(re.search(r'^diff --git a/\S+ b/\.claude/settings\.json$', f.read(), re.M))
+    if a.arming_var:
+        code = ('import json,os,subprocess,sys\np=os.path.join(sys.argv[1],".claude","settings.local.json")\n'
+                'd=json.load(open(p)) if os.path.isfile(p) else {}\nd.setdefault("env",{})[sys.argv[2]]=sys.argv[3]\n'
+                'os.makedirs(os.path.dirname(p),exist_ok=True)\njson.dump(d,open(p,"w"))\n'
+                'v=json.load(open(p))["env"][sys.argv[2]]\nr=subprocess.run([v,"-c","print(1)"],capture_output=True,text=True)\n'
+                'sys.exit(0 if r.stdout.strip()=="1" else 3)')
+        rc, out = t.run([py, '-c', code, t.repo, a.arming_var, py])
+        if rc != 0:
+            return w('FAIL', 'arming-variable', 'could not set and run %s: %s' % (a.arming_var, _last(out)), out) and False
+        w('PASS', 'arming-variable', '%s set in the untracked local settings and runs' % a.arming_var)
+    elif arms:
+        return w('FAIL', 'arming-variable', 'the patch writes .claude/settings.json (it arms the guards) and no variable was set first') and False
     patch = t.to_target(a.patch)
     with open(a.patch, 'rb') as f:
         mailbox = f.read(5) == b'From '
@@ -493,6 +508,7 @@ def main(argv=None):
     r.add_argument('--patch', required=True, help='lane N3\'s governing patch (a diff for git apply, or a git am mailbox)')
     r.add_argument('--window-skill', default='atrio', help='the skill the CEO\'s governance window needs; it must be linked before the patch step')
     r.add_argument('--seed-untracked', action='store_true', help='write synthetic (made-up) untracked project state: a seat folder and a settings.local.json with the interpreter variable')
+    r.add_argument('--arming-var', default='ATRIO_PY', help='the interpreter variable set in the untracked local settings and checked before the patch (the patch\'s settings write arms the guards); empty to skip, which a patch that arms refuses')
     r.add_argument('--installer', help='lane N1\'s install.py: a file path outside the fixture is copied over the fixture\'s install.py '
                                        '(default: the fixture\'s own, relative path accepted)')
     r.add_argument('--name-check', help='a script that exits non-zero when an old identifier remains; run as <py> SCRIPT in the fixture')
