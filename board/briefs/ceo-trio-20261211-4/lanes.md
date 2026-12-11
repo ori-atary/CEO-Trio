@@ -140,3 +140,11 @@ The CTO measured brief 4 at about $217 of $220. Every agent is stopped at its pu
 | N5 | `issue/ceo-trio-20261211-4-rehearsal-2` | ba23785 | runbook and harness current; P1-P3 planned, not run | the live sitting; the final offline rehearsal; its lane review |
 | Lane P (brief 2) | `issue/ceo-trio-20261211-2-persistence` | 0376e28 | parked | its live calls; a rebase; a review |
 Then the cut-over: the freeze, the rename run, the delta review, the merge, and the governance window.
+
+## Since the hold (TL)
+- N2a-anchors: merged 82b82b2 (1507 passed, 4 skipped), accepted by the CTO. Its Should fix 1 (a keep entry whose
+  files are all absent is skipped) rides N6-fix's next review as a small commit.
+- N6-fix: FAIL at 47a974eb (`timeout` hides a claude start). Folding under `/cto/27`: close the class (any word
+  `claude` is a start; git push read the same way).
+- N2b: FAIL at 4edfe428; folded at 9544824c (main-window probe, the Cc rule `/cto/25`); round-2 review running.
+- README: ready at 775a81c; v2.2 shown until the cut-over (the CTO), then its scoped review.
