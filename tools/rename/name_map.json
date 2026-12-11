@@ -263,5 +263,17 @@
       "pattern": "ATRIO(?=/Skill\\.MD)",
       "reason": "the guard's case-insensitivity test: an upper-case path segment is the point of the test data (Skills/ATRIO/Skill.MD)"
     }
+  ],
+  "path_rules": [
+    {
+      "id": "standard-version",
+      "paths": [
+        "skills/trio/STANDARD.md",
+        "skills/atrio/STANDARD.md"
+      ],
+      "pattern": "\\(v2\\.2,([^)]*)\\)",
+      "replace": "(v2.3,\\1; renamed, no rule changed)",
+      "reason": "CTO ruling cto/9: the rename sets the standard's version to v2.3 with the line 'renamed, no rule changed'. Idempotent: once the title says v2.3 the pattern no longer matches. The 'in force since' date is left as written."
+    }
   ]
 }

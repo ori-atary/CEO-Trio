@@ -27,6 +27,7 @@ class NameMap:
         self.history = [h["glob"] for h in data["history_paths"]]
         self.tools = [t["glob"] for t in data["exempt_paths"]]
         self.sections = data.get("record_sections", [])
+        self.path_rules = [(r["paths"], re.compile(r["pattern"]), r["replace"]) for r in data.get("path_rules", [])]
         self.kept_upper = [re.compile(k["pattern"], _flags(k)) for k in data.get("kept_upper", [])]
         self.keep_lines = [(k["paths"], re.compile(k["pattern"])) for k in data.get("keep_lines", [])]
         self.pending = data["pending_governing"]
@@ -165,6 +166,9 @@ def transform_text(text, nm, path=None):
             out.append(raw)
         else:
             new = transform_line(body, nm)
+            for paths, pat, rep in nm.path_rules:
+                if path in paths:
+                    new = pat.sub(rep, new)
             if fenced and not is_fence:
                 new = _align(body, new)
             out.append(new + ending)

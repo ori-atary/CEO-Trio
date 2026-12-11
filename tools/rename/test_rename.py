@@ -156,6 +156,21 @@ def test_a_projects_trio_stays_a_word():
     assert lib.transform_text("to the CEO trio standard", NM) == "to the ATRIO standard"
 
 
+def test_standard_version_is_set_once(repo, tmp_path):
+    title = "# The CEO trio standard (v2.2, in force since 2026-12-11)\n"
+    want = "# The ATRIO standard (v2.3, in force since 2026-12-11; renamed, no rule changed)\n"
+    assert lib.transform_text(title, NM, "skills/trio/STANDARD.md") == want
+    assert lib.transform_text(want, NM, "skills/atrio/STANDARD.md") == want  # a second run does not bump it again
+    assert lib.transform_text(title, NM, "docs/other.md") == "# The ATRIO standard (v2.2, in force since 2026-12-11)\n"
+    (repo / "skills" / "trio" / "STANDARD.md").write_text(title)
+    git(repo, "add", "skills/trio/STANDARD.md")
+    run(repo, tmp_path / "g.patch")
+    assert (repo / "skills" / "atrio" / "STANDARD.md").read_text() == want
+    git(repo, "add", "-A")
+    run(repo, tmp_path / "g2.patch")
+    assert (repo / "skills" / "atrio" / "STANDARD.md").read_text() == want
+
+
 def test_idempotent(repo, tmp_path):
     run(repo, tmp_path / "g.patch")
     git(repo, "add", "-A")
