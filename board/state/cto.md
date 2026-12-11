@@ -44,6 +44,8 @@ name a file outside the repository by a placeholder, never a machine path.
 - `ceo-trio-20261211-1/9` (scope: lane F, the one standard line of gap 3) to the TL.
 
 ## Message ids handled since the last hand-over
+- `ceo-trio-20261211-2/2` acked (install.py confirmed). Lanes G and I started. A1's 5th review is at 19be3582.
+  The `SKILL.md` gos for lanes G and T go to the CEO as one ask, unless G must merge first.
 - `ceo-trio-20261211-2/1` acked. Lane F merged at bd057c9 and accepted. A1's 4th review runs on the CEO's bar.
 - `/7` and `/8` acked. Architect: item 10 (c97a7b2) and item 9 (f856417) accepted; A7 ruled (`/8`).
 - The TL's lane 0 report: accepted. Architect A4 to A6: ruled as scope `/4`, acked. TL sequencing: lanes A1 and B
