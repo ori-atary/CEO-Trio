@@ -15,7 +15,8 @@ TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))
 import merge as mt  # noqa: E402
 
-TODAYS_CONFIG = json.loads((TOOLS.parent / ".claude" / "trio.json").read_text(encoding="utf-8"))
+# a fixture copy of the config's shape, not the repository's own .claude/trio.json: a change to that file cannot break a test
+TODAYS_CONFIG = json.loads((TOOLS / "fixtures" / "trio_config.json").read_text(encoding="utf-8"))
 # the config the tool needs: today's, plus the CEO's ruling on nested instruction files (lane D's patch)
 REAL_CONFIG = json.loads(json.dumps(TODAYS_CONFIG))
 for _klass, _patterns in mt.REQUIRED_PATTERNS.items():

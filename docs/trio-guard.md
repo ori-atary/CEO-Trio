@@ -70,7 +70,7 @@ config refuses; there is no default config.
 
 - Bash and PowerShell can do anything the OS user can. The command scanner reads text: it misses a git alias, a script
   that runs git, a variable, an encoded command and backticks; an escaped quote in a commit message can hide a later
-  line from it; a heredoc's body is scanned as commands.
+  line from it. The shell-write scan skips here-document bodies; the merge and push scan does not.
 - A role's write outside the repository (memory, scratch) is not refused. A worker's write outside the repository is
   not either.
 - An allowlist grant matches the name; a name such as `docs/.gitignore` matches `docs/**` although git reads it as
@@ -104,6 +104,43 @@ config refuses; there is no default config.
 - Under `claude --agent` (backlog item 6) a role window might carry an `agent_type` and be treated as an unnamed
   sub-agent type; untested.
 - Not tested on Linux or macOS.
+
+## Shell writes to a governing path
+
+The file-tool rules above cover `Write` and `Edit`. A Bash or PowerShell command can write the same files, so both
+guards also read the command text for the plain write forms and refuse one that aims at a protected path. This guards
+against a mistake (an agent that redirects into `.claude/settings.local.json` to "fix" a setting), not against a
+determined agent.
+
+- **Refused:** a write to a `settings.local.json` in any folder (it outranks the committed settings and can switch every
+  guard off), for every caller, inside the repository or not. The rule covers the shell wherever the file is; the
+  file tools are judged by the path rules alone, so a Write outside the repository is not refused. Also refused: a
+  write to a governing or CEO-gated path, for a role's main window, for a sub-agent whose `no_write` names that class
+  (the worker's names `governing`), and for an agent marked `write_only_outside_repo` (the reviewer gets both
+  classes). The reason names the path and the rule (I6).
+- **Forms read:** the redirects `>`, `>>`, `1>`, `2>`, `&>`, `>|` (with or without a space before the path); `tee`,
+  `tee -a`; `cp`, `install`, `ln` (the destination, or the `-t` folder); `mv`, `rm`, `rmdir`, `touch`, `truncate`
+  (every argument, because they change a source too); `sed -i`; `dd of=`; the PowerShell `Set-Content`,
+  `Add-Content`, `Out-File`, `Tee-Object`, `New-Item`, `Copy-Item`, `Move-Item`, `Remove-Item` and their short
+  aliases; the same inside `bash -c '...'`. Here-document bodies are skipped (a note that quotes a command is data).
+  A target may be relative, absolute in Windows form, with forward slashes, or as a Git Bash `/d/...` path. A
+  relative target is read against the hook's `cwd` and against every literal `cd` (or `Set-Location`) target in the
+  same line, and refused if any reading is protected; so `cd .claude && echo x > trio.json` is refused, and so is
+  `cd <scratch> && echo x > CLAUDE.md`, because the `cwd` reading is protected too.
+- **Folders:** `rm`, `mv`, `Remove-Item` and `Move-Item` are also refused on a folder that holds protected files
+  (`rm -rf skills/trio`, `mv .claude ...`, a folder on the way to a pattern such as `skills/*/SKILL.md`), and on the
+  repository root (`rm -rf .`). Removing a worktree folder, `.worktrees/<slug>`, passes; `git worktree remove` is the
+  clean way.
+- **Passes:** commands that only read a governing file (`cat`, `grep`, `diff`), and `cp .claude/x /tmp/y`, whose
+  target is not protected.
+- **Limits (named, not closed):** a target built by a variable, a glob, `~`, a command substitution or a script
+  (`python -c`, a here-document piped to an interpreter, `xargs`, `find -exec`; so `rm -rf *` is not read); a `cd`
+  whose folder is a variable, or taken in a subshell or a branch that the line's text does not show; a here-document
+  body that is fed to a shell is not read as commands by this scan; a path outside the plain name set that cannot be
+  placed in the repository; .NET file calls from PowerShell (`[IO.File]::WriteAllText`) and other interpreters' file
+  calls; and the git forms that rewrite the working tree (`git checkout <ref> -- <path>`, `git restore`, `git rm`,
+  `git mv`). `Set-Content` given `-Value` that merely mentions a governing path is not a write. The guard reads
+  text; a command that decides its target at run time gets past it.
 
 ## Locked out
 
@@ -145,7 +182,8 @@ The other side of that line: it switches **every guard off**, and the gauge with
 - it is for the CEO's repair only, when the fix has to be made from inside the project;
 - it comes out as soon as the repair is done, and the next boot's refused write shows the guards are back;
 - a role never writes it. `.claude/**` is on no role's write list, so the guard refuses a role's file-tool write to
-  that file; a shell command is not covered ("Named limits").
+  that file; the guard also refuses a plain shell write to it ("Shell writes to a governing path", which names
+  what it does not read).
 
 Prefer the first road. It needs nothing switched off.
 
