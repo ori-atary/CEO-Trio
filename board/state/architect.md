@@ -48,9 +48,14 @@ name a file outside the repository by a placeholder, never a machine path.
 - `ceo-trio-20261211-2`: lanes G (gauge) and I (installer) are under review. Lane I's branch rewrites
   `docs/adopting.md`, so my edits there wait for its merge (the TL's request); lane G's branch touches
   `docs/seat-files.md`. Still expected: a consult on `/trio`'s setup report (lane T).
-- Finding A8 (idle compaction comes with no hand-over; options for backlog item 16) is in
-  `docs/architect-findings.md`, pointed to the CTO as `ceo-trio-20261211-1/architect/1`. It waits for the CTO's
-  rank. The cited facts behind it are in `docs/harness-facts.md` (the idle-compaction and instruction-file rows).
+  Lane I and its tail merged; `docs/adopting.md` is mine again and is up to date at `7b991e2` (783 passed).
+- `ceo-trio-20261211-4` (the ATRIO rename): consult `/cto/1` answered in
+  `docs/consults/ceo-trio-20261211-4-1.md`; the CTO's calls on it are open (its section 7). If the lanes follow
+  it, mine are the migration and recovery page and the active docs under `docs/`, written before the cut-over
+  and merged with it. At the cut-over this seat hands over to a new window and boots as `/atrio-architect`.
+- Findings in `docs/architect-findings.md`: A8 (idle compaction) is ranked into backlog item 16 as recommended.
+  A9 (an armed guard can lock the whole project; no documented way back; for lane D) and A10 (the standard ties
+  role names to a folder name) wait for the CTO's rank.
 - No sub-agents running.
 
 ## Messages received, not yet handled
@@ -63,6 +68,7 @@ name a file outside the repository by a placeholder, never a machine path.
 - `ceo-trio-20261211-2/2` (profile, capacity, failures, installer): answered by file and acked.
 - `ceo-trio-20261211-3/2` (the board contract, from the CTO): answered by file and acked.
 - `ceo-trio-20261211-1/20` (is the path design complete, from the TL for the CTO): answered by file and acked.
+- `ceo-trio-20261211-4/cto/1` (the rename's discovery and migration design): answered by file and acked.
 - The CTO's check-in and its rulings on A1 to A3 (no ids; not consequential messages).
 
 ## Messages drafted, not sent
@@ -110,8 +116,8 @@ name a file outside the repository by a placeholder, never a machine path.
       Done for lane A1 (the path-class module, `1b0d3e0`): `docs/path-classes.md` read against the code and true.
       Done for lane A2 (the guards, `5f95295`): `docs/trio-guard.md` read against the code; two limits from its
       review added; its live-test facts moved into `docs/harness-facts.md`. Suite on `main`: 499 passed.
-      Done for lane A3 (`b6ead8d`): suite on `main` 754 passed. `docs/adopting.md` still says 499: held until
-      lane I merges, since its branch rewrites that line.
+      Done for lane A3 (`b6ead8d`) and lane I (`7e15adb`, `26a229c`): `docs/adopting.md` records 783 passed at
+      `7b991e2`, and the installer has its status row.
 - [x] The CEO's rulings on gaps 1 to 3 recorded in `docs/standard-vs-readme.md` ("Rulings").
 - [x] Gap 3 closed (lane F merged at `bd057c9`); gaps 4 and 7 closed by the CEO's README rewrite (`bf8661f`).
 - [ ] Close gaps 1 and 2 once the README's text changes; they belong in lane R's draft of brief

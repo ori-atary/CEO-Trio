@@ -31,8 +31,8 @@ Architect and changes with every merge.
    - the machine's rules, for example which Python interpreter to use;
    - one `json` block under the heading "Values the tools read": the interpreter, and for each seat its model id,
      context window and `--autocompact` value (the example leaves those two as placeholders until a live run has
-     confirmed them; the model must have a 1,000,000-token window and Claude Code must be 2.1.340 or later). The launch line is `claude --model <id> --autocompact <tokens>`, then
-     the role's command;
+     confirmed them; the model must have a 1,000,000-token window and Claude Code must be 2.1.340 or later). The
+     launch line is `claude --model <id> --autocompact <tokens>`, then the role's command;
    - measured prices, and the harness behaviours verified on that machine.
 4. **In the project you want to run,** open Claude Code at its root and run `/trio`. The README's "Getting started"
    takes it from there.
@@ -86,10 +86,12 @@ python3 -m pytest skills tools -q -p no:cacheprovider
 51 passed in 21.20s
 ```
 
-Lane I's reviewer re-ran the tests at `e3cbe05f` in the same distribution: 55 passed.
+The head of that first run was not recorded. The commit that recorded it (`1e3ed8c`) changed only this page, and the
+commit before it (`e27e1aa`) is the installer's first. Lane I's reviewer re-ran the tests at `e3cbe05f` in the same
+distribution: 55 passed.
 
-The links read `skills/trio -> <checkout>/skills/trio` (`ls -l`), and the profile held `/usr/bin/python3`. Nothing in the
-installer needed a change for Linux.
+The links read `skills/trio -> <checkout>/skills/trio` (`ls -l`), and the profile held `/usr/bin/python3`. Nothing
+in the installer needed a change for Linux.
 
 **One rule for the windows.** Launch the three role windows in the same permission mode. A window in another mode
 holds messages from the others for its user's approval (`docs/harness-facts.md`).
@@ -107,15 +109,18 @@ Nothing here is called built before it is merged and its tests pass.
 | Seat files, written by the gauge | Built and tested; merged on 2026-12-11. See `docs/seat-files.md`. |
 | The path-class module (`tools/trio_paths.py`) | Built and tested; merged on 2026-12-11. It decides whether a path is governing, CEO-gated, code or docs, for the guards and the merge tool. See `docs/path-classes.md`. |
 | The role guard and the sub-agent guard (`tools/trio_guard.py`) | Built and tested; merged on 2026-12-11, with a live-test record from a fixture project. **Not armed** in this repository or anywhere else: arming changes governing files, which waits for the CEO's `/trio` window. Until then the roles' limits are policy the roles keep themselves. See `docs/trio-guard.md`. |
+| The installer (`install.py`, with `install.ps1` as a Windows wrapper) | Built and tested; merged on 2026-12-11. See "Install" above. |
 | The merge tool | Not built. Merges follow the standard's conditions by hand, as the project profile describes. |
 | Measurement and the spend gate | Not built. |
 | A guide for a project with an older trio | Not written. |
 
 **Tests:** run `<python> -m pytest skills tools`; `tools/` holds the tools' and the installer's tests. There is no
-CI. The count on `main` changes with every merge; the Architect records it after each.
+CI. The count on `main` changes with every merge; the Architect records it after each: 783 passed at `7b991e2`, on
+the reference machine, on 2026-12-11.
 
 **Platforms:** Windows 11 only today. The seat lock's macOS and Linux branch has never run (`docs/seat-files.md`,
-"Limits"). The installer (`install.py`) is built and tested on Windows, and its tests pass in WSL (Ubuntu 26.04); no Claude Code run has been made on Linux, and macOS stays documented as untested.
+"Limits"). The installer (`install.py`) is built and tested on Windows, and its tests pass in WSL (Ubuntu 26.04); no
+Claude Code run has been made on Linux, and macOS stays documented as untested.
 
 **Enforcement, said plainly.** The standard's invariants I1 to I8 are meant to be held by the guards. The guards
 exist and are armed nowhere yet, so none of them is enforced today. And once the guards are live, they stop drift
@@ -151,6 +156,7 @@ docs/                        the architecture docs, kept by the Architect
   path-classes.md            how a path gets its class, and the named limits
   trio-guard.md              the guards: each rule, its strength, the limits, the live-test record
   standard-vs-readme.md      where the standard and the README disagree, for the CEO to decide
+  architect-findings.md      the Architect's findings, for the CTO to rank
   consults/                  the Architect's recorded advice, one file per consult
 board/                       the working record of this repository's own trio
   BACKLOG.md                 the one backlog, ranked by the CTO
