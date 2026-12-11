@@ -57,5 +57,6 @@ the generation. There is no vacant state.
   macOS.
 - After a corrupted file is repaired, a `seat/<role>/<generation>` id can repeat.
 - The gauge's own per-session `Lock` is unchanged; it still has its dead-lock takeover.
-- A hook run swallows every error, so a fault at import silences the gauge with no sign. After a merge, run one
-  hook by hand with a sample input and look for the expected output.
+- A fault at import makes the gauge exit 1, and with a hook command that ends in `|| exit 1` the harness shows its
+  hook-failed notice; with the older `2>/dev/null || true` command it is silent. A fault the gauge catches is said
+  in the window once. See `docs/gauge-failures.md`.

@@ -39,8 +39,11 @@ main checkout; `<p>` is its folder name in lower case.
        - `SessionStart`, matcher `compact`, mode `session-start`.
      - **Each entry** has `"shell": "bash"`, `"timeout": 15`, and this command:
        ```
-       p=<PY>; [ -x "$p" ] && "$p" -I "<absolute path of roleopt_gauge.py>" <mode> 2>/dev/null || true
+       p="<PY>"; [ -x "$p" ] || { echo "roleopt: interpreter $p not found" >&2; exit 1; }; "$p" -I "<absolute path of roleopt_gauge.py>" <mode> || exit 1
        ```
+       A failure leaves as exit 1, never 2 (an exit 2 from `UserPromptSubmit` rejects the prompt), so the harness shows
+       its own hook-failed notice and the work goes on. The gauge itself says a caught fault in the window
+       (`docs/gauge-failures.md`).
      - Merge them into the hooks already there; never replace any.
   3. Confirm with `git check-ignore` that `settings.local.json` is ignored by git. If it is not, tell the CEO before
      writing.
@@ -65,7 +68,8 @@ Change only these parts. Keep everything else in the skill as it is.
    project's own gauge, run its own suite instead.
 2. Feed each hook one sample JSON on stdin and check its effect:
    - `prompt` with `"prompt": "/<p>-tl"` records the role in the gauge's state;
-   - `pre-compact` without a hand-over prints nothing.
+   - `pre-compact` without a hand-over prints nothing;
+   - `"<PY>" -I "<gauge>" status` from a role window's shell prints one line and exits 0 when healthy.
 3. Tell the CEO, in plain words, the three launch commands, the 60 % line, and that the cycle runs by itself.
 
 The cycle's facts, measured on 2026-12-10 with Claude Code 2.1.340:
