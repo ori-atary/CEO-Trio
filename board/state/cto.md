@@ -76,7 +76,8 @@ without a verdict (item 17). Spend has not moved since the hold.
 ## Messages sent, not yet acknowledged
 
 ## Message ids handled since the last hand-over
-- All of `ceo-trio-20261211-1` /1 to /9, `-2/1`, `-2/2` and `-3/1` to `/4` are acked; `-2/3` and `-3/5` acked.
+- All of `ceo-trio-20261211-1` /1 to /9, `-2/1`, `-2/2` and `-3/1` to `/4` are acked; `-2/3` and `-3/5` acked. `-1/10` (the CEO's rulings, G and I re-reviews) acked 07:33; the TL re-booted and stopped the
+  hung reviewers.
 
 ## Messages drafted, not sent
 
