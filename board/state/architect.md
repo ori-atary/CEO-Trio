@@ -45,13 +45,13 @@ name a file outside the repository by a placeholder, never a machine path.
   and the guards are armed once under the new names; the casing rule is "ATRIO" for the brand and "atrio" for
   technical names. All three are forward lines in the consult.
   **Lane N4 is mine,** plan in `docs/consults/ceo-trio-20261211-4-n4.md`:
-  1. the migration and recovery page, `docs/migrating-to-atrio.md`: marked planned; read against lane N1's
-     merged installer and its follow-up (`1258d00`, `5a0c1c3`) and true. Still to do: read it against lane N5's
-     runbook when the rehearsal has passed, then lift "planned";
+  1. the migration and recovery page, `docs/migrating-to-atrio.md`: marked planned; true against the merged
+     installer, and put in the order of lane N5's runbook as it stands on its branch (`195f581`). Still to do
+     when the runbook merges: read it once more, link the runbook, lift "planned";
   2. the active docs: converted by lane N2a's script (merged, `b3ae5bc`; its follow-up lane is in review). The
-     fresh trial (`8d615af`) read right under `docs/**`, with one finding sent to the TL as `/architect/5`: the
-     article, "a `/trio` window" must become "an `/atrio` window" (ten places, two in the standard). Record in
-     the plan file. After the cut-over, by hand: `docs/adopting.md`'s status row for the standard gains "v2.3 is
+     fresh trial (`8d615af`) read right under `docs/**`, with one finding sent to the TL as `/architect/5` and
+     acked: the article, "a `/trio` window" must become "an `/atrio` window" (ten places, two in the
+     standard); it is in the follow-up lane's fold. Record in the plan file. After the cut-over, by hand: `docs/adopting.md`'s status row for the standard gains "v2.3 is
      the rename, no rule changed". `docs/merge-tool.md` was not in that trial; read it in the next run;
   3. the README: a draft in `docs/readme-atrio-draft.md` for the CTO to take to the CEO. Never `README.md`
      itself. In the CEO's voice, no em dashes, the positioning line, "Created by Ori Atary", "formerly
@@ -66,6 +66,10 @@ name a file outside the repository by a placeholder, never a machine path.
   `docs/harness-facts.md` record it. The drill's own record is in N5's runbook,
   `docs/atrio-cutover-runbook.md`, on its branch under review: when it merges, cite it from the section, keep it
   true and link it from the migration page. A10 (the standard ties role names to a folder name) is item 19, P2.
+- Coming, from the TL: lane N6 moves a refusal of shell writes to governing paths into the guard (redirect,
+  tee, cp, mv and the PowerShell forms), with a short section for `docs/trio-guard.md` from its worker. Check
+  that section against the code when it lands; it changes the "Named limits" and the "Locked out" sentence
+  that a shell command is not covered.
 - No sub-agents running.
 
 ## Messages received, not yet handled
@@ -86,6 +90,8 @@ name a file outside the repository by a placeholder, never a machine path.
 - `ceo-trio-20261211-4/cto/7` (the CEO approved the README draft): recorded; it asked for no reply.
 - The TL's hand-off of lane N4: answered as `ceo-trio-20261211-4/architect/1`, which the TL acked.
 - The TL's results of the lock-out test (runs 1 to 4) and of the lock-out drill: recorded in the guard doc.
+- My own `ceo-trio-20261211-4/architect/5` (the article) and `/architect/6` (the seat folder in the runbook's
+  step 7): both acked by the TL.
 - The CTO's check-in and its rulings on A1 to A3 (no ids; not consequential messages).
 
 ## Messages drafted, not sent
