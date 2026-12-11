@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/ea3526a0-48f6-416a-98f3-2a1ca159e996" width="180" alt="CEO Trio">
+  <img src="https://github.com/user-attachments/assets/ea3526a0-48f6-416a-98f3-2a1ca159e996" width="180" alt="atrio">
 </p>
 
 <h1 align="center">CEO Trio</h1>
@@ -25,9 +25,9 @@
 
 ---
 
-## What is CEO Trio?
+## What is atrio?
 
-CEO Trio establishes a persistent AI engineering organisation
+atrio stands for agentic-trio, which establishes a persistent AI engineering organisation
 within your software project, led by you.
 
 Rather than manually coordinating individual coding agents,
@@ -128,8 +128,8 @@ See [Harness facts](docs/harness-facts.md) for verified behaviours, version depe
 Clone the repository:
 
 ```powershell
-git clone https://github.com/ori-atary/CEO-Trio.git
-cd CEO-Trio
+git clone https://github.com/ori-atary/atrio.git
+cd atrio
 ```
 
 Create the local configuration directories if they do not already exist:
