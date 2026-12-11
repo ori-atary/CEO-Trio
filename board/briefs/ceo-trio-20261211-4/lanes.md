@@ -66,6 +66,20 @@ plans, not caps: the grant is the cap.
   If it cannot be drafted that tightly, the rule is dropped, and the CEO's prompt stays on every live run.
 - N1-tail's Should-fix 2 and Nice-to-have 2 (docs) were closed by the Architect (fcef4aa). "Locked out" is written
   (fcef4aa). The lock-out drill is in N5's phase 2 (`/cto/11`).
+- **More named checks for N3 + D's review:**
+  - **The test command:** `skills tools` wherever the test command appears under `.claude/**` (`/cto/15`). The
+    `CLAUDE.md` line rides the rename branch that the TL merges at step 6 (`/cto/16`).
+  - **`.gitignore`:** it still ignores the seat folder under its new name, and the runbook stages by explicit path
+    only (`/cto/17`, from N5's offline rehearsal).
+- **One road per path class** (`/cto/16`): the governing branch `issue/ceo-trio-20261211-4-governing` holds
+  governing paths only, and the governance window applies it. CEO-gated files go on the rename branch, which carries
+  the script's output, lane E (33df433a) and `CLAUDE.md`'s test line. That branch gets one delta review and the CEO's
+  go on its head, and the TL merges it at step 6.
+- N2a: merged b3ae5bc on PASS-WITH-MINORS at ded847fe; accepted by the CTO. N2a-tail: df3a4e72, in review.
+- N5 phase 2: the offline rehearsal passes on b3ae5bc (`issue/ceo-trio-20261211-4-rehearsal-2`, 66446e9). The live
+  lock-out drill D1 to D4 (+D3b) runs with the default config in a fixture (`/cto/17`). L1 and L2 (skill pickup) are
+  dropped: the answer is recorded live at the cut-over. The offline rehearsal runs again on the frozen head after
+  N2a-tail, N2b and N3+D.
 - N2b's scope (`/cto/10`, `2026-12-11-invisible-text.md`):
   - the guard-starts check (A9);
   - refusal of Unicode Cf, Co, Cn and Cs in every CEO-gated, governing and instruction file of the result, with a
