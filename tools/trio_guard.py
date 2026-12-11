@@ -561,15 +561,16 @@ def refuse_shell_writes(command, hook, root, classes):
 # -- who may start claude (a drift guard) --------------------------------------------------------------------------
 
 CLAUDE_SUFFIXES = (".exe", ".cmd", ".bat", ".ps1")
-CLAUDE_PACKAGE = "@anthropic-ai/claude-code"
-PACKAGE_RUNNERS = ("npm", "pnpm", "yarn", "bun")
 SHELL_COMMAND_FLAGS = ("/c", "/k", "-c", "-lc", "-ic", "-command", "-cmd")
-PS_START_VALUE_PARAMS = ("-verb", "-windowstyle", "-credential", "-redirectstandardoutput", "-redirectstandarderror",
-                         "-redirectstandardinput", "-inputobject")
+# The detection runs on the raw command text, not on parsed words, so no form can hide a start from it: the word
+# `claude` (with an optional .exe, .cmd, .bat or .ps1) that is not part of a longer name or a folder on the way to
+# a file, and `claude-code` anywhere (the package a runner starts).
+_CLAUDE_RAW = re.compile(r"(?<![A-Za-z0-9_.\-])claude(?:\.exe|\.cmd|\.bat|\.ps1)?(?![A-Za-z0-9_.\-/\\])", re.I)
+_CLAUDE_PACKAGE_RAW = re.compile(r"claude-code", re.I)
 CLAUDE_RULE = ("the CEO's ruling on Claude starts: workers and reviewers never start claude; the TL starts it only "
                "as `claude -p ... --max-budget-usd <number>` in a scratch fixture; the CTO and the Architect never "
-               "start it. Any word that is claude counts, even in a command that only mentions it: rephrase "
-               "such a command so that no word is claude")
+               "start it. Any raw match of the word claude counts, even in a command that only mentions it: "
+               "rephrase such a command so that the word claude does not appear")
 
 
 def _is_claude_word(word):
@@ -602,76 +603,27 @@ def _flat_commands(command, depth=0):
     return _flat(command, depth)[0]
 
 
-def _start_process_parts(args):
-    """(file, its arguments, working folder) of a `Start-Process`; None parts when not given."""
-    positional, named, i = [], {}, 0
-    while i < len(args):
-        arg = args[i]
-        if arg.startswith("-") and len(arg) > 1 and not arg[1].isdigit():
-            name, colon, inline = arg.partition(":")
-            name = name.lower()
-            if colon:
-                named[name] = inline
-            elif name in ("-filepath", "-argumentlist", "-workingdirectory") or name in PS_START_VALUE_PARAMS:
-                named[name] = args[i + 1] if i + 1 < len(args) else ""
-                i += 1
-        else:
-            positional.append(arg)
-        i += 1
-    file = named.get("-filepath") or (positional.pop(0) if positional else None)
-    listed = named.get("-argumentlist") or (positional.pop(0) if positional else "")
-    words = []
-    for chunk in listed.split(","):
-        try:
-            words.extend(shlex.split(chunk, posix=True))
-        except ValueError:
-            words.extend(chunk.split())
-    return file, words, named.get("-workingdirectory")
-
-
-PACKAGE_ALWAYS_RUNNERS = ("npx", "pnpx", "bunx")
-PACKAGE_RUNNER_SUBCOMMANDS = ("exec", "dlx", "x")  # `npm exec`, `pnpm dlx`, `yarn dlx`, `bun x`
-
-
-def _base(word):
-    name = os.path.basename(word.replace("\\", "/")).lower()
-    return name[:-4] if name.endswith(".exe") else name
-
-
-def _claude_index(words):
-    """The index of the word that is claude (or the package that a runner runs), or None. The words before it are
-    whatever wraps it (`timeout 600`, `env X=1`, `xargs`, `stdbuf -oL`): the start is read all the same."""
-    for i, word in enumerate(words):
-        if _is_claude_word(word):
-            return i
-    for k, word in enumerate(words):
-        if word.lower().startswith(CLAUDE_PACKAGE):
-            for i in range(k):
-                name = _base(words[i])
-                if name in PACKAGE_ALWAYS_RUNNERS or (
-                        name in PACKAGE_RUNNERS and any(w in PACKAGE_RUNNER_SUBCOMMANDS for w in words[i + 1:k])):
-                    return k
-    return None
+def _claude_matches(command):
+    """Every place the raw command text names claude, as match objects in the order they appear."""
+    found = list(_CLAUDE_RAW.finditer(command)) + list(_CLAUDE_PACKAGE_RAW.finditer(command))
+    return sorted(found, key=lambda m: m.start())
 
 
 def _claude_starts(command):
-    """Every start of claude in a line, in order, as (the arguments after the claude word, the folder moves before
-    it, a working folder given to Start-Process). ANY word that is claude counts, not only the program: so a
-    wrapper in front cannot hide it, and `which claude` is read as a start too (a price the docs name)."""
+    """The starts the parser can place, in order, as (the arguments after the claude word, the folder moves before
+    it). It only admits the TL's form: a simple command with a word that is claude, whatever wraps it (`timeout
+    600`, `env X=1`)."""
     starts, moves = [], []
     for program, args in _flat_commands(command):
         if program in CD_PROGRAMS:
             plain = [a for a in args if not a.startswith("-")]
             moves.append(("cd", plain[0] if len(plain) == 1 else None))
-        elif program in ("start-process", "saps"):
-            file, words, workdir = _start_process_parts(args)
-            if file and _is_claude_word(file):
-                starts.append((words, list(moves), workdir))
-        else:
-            words = [program] + args
-            index = _claude_index(words)
-            if index is not None:
-                starts.append((words[index + 1:], list(moves), None))
+            continue
+        words = [program] + args
+        for i, word in enumerate(words):
+            if _is_claude_word(word):
+                starts.append((words[i + 1:], list(moves)))
+                break
     return starts
 
 
@@ -737,33 +689,37 @@ def _capped(args):
 
 
 def refuse_claude_starts(command, hook, root, who):
-    """Raise Refuse when `command` starts claude where `who` may not. `who` is "subagent", or a role's seat
-    (cto, architect, tl)."""
-    starts = _claude_starts(command)
-    if not starts:
+    """Raise Refuse when `command` names claude where `who` may not start it. `who` is "subagent", or a role's seat
+    (cto, architect, tl). Anyone but the TL is refused on any raw match. The TL passes only when the parser finds
+    exactly the one allowed form and the raw text names claude nowhere else."""
+    matches = _claude_matches(command)
+    if not matches:
         return
     if who != "tl":
-        raise Refuse("a shell command may not start claude: %s" % CLAUDE_RULE)
+        raise Refuse("a shell command may not name claude: %s" % CLAUDE_RULE)
+    starts = _claude_starts(command)
+    if len(starts) != 1 or len(matches) != 1:
+        raise Refuse("the TL's command names claude %d time(s) and the scanner places %d start(s); the TL may start "
+                     "it only as one plain `claude -p ... --max-budget-usd <number>` and may name it nowhere else, "
+                     "not even in its prompt: %s" % (len(matches), len(starts), CLAUDE_RULE))
+    args, moves = starts[0]
     cwd = hook.get("cwd")
-    for args, moves, workdir in starts:
-        if not _capped(args):
-            raise Refuse("the TL starts claude only as `-p` with `--max-budget-usd <number>` (a positive number); "
-                         "this start is not that form: %s" % CLAUDE_RULE)
-        folder = os.path.normpath(cwd) if isinstance(cwd, str) and os.path.isabs(cwd) else None
-        for _kind, target in moves:
-            folder = _move_to(folder, target)
-        if workdir is not None:
-            folder = _move_to(folder, workdir)
-        if folder is None or not is_scratch(folder, root):
-            raise Refuse("the TL starts claude only in a scratch fixture, a folder that is not the project's parent, "
-                         "not inside it and not above it; the working folder here (the hook's cwd, then each literal "
-                         "cd) is %s: %s" % (folder if folder else "not a literal folder", CLAUDE_RULE))
-        for value in _option_values(args, "--add-dir"):
-            target = _move_to(folder, value)
-            real_root = _real(root)
-            if target is None or _inside(_real(target), real_root) or _inside(real_root, _real(target)):
-                raise Refuse("the TL's claude may not take --add-dir %s: it is not a literal folder, or it is the "
-                             "project, inside it or above it: %s" % (value, CLAUDE_RULE))
+    if not _capped(args):
+        raise Refuse("the TL starts claude only as `-p` with `--max-budget-usd <number>` (a positive number); "
+                     "this start is not that form: %s" % CLAUDE_RULE)
+    folder = os.path.normpath(cwd) if isinstance(cwd, str) and os.path.isabs(cwd) else None
+    for _kind, target in moves:
+        folder = _move_to(folder, target)
+    if folder is None or not is_scratch(folder, root):
+        raise Refuse("the TL starts claude only in a scratch fixture, a folder that is not the project's parent, "
+                     "not inside it and not above it; the working folder here (the hook's cwd, then each literal "
+                     "cd) is %s: %s" % (folder if folder else "not a literal folder", CLAUDE_RULE))
+    for value in _option_values(args, "--add-dir"):
+        target = _move_to(folder, value)
+        real_root = _real(root)
+        if target is None or _inside(_real(target), real_root) or _inside(real_root, _real(target)):
+            raise Refuse("the TL's claude may not take --add-dir %s: it is not a literal folder, or it is the "
+                         "project, inside it or above it: %s" % (value, CLAUDE_RULE))
 
 
 def _git(args):
@@ -817,6 +773,10 @@ def _push_allowed(rest, protected):
             and folded not in [tp.fold(b) for b in protected])
 
 
+PRINTERS = ("echo", "printf", "write-output", "write-host", "cat", "grep", "egrep", "rg", "man", "type",
+            "select-string", "findstr")  # programs that print or search their words; `echo git push` is no push
+
+
 def _command_flags(command):
     """What a command line does that the guards care about: {"merge": the line runs a merge or the merge tool,
     "pushes": [the arguments after each `git push`], "git": the set of git subcommands used}."""
@@ -832,7 +792,8 @@ def _command_flags(command):
                 merges = True
             if sub == "push":
                 pushes.append(rest)
-        elif "git" in [os.path.basename(a.replace("\\", "/")).lower().removesuffix(".exe") for a in args]:
+        elif program not in PRINTERS and "git" in [
+                os.path.basename(a.replace("\\", "/")).lower().removesuffix(".exe") for a in args]:
             # `xargs git push`, a wrapper the scanner does not strip: a git word, then the subcommand
             at = [os.path.basename(a.replace("\\", "/")).lower().removesuffix(".exe") for a in args].index("git")
             sub, rest = _git(args[at + 1:])

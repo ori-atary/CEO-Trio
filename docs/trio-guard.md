@@ -156,45 +156,43 @@ determined agent.
 
 A `claude -p` started outside the project runs with none of its hooks, and whether the harness asks the CEO first
 depends on each machine's own settings. So the guards decide who may start it (the CEO's ruling, recorded in
-`board/decisions/2026-12-11-guard-claude-starts.md`). Like the other command rules this guards against a mistake, not a
-determined agent.
+`board/decisions/2026-12-11-guard-claude-starts.md`). Like the other command rules this guards against a mistake, not
+a determined agent.
 
-- **Workers, reviewers and every other sub-agent type** may not start `claude` in any form, whatever the agent's
-  `no_write` says. **The CTO and the Architect** may not either.
-- **The TL** may start it in one form only: `-p` (or `--print`) with `--max-budget-usd <number>` (a positive, finite
-  number), in a scratch fixture, with no `--add-dir` into the project. It is meant for the
-  capped live tests.
+- **Who:** workers, reviewers and every other sub-agent type may not start `claude` in any form, whatever the agent's
+  `no_write` says; the CTO and the Architect may not either. The TL may start it in one form only (below).
+- **How it is detected: on the raw command text, not on parsed words.** A case-insensitive pattern finds the word
+  `claude`, with an optional `.exe`, `.cmd`, `.bat` or `.ps1`, when it is not part of a longer name or a folder on the
+  way to a file: the character before it is not a letter, a digit, `_`, `.` or `-`, and the character after it (and
+  its suffix) is not a letter, a digit, `_`, `.`, `-`, `/` or `\`. Separately, `claude-code` matches anywhere (the
+  package a runner starts). Any match makes the call a claude start, so no form can hide it: `/usr/bin/claude`,
+  `C:\x\claude.exe`, `{claude -p hi}`, a backtick or `$( )` substitution, `'claude'`, `"-Command claude"`,
+  `timeout 600 claude`, `xargs claude`, `npx.cmd @anthropic-ai/claude-code`, `Start-Process wt -ArgumentList 'claude'`,
+  `pwsh -Command claude`, a here-document body.
+- **The TL's one form:** `-p` (or `--print`) with a positive, finite `--max-budget-usd <number>`, in a scratch fixture,
+  with no `--add-dir` into the project. The scanner's parser must find exactly that one start in the command, and
+  the raw text must name claude nowhere else (not in a second command, and not in the prompt). Words in front of the
+  start (`timeout 600`, `env X=1`) are fine. `--dangerously-skip-permissions` stays allowed in this form. Anything
+  the parser cannot place, `Start-Process` included, is refused for the TL too.
 - **A scratch fixture** is a folder that is none of these: the project's parent, a folder inside the parent (so the
   project, anything in it and a sibling of it), a folder above the parent (one that contains the project). Both
   sides are compared after `realpath`, with Windows case folded. When the project sits directly under a drive's
   root, the whole drive is therefore not scratch; a folder on another drive, or in the user's temp folder, is.
-- **The working folder** is the hook's `cwd`, then every literal `cd`, `pushd`, `Set-Location` or `Push-Location` in the
-  line before the start (and `Start-Process -WorkingDirectory`). A folder that is not literal (a variable, `~`, `cd -`,
-  a bare `cd`), or a call with no `cwd`, cannot be proved scratch, so it is refused. A full path resets an unknown
-  folder.
+- **The working folder** is the hook's `cwd`, then every literal `cd`, `pushd`, `Set-Location` or `Push-Location` in
+  the line before the start. A folder that is not literal (a variable, `~`, `cd -`, a bare `cd`), or a call with no
+  `cwd`, cannot be proved scratch, so it is refused. A full path resets an unknown folder.
 - **`--add-dir`** values (`--add-dir a b`, `--add-dir=a`) are resolved against the working folder and refused when
   they are the project, inside it, above it or not literal.
-- **What counts as a start:** the call is split on the shell's separators (`;`, `&&`, `||`, `|`, newlines,
-  subshells), here-document bodies fed to a shell are included, and so are the payloads of `bash -c`, `sh -c`,
-  `cmd /c`, `pwsh -c` and `powershell -Command`, quoted or not. In each simple command, ANY word that is `claude`
-  or ends in `/claude`, `\claude` or `claude.exe` (also `.cmd`, `.bat`, `.ps1`; case folded) makes the call a start. So a
-  wrapper cannot hide it: `timeout 600 claude`, `stdbuf`, `nice`, `winpty`, `env X=1`, `xargs`, `time` and the
-  rest read the same as the bare program. A package runner (`npx`, `pnpx`, `bunx`, `npm exec`, `pnpm dlx`,
-  `yarn dlx`, `bun x`) given `@anthropic-ai/claude-code` is a start; `npm view`, `npm ls` and `npm install` of the
-  package are not. The PowerShell `& claude`, `Start-Process claude` and `saps` are read too.
-- **The TL's form is read on the whole command.** The words in front of the claude word (`timeout 600`) are ignored,
-  and the arguments after it must be the one allowed form: `-p` or `--print`, a positive finite `--max-budget-usd`, a
-  working folder that is a scratch fixture, and no `--add-dir` into the project. A descriptor such as the `2` of `2>&1`
-  is dropped from the arguments only when it is glued to the operator, so `--max-budget-usd 1 < /dev/null` keeps its
-  `1`.
-- **The price, named plainly:** a command that only mentions the word as a whole word is refused too, because the
-  scanner cannot tell a mention from a start: `which claude`, `echo claude`, `git log --grep claude`,
-  `grep -r claude docs`. The reason says to rephrase it so that no word is `claude`. Words that merely contain it
-  pass: `CLAUDE.md`, `.claude/x`, `~/.claude/projects`, `--grep=claude`, `claude-notes.md`.
-- **Limits (named, not closed):** a start whose name is built at run time (`$CLAUDE -p`, a command substitution, an
-  alias or a shell function, `eval`), a script or an interpreter one-liner that starts it (`python -c`, `node cli.js`),
-  a program with another name that is claude (a renamed copy), and a folder moved by something other than a literal
-  `cd`. The refusal reason names the ruling.
+- **The price, named plainly:** a command that only mentions the word is refused too, because the scanner cannot tell
+  a mention from a start: `which claude`, `echo claude`, `git log --grep claude`, `git log --grep=claude`,
+  `grep -r claude docs`, `npm view @anthropic-ai/claude-code`, and a here-document that quotes the word. The reason
+  says to rephrase the command so that the word does not appear. Names that merely contain it pass: `CLAUDE.md`,
+  `.claude/x`, `~/.claude/projects`, `claude-notes.md`, `/home/x/claude/projects`.
+- **Limits (named, not closed):** a start whose name is built at run time (`$CLAUDE -p`, `c""laude`, a command
+  substitution that prints the name, an alias or a shell function), a script or an interpreter one-liner that builds
+  the name, and a copy of the program under another name. Under the CEO's guard bar these are crafted inputs, not
+  mistakes.
+  Accepted limit: the TL's live-test session is not sandboxed; its containment is the announce-and-approve rule.
 
 ## Locked out
 

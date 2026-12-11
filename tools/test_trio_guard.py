@@ -1147,28 +1147,27 @@ def test_the_tl_may_not_add_the_project_to_the_capped_start(root, scratch):
         assert "--add-dir" in reason and "ruling on Claude starts" in reason
 
 
-def test_start_process_is_judged_like_a_direct_start(root, scratch):
+def test_start_process_is_not_the_tls_form_and_is_refused_for_every_role(root, scratch):
     capped = "Start-Process claude -ArgumentList '-p','hi','--max-budget-usd','1' -WorkingDirectory %s" % sc(scratch)
-    tg.role_decide("ceo-trio-tl", call("PowerShell", command=capped, cwd=root), str(root))
-    refused(tg.role_decide, "ceo-trio-tl", call("PowerShell", command="Start-Process claude -ArgumentList '-p','hi'",
-                                                cwd=scratch), str(root))
-    refused(tg.role_decide, "ceo-trio-tl", call("PowerShell", command=capped.replace(sc(scratch), str(root).replace("\\", "/")),
-                                                cwd=scratch), str(root))
+    for role in ("ceo-trio-cto", "ceo-trio-architect", "ceo-trio-tl"):
+        refused(tg.role_decide, role, call("PowerShell", command=capped, cwd=scratch), str(root))
 
 
 HONEST_CLAUDE_WORDS = ["cat CLAUDE.md", "ls .claude", "ls -la .claude/skills", "cat .claude/trio.json", "cd .claude && ls",
-                       "ls ~/.claude/projects", "cat /home/x/.claude/settings.json", "type CLAUDE.md",
-                       "Get-Content .claude\\trio.json", "git log --format=%s --grep 'claude starts'", "git log --grep=claude --oneline",
-                       "cp CLAUDE.md /tmp/c.md", "ls C:/Users/x/.claude", "cd ~/.claude/projects/p && ls",
-                       "cat docs/claude-notes.md", "git diff -- skills/claude-x", "cat docs/CLAUDE.md.bak",
-                       "echo claude-code is a tool", "cat > n.md <<'EOF'\nclaude -p hi\nEOF",
-                       "cat <<EOF | wc -l\nclaude\nEOF", "npm view @anthropic-ai/claude-code version",
-                       "npm ls @anthropic-ai/claude-code", "npm install -g @anthropic-ai/claude-code"]
-# the accepted price of closing the class: a word that is claude makes the call a start, even when it only mentions it
-HONEST_MENTIONS_REFUSED = ["git log --grep claude", "echo claude", "which claude",
-                           "command -v claude", "where claude", "grep -r claude docs", "Select-String claude docs\\a.md",
-                           "python -m pytest tools -k claude", "bash -c 'echo claude'", "Write-Output claude",
-                           "cat ~/.claude/claude", "ls /usr/bin/claude"]
+                       "ls ~/.claude", "ls ~/.claude/projects", "cat /home/x/.claude/settings.json", "type CLAUDE.md",
+                       "Get-Content .claude\\trio.json", "cp CLAUDE.md /tmp/c.md", "ls C:/Users/x/.claude",
+                       "cd ~/.claude/projects/p && ls", "cat docs/claude-notes.md", "git diff -- skills/claude-x",
+                       "cat docs/CLAUDE.md.bak", "ls /home/x/claude/projects", "cat C:\\x\\claude\\a.txt",
+                       "echo claude_x claude-foo claudeish xclaude claude.md", "git log --oneline -3"]
+# the accepted price of the raw-text rule: any match of the word, even in a command that only mentions it
+HONEST_MENTIONS_REFUSED = ["git log --grep claude", "git log --grep=claude --oneline", "echo claude", "which claude",
+                           "git log --format=%s --grep 'claude starts'", "command -v claude", "where claude",
+                           "grep -r claude docs", "Select-String claude docs\\a.md", "python -m pytest tools -k claude",
+                           "bash -c 'echo claude'", "Write-Output claude", "cat ~/.claude/claude", "ls /usr/bin/claude",
+                           "echo claude-code is a tool", "npm view @anthropic-ai/claude-code version",
+                           "npm ls @anthropic-ai/claude-code", "npm install -g @anthropic-ai/claude-code",
+                           "cat > n.md <<'EOF'\nclaude -p hi\nEOF", "cat <<EOF | wc -l\nclaude\nEOF",
+                           "echo 'the claude session'", "echo \"claude\""]
 
 
 @pytest.mark.parametrize("command", HONEST_CLAUDE_WORDS)
@@ -1295,3 +1294,82 @@ def test_the_hook_main_refuses_a_start_end_to_end(root):
     assert tg.main(["subagent"], hook, {"CLAUDE_PROJECT_DIR": str(root)}, out, err) == 0
     decision = json.loads(out.getvalue())["hookSpecificOutput"]
     assert decision["permissionDecision"] == "deny" and "ruling on Claude starts" in decision["permissionDecisionReason"]
+
+
+# -- the raw-text rule (the CTO's ruling /cto/31): every form from both reviews, for every role --------------------------
+
+RAW_FORMS = [
+    "Start-Process wt -ArgumentList 'claude'", "Start-Process pwsh -ArgumentList '-NoExit','-Command','claude'",
+    "Start-Process cmd -ArgumentList '/c','claude -p hi'", "Start-Process -FilePath powershell -ArgumentList '-c claude'",
+    "Start-Process -FilePath claude.exe", "saps wt -ArgumentList claude", "Start-Process claude",
+    "npx.cmd @anthropic-ai/claude-code -p hi", "npm.cmd exec @anthropic-ai/claude-code", "pnpm.cmd dlx @anthropic-ai/claude-code",
+    "npx --yes @anthropic-ai/claude-code@latest", "out=`claude -p hi`", "echo `claude -p hi`", "x=$(claude -p hi)",
+    "{claude -p hi}", "& {claude -p hi}", "$sb = {claude -p hi}; & $sb", "(claude -p hi)", "if true; then claude; fi",
+    "'claude' -p hi", "\"claude\" -p hi", "& \"claude\" -p hi", "Invoke-Expression 'claude -p hi'", "iex \"claude\"",
+    "pwsh -NoProfile -Command \"claude -p hi\"", "powershell -c {claude}", "cmd /c \"claude -p hi\"", "cmd /c claude",
+    "bash -lc 'claude -p hi'", "wt claude", "wt.exe -d . claude", "start /b claude", "/usr/bin/claude -p hi",
+    "C:\\Users\\x\\bin\\claude.exe -p hi", "C:/x/claude.cmd -p hi", "claude.ps1 -p hi", "CLAUDE -p hi", "Claude.EXE -p hi",
+    "env -i claude -p hi", "find . -exec claude {} \\;", "echo hi | claude -p", "claude\n", "echo a\nclaude -p hi\n",
+    "x=claude; $x -p hi", "python -c \"import os; os.system('claude -p hi')\"",
+    "cat > run.sh <<'EOF'\nclaude -p hi\nEOF", "git log --grep=claude", "echo claude-code",
+]
+
+
+@pytest.mark.parametrize("command", RAW_FORMS)
+def test_every_form_that_names_claude_is_refused_for_every_role_and_agent(root, scratch, command):
+    for tool in ("Bash", "PowerShell"):
+        for role in ("ceo-trio-cto", "ceo-trio-architect"):
+            reason = refused(tg.role_decide, role, call(tool, command=command, cwd=scratch), str(root))
+            assert "ruling on Claude starts" in reason
+        for agent in (W, R, "general-purpose", "made-up-type"):
+            reason = refused(tg.subagent_decide, call(tool, agent=agent, command=command, cwd=scratch), str(root))
+            assert "ruling on Claude starts" in reason
+
+
+@pytest.mark.parametrize("command", RAW_FORMS)
+def test_the_tl_is_refused_every_form_that_is_not_the_one_plain_start(root, scratch, command):
+    refused(tg.role_decide, "ceo-trio-tl", call("PowerShell", command=command, cwd=scratch), str(root))
+
+
+@pytest.mark.parametrize("command", ["{claude -p hi --max-budget-usd 1}", "out=`claude -p hi --max-budget-usd 1`",
+                                     "Start-Process claude -ArgumentList '-p','hi','--max-budget-usd','1'",
+                                     "npx.cmd @anthropic-ai/claude-code -p hi --max-budget-usd 1",
+                                     "Invoke-Expression 'claude -p hi --max-budget-usd 1'",
+                                     "claude -p 'ask claude' --max-budget-usd 1",
+                                     "claude -p hi --max-budget-usd 1 && claude -p again --max-budget-usd 1",
+                                     "claude -p hi --max-budget-usd 1; echo claude", "echo claude; claude -p hi --max-budget-usd 1",
+                                     "claude -p hi --max-budget-usd 1 --append-system-prompt claude",
+                                     "bash -c 'claude -p hi --max-budget-usd 1' && claude -p x --max-budget-usd 1"])
+def test_the_tl_passes_only_when_the_raw_match_is_the_one_parsed_start(root, scratch, command):
+    reason = refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=command, cwd=scratch), str(root))
+    assert "ruling on Claude starts" in reason
+
+
+def test_the_tls_one_plain_start_still_passes_and_may_skip_permissions(root, scratch):
+    for command in ("claude -p hi --max-budget-usd 1", "timeout 600 claude -p hi --max-budget-usd 1",
+                    "claude -p hi --max-budget-usd 1 --dangerously-skip-permissions",
+                    "claude --dangerously-skip-permissions -p hi --max-budget-usd 2 --model x < /dev/null",
+                    "cd %s && env X=1 claude -p hi --max-budget-usd 1 2>&1 | tee /tmp/o" % sc(scratch)):
+        tg.role_decide("ceo-trio-tl", call("Bash", command=command, cwd=scratch), str(root))
+
+
+@pytest.mark.parametrize("text,expect", [
+    ("claude", True), ("/usr/bin/claude", True), ("C:\\x\\claude.exe", True), ("{claude", True), ("`claude", True),
+    ("'claude'", True), ('"-Command claude"', True), ("claude.cmd", True), ("claude.BAT", True), ("a claude b", True),
+    ("(claude)", True), ("=claude", True), (";claude", True), ("claude\n", True), ("x/claude", True),
+    ("CLAUDE.md", False), (".claude/x", False), ("~/.claude/projects", False), ("claude-foo", False),
+    ("claude_x", False), ("xclaude", False), ("1claude", False), ("claudeish", False), ("claude.md", False),
+    ("claude/x", False), ("claude\\x", False), ("/home/claude/x", False), ("claude.exe.bak", False),
+    ("claude.exe/x", False), ("my-claude", False), ("my_claude", False), ("a.claude", False),
+    ("claude-code", True), ("@anthropic-ai/claude-code", True), ("x-claude-code-y", True),
+])
+def test_the_raw_pattern(text, expect):
+    assert bool(tg._claude_matches(text)) is expect
+
+
+def test_echo_git_push_is_no_push_but_a_wrapped_one_still_is(root):
+    for command in ("echo git push origin main", "printf 'git push origin main'", "grep 'git push' docs/a.md",
+                    "cat docs/git push.md", "man git push"):
+        tg.subagent_decide(call("Bash", agent=W, command=command, cwd=root), str(root))
+    for command in ("xargs git push origin main", "parallel git push origin main", "timeout 5 git push origin main"):
+        refused(tg.subagent_decide, call("Bash", agent=W, command=command, cwd=root), str(root))
