@@ -98,3 +98,12 @@ N4, I-tail S1, N1, N2). The worker's suite run at that head is not recorded. Its
 permission prompt in the TL's window for about 95 minutes, with no answer. The TL stopped the worker, which rejected
 the pending call, so no live run took place. The lane holds at 0376e28 until the CTO says how live runs from a
 sub-agent get approved. No review yet: the live phase is part of the Definition of Done.
+
+## Lane P: parked (TL, on the CTO's word)
+- Parked at its pushed head 0376e28. Its worker was stopped while a live `claude -p` call ($0.60 cap) had been
+  waiting about 70 minutes for the CEO's approval. Two uncommitted edits stay in its worktree
+  (`roleopt_gauge.py`, `test_roleopt_lifecycle.py`). Its live runs so far (two approved, before 11:02) are in its
+  transcript, not yet on the branch.
+- **Resumes** with its remaining live calls batched with the next prompt the CEO approves (N6's live check), so the
+  CEO approves them in one sitting. It rebases onto N1 (1258d00) and N1-tail (5a0c1c3) before its review, since all
+  three change `install.py`.
