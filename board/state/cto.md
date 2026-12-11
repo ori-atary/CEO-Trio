@@ -85,6 +85,8 @@ building.
      ruling 1, and D waits for the `/trio` window.
   3. **The `/trio` window** (lane D), once C is merged. D's patch also gives the reviewer `no_merge` (the TL's
      finding).
+     D is drafted by a worker with a fresh review after the morning rulings. The TL's offer to draft it in its own
+     window to save about $4 was declined (I2; author is not reviewer on the most governing change).
 
 ## Messages received, not yet handled
 
