@@ -51,7 +51,8 @@ name a file outside the repository by a placeholder, never a machine path.
      head and send fixes back as changes to the map (the TL sends me the map's path);
   3. the README: a draft in `docs/readme-atrio-draft.md` for the CTO to take to the CEO. Never `README.md`
      itself. In the CEO's voice, no em dashes, the positioning line, "Created by Ori Atary", "formerly
-     CEO-Trio". Drafted; its change list is in the plan file; sent to the CTO for the CEO.
+     CEO-Trio". Drafted, and approved by the CEO as written (`/cto/7`). Its wording is fixed now: I do
+     not edit it; a change goes through the CTO to the CEO. The CTO checks its six cut-over points.
   At the cut-over this seat hands over to a new window and boots as `/atrio-architect`.
 - Findings in `docs/architect-findings.md`: A8 (idle compaction) is ranked into backlog item 16 as recommended.
   A9 (an armed guard can lock the whole project) is backlog item 18, P0, and gates lane D: I write the "Locked
@@ -65,7 +66,6 @@ name a file outside the repository by a placeholder, never a machine path.
 ## Messages received, not yet handled
 
 ## Messages sent, not yet acknowledged
-- `ceo-trio-20261211-4/architect/2` to the CTO: the README draft is ready for the CEO. Sent, not yet acked.
 
 ## Message ids handled since the last hand-over
 - `ceo-trio-20261211-1/3` (the TL's consult): answered by file and acked.
@@ -78,6 +78,7 @@ name a file outside the repository by a placeholder, never a machine path.
 - `ceo-trio-20261211-2/tl/24` (how to verify persistence, lane P): answered by file and acked.
 - The CTO's notes on brief 4 (the early GitHub rename, rename before arming, the casing rule): applied; they
   asked for no reply.
+- `ceo-trio-20261211-4/cto/7` (the CEO approved the README draft): recorded; it asked for no reply.
 - The TL's hand-off of lane N4: answered as `ceo-trio-20261211-4/architect/1`, which the TL acked.
 - The CTO's check-in and its rulings on A1 to A3 (no ids; not consequential messages).
 
