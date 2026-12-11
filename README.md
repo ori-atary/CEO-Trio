@@ -1,10 +1,23 @@
-<img width="200" height="200" alt="CEO-Trio_LOGO" src="https://github.com/user-attachments/assets/ea3526a0-48f6-416a-98f3-2a1ca159e996" />
+\<p align="center">
+&#x20; \<img width="200" height="200" alt="CEO Trio" src="[https://github.com/user-attachments/assets/ea3526a0-48f6-416a-98f3-2a1ca159e996](https://github.com/user-attachments/assets/ea3526a0-48f6-416a-98f3-2a1ca159e996)" />
+\</p>
 
-# CEO Trio
+\<h1 align="center">CEO Trio\</h1>
 
-An operating model for persistent agentic engineering organisations.
+\<p align="center">   An operating model for persistent agentic engineering organisations. \</p>
 
-Created by [Ori Atary](https://github.com/ori-atary).
+\<p align="center">   Created by \<a href="[https://github.com/ori-atary](https://github.com/ori-atary)">Ori Atary\</a> \</p>
+
+\<p align="center">   \<a href="skills/trio/STANDARD.md">\<img src="[https://img.shields.io/badge/Standard-v2.1-blue](https://img.shields.io/badge/Standard-v2.1-blue)" alt="Standard v2.1">\</a>   \<a href="LICENSE">\<img src="[https://img.shields.io/badge/License-Apache%202.0-green](https://img.shields.io/badge/License-Apache%202.0-green)" alt="Apache 2.0">\</a>   \<img src="[https://img.shields.io/badge/Reference-Claude%20Code-orange](https://img.shields.io/badge/Reference-Claude%20Code-orange)" alt="Claude Code">   \<img src="[https://img.shields.io/badge/Status-Experimental-yellow](https://img.shields.io/badge/Status-Experimental-yellow)" alt="Experimental"> \</p>
+
+\<p align="center">
+&#x20; \<a href="#why-i-built-this">Why\</a> |
+&#x20; \<a href="#getting-started">Getting Started\</a> |
+&#x20; \<a href="#the-organisation">Architecture\</a> |
+&#x20; \<a href="skills/trio/STANDARD.md">The Standard\</a> |
+&#x20; \<a href="#persistence-and-context-management">Persistence\</a> |
+&#x20; \<a href="#known-limitations">Limitations\</a>
+\</p>
 
 ## Why I built this
 
@@ -36,11 +49,170 @@ The CTO knows the product and its priorities. The Architect knows its structure,
 
 They do not need to be assembled and introduced to the project every time I have a request.
 
-For example, if I want to change a small aspect of the product's interface, I should be able to tell the CTO about it and continue with whatever else I am doing. The CTO can pass a short brief to the Team Lead, which manages the implementation, verification and integration.
+For example, I might ask the CTO:
 
-If instead I want to reconsider a fundamental aspect of the product, I expect the CTO to engage with me, challenge my assumptions, consult the Architect and help me understand the alternatives before committing to a direction.
+> I think our onboarding process is too complicated. Can we reduce the number of steps without losing any essential information?
+
+I expect the CTO to understand the intended outcome, challenge the idea where necessary and delegate the work to the Team Lead. The Team Lead manages the implementation, review and integration.
+
+I should not have to open worker sessions, manually transfer context between them or supervise every pull request.
+
+If instead I want to reconsider a fundamental aspect of the product, I expect the CTO to engage with me, consult the Architect and help me understand the alternatives before committing to a direction.
 
 In both cases, the same organisation is already there.
+
+## Getting started
+
+The Claude Code reference implementation is built around two skills.
+
+| Skill                                                       | Responsibility                                                                    |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| [`/trio`](skills/trio/SKILL.md)                             | Establish, audit and govern a project's engineering organisation.                 |
+| [`/compaction-roleopt`](skills/compaction-roleopt/SKILL.md) | Configure context monitoring, controlled handovers and in-place session recovery. |
+
+You normally start with `/trio`. It configures the organisation and invokes `/compaction-roleopt` as part of the setup.
+
+### 1. Prerequisites
+
+The current reference environment is Windows with PowerShell.
+
+You will need:
+
+- Claude Code with access to the required models and agent capabilities.
+- Git.
+- Python and pytest for the context gauge and its tests.
+- Git Bash for the reference hook configuration.
+- A Git repository to which you want to introduce CEO Trio.
+- An installation profile describing your local environment.
+
+CEO Trio relies on specific Claude Code capabilities, particularly persistent sessions, sub-agents, hooks, context compaction and communication between sessions.
+
+See [Harness facts](docs/harness-facts.md) for verified behaviours, version dependencies and open technical questions.
+
+### 2. Install CEO Trio
+
+Clone the repository:
+
+```powershell
+git clone https://github.com/ori-atary/CEO-Trio.git
+cd CEO-Trio
+```
+
+Create the local configuration directories if they do not already exist:
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME\.claude\skills"
+New-Item -ItemType Directory -Force "$HOME\.claude\ceo-trio"
+```
+
+Run the installer:
+
+```powershell
+.\install.ps1
+```
+
+The installer links the two skills into your personal Claude Code skills directory:
+
+```text
+~/.claude/skills/
+    trio/
+    compaction-roleopt/
+```
+
+On Windows, these are directory junctions pointing to the cloned CEO Trio repository.
+
+Existing conflicting skill installations are backed up rather than silently overwritten.
+
+Keep this installation checkout on the `main` branch. Since the installed skills link to it directly, changing its checked-out branch changes the skill versions available to your projects.
+
+### 3. Configure your installation profile
+
+The current implementation expects a private installation profile at:
+
+```text
+~/.claude/ceo-trio/LOCAL.md
+```
+
+This file describes your local environment, including:
+
+- Available model identifiers and their assigned roles.
+- The Python interpreter path.
+- Claude Code launch commands.
+- Context capacity and compaction configuration.
+- Machine-specific rules and verified harness capabilities.
+
+The installer does not currently generate this file automatically. First-time profile configuration is still a manual step.
+
+The required configuration is described in the [standard](skills/trio/STANDARD.md) and the two skill definitions.
+
+Keep personal paths, credentials and private configuration out of public repositories.
+
+### 4. Establish your first Trio
+
+Open a terminal in the root of the project you want to work on:
+
+```powershell
+cd <your-project>
+claude
+```
+
+Inside Claude Code, run:
+
+```text
+/trio
+```
+
+If the project does not already have a Trio, the skill studies its:
+
+- Architecture and technology stack.
+- Existing code and development conventions.
+- Dependencies, tests and CI.
+- Documentation and project management structure.
+- Release process and security requirements.
+
+It then generates an organisation fitted to that specific project.
+
+The generated configuration includes the three leadership roles, their context handover skills, worker and reviewer definitions, persistent role state, and applicable guard and context monitoring configuration.
+
+A fresh reviewer checks the result against the canonical standard.
+
+At the end, `/trio` reports what was configured, which mechanisms have been verified, and the three commands needed to launch your leadership sessions.
+
+### 5. Launch the organisation
+
+Open three terminal windows and use the launch commands provided by `/trio`.
+
+Each window runs its respective project-specific role:
+
+| Session   | Role command           |
+| --------- | ---------------------- |
+| CTO       | `/<project>-cto`       |
+| Architect | `/<project>-architect` |
+| Team Lead | `/<project>-tl`        |
+
+The project-specific launch commands include the appropriate model and context configuration.
+
+Once the three roles are established, your CTO becomes your primary interface with the organisation.
+
+### 6. Give your CTO a first request
+
+Start with something small and well understood.
+
+For example:
+
+> I want to improve the error messages shown when a user enters invalid input. Understand the existing behaviour, propose a simple improvement and take it through the normal development process.
+
+The CTO establishes the intended outcome and delegates the work. The Team Lead coordinates implementation, verification and integration.
+
+You remain available for meaningful decisions, rather than managing each operational step.
+
+### 7. Audit an existing organisation
+
+Running `/trio` again in a project with an existing Trio initiates an audit.
+
+The skill identifies deviations from the canonical standard, prepares a report and waits for the CEO's approval before applying corrections.
+
+This provides an upgrade path for existing organisations as the standard evolves.
 
 ## The organisation
 
@@ -49,110 +221,76 @@ CEO Trio consists of one human CEO, three persistent leadership agents, and work
 ```mermaid
 flowchart TD
     CEO["CEO (Human)"]
-    CTO["CTO"]
-    ARCH["Architect"]
-    TL["Team Lead"]
-    W1["Worker"]
-    W2["Worker"]
-    R["Reviewer"]
+    CTO["CTO<br/>Strategy and product"]
+    ARCH["Architect<br/>Technical integrity"]
+    TL["Team Lead<br/>Engineering execution"]
 
     CEO <--> CTO
     CTO <--> TL
     CTO <-->|Consultation| ARCH
     ARCH <-->|Consultation| TL
 
+    subgraph Execution["On-demand execution"]
+        W1["Worker"]
+        W2["Worker"]
+        W3["Worker"]
+        R["Independent reviewer"]
+    end
+
     TL <--> W1
     TL <--> W2
+    TL <--> W3
     TL <--> R
+
+    classDef human fill:#b78b42,stroke:#dfb76d,color:#fff
+    classDef leader fill:#173c59,stroke:#529ac3,color:#fff
+    classDef agent fill:#263747,stroke:#758fa3,color:#fff
+
+    class CEO human
+    class CTO,ARCH,TL leader
+    class W1,W2,W3,R agent
 ```
 
-| Role | Responsibility |
-| --- | --- |
-| CEO | Human intent, vision, strategy and governing authority. |
-| CTO | Product direction, priorities, roadmap, scope, budgets and product acceptance. |
-| Architect | Architectural integrity, technical knowledge, conventions and engineering consultation. |
-| Team Lead | Planning, delegation, engineering decisions, coordination and integration. |
-| Worker | Implementation and testing within an assigned scope. |
-| Reviewer | Independent evaluation of the necessity, placement, quality and correctness of an implementation. |
+| Role          | Responsibility                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------- |
+| **CEO**       | Human intent, vision, strategy and governing authority.                                           |
+| **CTO**       | Product direction, priorities, roadmap, scope, budgets and product acceptance.                    |
+| **Architect** | Architectural integrity, technical knowledge, conventions and engineering consultation.           |
+| **Team Lead** | Planning, delegation, engineering decisions, coordination and integration.                        |
+| **Worker**    | Implementation and testing within an assigned scope.                                              |
+| **Reviewer**  | Independent evaluation of the necessity, placement, quality and correctness of an implementation. |
 
 The CTO, Architect and Team Lead form the trio.
 
-These are persistent roles. Each has its own context, responsibilities, authority and accumulated understanding of the project. Workers and reviewers are instantiated according to the work required.
+These are persistent roles. Each has its own context, responsibilities, authority and accumulated understanding of the project.
 
-The CTO does not write code. The Architect advises rather than manages. The Team Lead owns engineering execution but does not implement or review its own work.
+The workers and reviewers are instantiated according to the work required.
+
+The CTO does not write code. The Architect advises rather than manages. The Team Lead owns engineering execution but does not implement or independently approve the implementation.
 
 For code changes, the author, reviewer and merger are separate roles.
 
-The distinction between persistent leadership and temporary execution is central to CEO Trio. I am not trying to assemble a new team every time I have a task. I want a team that already knows the product.
+### Intelligence allocation
 
-## Getting started
+Not every responsibility requires the same model.
 
-The Claude Code reference implementation is built around two skills.
+The standard allocates models according to the nature of each role's work.
 
-| Skill | Purpose |
-| --- | --- |
-| `/trio` | Establish, audit and maintain a project's engineering organisation according to the CEO Trio standard. |
-| `/compaction-roleopt` | Configure the in-place context handover and recovery cycle of its persistent leadership roles. |
+| Role      | Model tier                                    | Reference model |
+| --------- | --------------------------------------------- | --------------- |
+| CTO       | Strong strategic reasoning                    | Opus            |
+| Architect | Deep technical reasoning                      | Fable           |
+| Team Lead | Strong engineering and coordination reasoning | Opus            |
+| Worker    | Economical implementation                     | Sonnet          |
+| Reviewer  | Strong critical reasoning                     | Opus            |
 
-### Establishing an organisation
+The worker is responsible for most of the implementation volume, so its default model is selected with economics in mind.
 
-Once CEO Trio is installed and configured, open Claude Code from the root of the project you want to work on and run:
+For more consequential work or repeated implementation failures, the Team Lead may escalate a worker to a stronger model within its delegated authority.
 
-```
-/trio
-```
+The relevant economic metric is the cost of an accepted deliverable, rather than the price of an individual model call.
 
-If the project does not have an existing Trio, the skill studies its architecture, technology stack, development conventions, tests, CI and release process.
-
-It then generates a project-specific organisation, including:
-
-- CTO, Architect and Team Lead skills.
-- Context handover skills for each persistent role.
-- Worker and reviewer sub-agent definitions.
-- Role permissions and guard configuration.
-- Persistent role state files.
-- Context monitoring and compaction configuration.
-
-The generated configuration is independently reviewed against the canonical standard.
-
-At the end of the setup, you receive three launch commands, one for each persistent leadership role, together with a report of which governance mechanisms have been installed and verified.
-
-### Working with the organisation
-
-Open the three leadership sessions and initialise their respective roles.
-
-From that point, your primary interface with the organisation is the CTO.
-
-You can discuss product ideas, request features, challenge architectural decisions, review progress and establish priorities without manually coordinating the underlying workers.
-
-The CTO delegates execution to the Team Lead, which manages implementation, independent review and integration.
-
-The Architect provides technical consultation when needed.
-
-### Keeping the organisation alive
-
-Individual AI sessions have finite context windows. Long-lived engineering projects do not.
-
-The `/compaction-roleopt` skill configures a controlled handover cycle for the three leadership roles.
-
-In the reference configuration:
-
-- At 55% context utilisation, the role is advised not to begin another long operation.
-- At 60%, it prepares an in-place handover, preserving decisions, responsibilities, pending work and lessons.
-- Near 65%, Claude Code compacts its context.
-- The role then reconstructs its operational state from durable project records and resumes its responsibilities in the same session.
-
-These thresholds depend on the model and harness configuration. The underlying runtime behaviour must be verified against the installed Claude Code version.
-
-The intention is to preserve the organisation across context compactions without requiring the CEO to manually manage its sessions.
-
-### Auditing an existing organisation
-
-Running `/trio` again on an existing Trio initiates an audit.
-
-The skill identifies deviations from the current standard, presents its findings and waits for the CEO's approval before applying corrections.
-
-This provides an upgrade path for existing organisations as the standard evolves.
+Exact model identifiers and measured costs belong in the installation profile.
 
 ## The five principles
 
@@ -186,7 +324,9 @@ Agent sessions have limited context. They can compact their conversations, lose 
 
 The organisation must be able to recover from these events without depending solely on what an agent remembers.
 
-Decisions, responsibilities, work in progress and important knowledge should survive individual sessions. When memory contradicts the actual code, repository history, CI results or other durable evidence, reality wins.
+Decisions, responsibilities, work in progress and important knowledge should survive individual sessions.
+
+When memory contradicts the actual code, repository history, CI results or other durable evidence, reality wins.
 
 ### 5. Human involvement should become more meaningful, not merely smaller
 
@@ -204,17 +344,35 @@ Having the authority to approve a decision is not enough if we no longer underst
 
 ```mermaid
 flowchart TD
-    A["CEO: Intent"] --> B["CTO: Outcome and brief"]
-    B --> C["Team Lead: Challenge and plan"]
-    C <-->|When needed| X["Architect: Consultation"]
-    C --> D["Worker: Implementation and testing"]
-    D --> E["Reviewer: Value and placement"]
-    E -->|Pass| F["Reviewer: Engineering quality"]
+    A["CEO: Intent"]
+    B["CTO: Outcome and brief"]
+    C["Team Lead: Challenge and plan"]
+    X["Architect: Consultation"]
+    D["Worker: Implementation and testing"]
+    E["Reviewer: Stage 1<br/>Value and placement"]
+    F["Reviewer: Stage 2<br/>Engineering quality"]
+    G["Team Lead: CI and integration"]
+    H["CTO: Product acceptance"]
+    I["CEO: Strategic visibility"]
+
+    A --> B --> C
+    C <-->|When needed| X
+    C --> D --> E
+    E -->|Pass| F
     E -->|Fail| C
     F -->|Corrections| D
-    F -->|Accepted| G["Team Lead: CI and integration"]
-    G --> H["CTO: Product acceptance"]
-    H --> I["CEO: Strategic visibility"]
+    F -->|Accepted| G
+    G --> H
+    H -->|Outcome not met| B
+    H -->|Accepted| I
+
+    classDef human fill:#b78b42,stroke:#dfb76d,color:#fff
+    classDef review fill:#225744,stroke:#65ac91,color:#fff
+    classDef leader fill:#173c59,stroke:#529ac3,color:#fff
+
+    class A,I human
+    class E,F review
+    class B,C,X,G,H leader
 ```
 
 The CTO translates the requested outcome into a brief, defining what needs to be achieved, the scope, the budget and the Definition of Done.
@@ -231,7 +389,7 @@ Before assigning the implementation, the Team Lead challenges the proposed work:
 
 The Architect is consulted when deeper technical judgment is needed.
 
-Workers implement the work in isolated worktrees, test their changes and submit pull requests. A fresh reviewer independently evaluates each implementation.
+Workers implement the work in isolated Git worktrees, test their changes and submit pull requests. A fresh reviewer independently evaluates each implementation.
 
 The Team Lead owns engineering acceptance and integration. The CTO owns product acceptance. Production releases are subject to separately defined authority and requirements.
 
@@ -249,7 +407,7 @@ For that reason, CEO Trio divides the review into two stages.
 
 Does the implementation serve the intended outcome? Is it necessary? Does it belong in this module? Was there a better approach?
 
-If the implementation fails this stage, there is little value in reviewing its individual lines of code.
+If the implementation fails this stage, the review stops.
 
 This is also why the Team Lead is expected to apply the same reasoning before implementation begins. Discovering that we are building the wrong thing is considerably cheaper before we build it.
 
@@ -257,46 +415,148 @@ This is also why the Team Lead is expected to apply the same reasoning before im
 
 The implementation is evaluated in the following order:
 
-1. Correct
-2. Safe
-3. Holds under load
-4. Tested
-5. Fast
-6. Lean
+| Priority | Quality          | Question                                                     |
+| -------- | ---------------- | ------------------------------------------------------------ |
+| 1        | Correct          | Does it behave correctly, including edge cases?              |
+| 2        | Safe             | Does it protect users, data and the system?                  |
+| 3        | Holds under load | Does it remain reliable under expected operating conditions? |
+| 4        | Tested           | Is there meaningful evidence that it works?                  |
+| 5        | Fast             | Does it meet the actual performance requirements?            |
+| 6        | Lean             | Is there unnecessary code, duplication or complexity?        |
 
 For high-assurance work, the reviewer must also produce evidence independent of the implementation itself, such as tests derived directly from requirements, negative tests or independently reproduced results.
 
 Using different models can provide useful diversity in reasoning, but two models agreeing with each other does not establish that either is correct.
 
-Review results are tied to the commits they examined. Blocking findings must be resolved or individually accepted by the appropriate risk owner before integration.
+Review results are tied to the commits they examined. Blocking findings must be resolved or individually waived by the appropriate authority before integration, where the standard permits such waivers.
 
 ## Engineering philosophy
 
 AI makes generating code incredibly easy. Unfortunately, this also makes generating unnecessary code incredibly easy.
 
-I want the organisation to favour existing functionality, simple solutions, root-cause fixes and clear architectural boundaries. I want agents to question requirements when they do not understand the value behind them, rather than introducing abstractions, dependencies and additional capabilities just because they can.
+I want the organisation to favour existing functionality, simple solutions, root-cause fixes and clear architectural boundaries.
+
+When implementing a change, the worker follows a simple order of preference:
+
+1. Determine whether the functionality actually needs to exist.
+2. Reuse what is already in the codebase.
+3. Use the standard library or the underlying platform.
+4. Use an existing dependency where appropriate.
+5. Otherwise, write the least amount of new code that fully solves the problem.
+
+I want agents to question requirements when they do not understand the value behind them, rather than introducing abstractions, dependencies and additional capabilities just because they can.
 
 At the same time, simplicity must never come at the expense of correctness, security, data integrity, accessibility or actual product requirements.
 
 Sometimes the right engineering decision is to write more code. Sometimes it is to delete code. Sometimes it is to build nothing at all.
 
-## Persistence, recovery and learning
+## Persistence and context management
 
-The more a role works with a project, the more it learns about its architecture, decisions, limitations and history.
+Persistence is one of the central ideas behind CEO Trio.
 
-That accumulated understanding is valuable, but it cannot depend entirely on a conversation window.
+The more a role works with a project, the more it learns about its architecture, decisions, limitations and history. That accumulated understanding is valuable, but it cannot depend entirely on a conversation window.
 
-CEO Trio is designed around structured handovers, durable role state and version-controlled knowledge. When a role approaches its context limit, it preserves the information needed to continue its work, compacts its context and reconstructs its understanding of the project.
+Individual agent sessions have finite context. The organisation should be able to continue operating beyond those limits.
 
-The organisation also accounts for practical problems that arise when multiple persistent agents work together:
+### The context lifecycle
 
-- Interrupted sessions and work in progress.
-- Role replacement and ownership.
-- Lost or duplicated messages.
-- Concurrent work and shared resources.
-- Outdated reviews and integration conflicts.
+The [`/compaction-roleopt`](skills/compaction-roleopt/SKILL.md) skill configures a controlled handover and recovery mechanism for the three persistent leadership roles.
 
-These are treated as engineering problems, rather than problems that can always be solved by writing better prompts.
+The objective is to preserve continuity without requiring the CEO to repeatedly close windows, reconstruct context or initialise replacement sessions.
+
+```mermaid
+flowchart TD
+    A["Role active<br/>Context accumulates"]
+    B["55% context utilisation<br/>Avoid starting another long operation"]
+    C["60% context utilisation<br/>Prepare controlled handover"]
+    D["~65% context utilisation<br/>Automatic compaction"]
+    E["Reboot the same role<br/>Within the existing session"]
+    F["Reconcile state with project reality"]
+    G["Check in and resume responsibilities"]
+
+    A --> B --> C --> D --> E --> F --> G
+    G --> A
+
+    S[("Durable role state<br/>Decisions, tasks, messages, lessons")]
+    R[("Project reality<br/>Git, PRs, CI, board")]
+
+    C -->|Preserve| S
+    S -->|Restore| F
+    R -->|Verify| F
+
+    classDef active fill:#173c59,stroke:#529ac3,color:#fff
+    classDef warning fill:#775a26,stroke:#d5af62,color:#fff
+    classDef compact fill:#713b42,stroke:#d17d82,color:#fff
+    classDef durable fill:#225744,stroke:#65ac91,color:#fff
+
+    class A,E,G active
+    class B,C warning
+    class D compact
+    class S,R,F durable
+```
+
+### Context resets. Organisational knowledge persists.
+
+The following graph illustrates repeated context cycles throughout a project's lifetime.
+
+```mermaid
+xychart-beta
+    title "Conceptual context lifecycle"
+    x-axis "Project lifetime" ["Start", "Work", "55%", "60%", "65%", "Reboot", "Work", "55%", "60%", "65%", "Reboot"]
+    y-axis "Context utilisation (%)" 0 --> 100
+    line [10, 35, 55, 60, 65, 10, 40, 55, 60, 65, 10]
+```
+
+| Threshold             | Behaviour                                                                                        |
+| --------------------- | ------------------------------------------------------------------------------------------------ |
+| **55%**               | The role is advised not to start another long operation.                                         |
+| **60%**               | The role prepares an in-place handover and preserves its operational state.                      |
+| **Approximately 65%** | The reference harness automatically compacts the conversation.                                   |
+| **After compaction**  | The role reboots, restores its state, verifies project reality and resumes its responsibilities. |
+
+The graph is conceptual, not recorded telemetry. The post-compaction context size is illustrative, and the reference thresholds depend on the model and validated harness configuration.
+
+### What survives a handover?
+
+Each persistent role maintains its own durable state file, including relevant:
+
+- Decisions and their recorded locations.
+- Work in progress and assigned agents.
+- Pending communications and acknowledgements.
+- Responsibilities and unresolved issues.
+- Lessons and local operating procedures.
+- Recovery information.
+
+Runtime session ownership is maintained separately from institutional knowledge.
+
+This distinction allows a role's accumulated knowledge to survive even when its underlying session needs to be replaced.
+
+The surrounding harness is responsible for supporting the actual persistence behaviour. CEO Trio does not assume that every agent environment provides the same guarantees.
+
+See [Harness facts](docs/harness-facts.md) and [Seat files](docs/seat-files.md) for the technical details.
+
+## Coordination and recovery
+
+A persistent agentic organisation is, in practice, a distributed system whose participants are probabilistic reasoning engines.
+
+Sessions can disappear. Messages can be delayed or duplicated. Reviews can become outdated. Multiple agents can operate on shared resources.
+
+CEO Trio treats these as engineering problems rather than problems that can always be solved by writing better prompts.
+
+The standard defines mechanisms for:
+
+| Concern                  | Approach                                              |
+| ------------------------ | ----------------------------------------------------- |
+| Role ownership           | Explicit session identity and seat generations.       |
+| Concurrent state updates | Separate, single-writer role state files.             |
+| Lost messages            | Durable records and acknowledgement mechanisms.       |
+| Duplicate instructions   | Unique message identities and deduplication.          |
+| Stale sessions           | Session-aware guards where available.                 |
+| Interrupted work         | Recovery through actual repository and project state. |
+| Outdated reviews         | Commit-bound review evidence and integration checks.  |
+| Institutional learning   | Controlled updates to local procedures and lessons.   |
+
+These mechanisms have different levels of enforcement depending on the installation and project configuration.
 
 Lessons from previous work can improve local operating procedures. However, agents cannot independently relax the governing rules under which they operate.
 
@@ -304,11 +564,15 @@ The intention is for the organisation to become more capable over time without b
 
 ## Different work requires different assurance
 
-| Execution class | Intended use |
-| --- | --- |
-| Fast | Small, well-understood and low-risk changes. |
-| Standard | Ordinary features, bug fixes and engineering improvements. |
-| High assurance | Security, sensitive data, critical interfaces, concurrency, destructive operations and other consequential changes. |
+Not every task deserves the same amount of process.
+
+|              | Fast                             | Standard                        | High assurance                                                             |
+| ------------ | -------------------------------- | ------------------------------- | -------------------------------------------------------------------------- |
+| Typical work | Small, low-risk changes          | Features and ordinary bug fixes | Security, sensitive data, critical interfaces and consequential operations |
+| Planning     | Short brief and challenge        | Normal TL planning              | Explicit risk and failure analysis                                         |
+| Architecture | No consultation unless justified | Consult when required           | Consult before building                                                    |
+| Verification | Targeted tests and required CI   | Normal project verification     | Additional independent evidence                                            |
+| Review       | Short independent review         | Full two-stage review           | Stronger scrutiny and risk evaluation                                      |
 
 Each class uses the same organisational structure.
 
@@ -316,36 +580,103 @@ The difference is the amount of planning, consultation, testing and independent 
 
 Mandatory project requirements apply to every class.
 
+## Governance and authority
+
+The organisation separates product authority, engineering authority and implementation responsibility.
+
+| Decision                                       | Owner                                 |
+| ---------------------------------------------- | ------------------------------------- |
+| Strategic direction and governing rules        | CEO                                   |
+| Roadmap, priorities and delegated budgets      | CTO                                   |
+| Product acceptance                             | CTO                                   |
+| Architectural consultation                     | Architect                             |
+| Engineering decisions within an approved brief | Team Lead                             |
+| Implementation                                 | Worker                                |
+| Independent verification                       | Reviewer                              |
+| Code integration                               | Team Lead                             |
+| Production release                             | CEO or explicitly delegated authority |
+
+The objective is to establish clear boundaries that do not depend entirely on an agent's willingness to follow instructions.
+
+Where the harness supports it, restrictions are reinforced through tool-call guards, repository protections, path classification and integration controls.
+
+The standard also establishes limits on autonomous learning. Agents can improve how they operate within their authority, but they cannot redefine that authority.
+
 ## The standard and its implementation
 
-The CEO Trio standard defines the organisation, its authority, engineering process, governance and recovery mechanisms.
+The canonical [CEO Trio Standard](skills/trio/STANDARD.md) defines the organisation, its authority, engineering process, governance and recovery mechanisms.
 
-It separates three layers:
+It separates three layers.
 
-| Layer | Responsibility |
-| --- | --- |
-| Standard | The organisation and its operating rules. |
-| Installation profile | Available models, machine configuration and verified harness capabilities. |
-| Project profile | Architecture, technology stack, tests, CI, release process and project-specific requirements. |
+| Layer                | Responsibility                                                                                |
+| -------------------- | --------------------------------------------------------------------------------------------- |
+| Standard             | The organisation and its operating rules.                                                     |
+| Installation profile | Available models, machine configuration and verified harness capabilities.                    |
+| Project profile      | Architecture, technology stack, tests, CI, release process and project-specific requirements. |
+
+This separation allows the same organisational methodology to be applied to different software projects without duplicating or redefining its governing rules.
 
 Claude Code is the first reference implementation.
 
-The methodology itself is not intended to depend on a particular model or provider. However, a compatible agent environment must provide the necessary capabilities, including persistent sessions, context compaction, identifiable agents, tool-call controls, sub-agents and communication between sessions.
+The methodology itself is not intended to depend on a particular model or provider. However, a compatible agent environment must provide the necessary capabilities, including:
+
+- Persistent sessions and context compaction.
+- Lifecycle hooks and tool-call controls.
+- Identifiable sessions and sub-agents.
+- Explicit model and tool selection.
+- Communication between sessions, including the ability to wake idle receivers.
 
 Different environments may provide different levels of enforcement and reliability. These differences should be documented rather than hidden behind a common interface.
+
+## Repository structure
+
+```text
+CEO-Trio/
+├── README.md
+├── LICENSE
+├── NOTICE
+├── CLAUDE.md
+├── install.ps1
+│
+├── skills/
+│   ├── trio/
+│   │   ├── SKILL.md
+│   │   └── STANDARD.md
+│   │
+│   └── compaction-roleopt/
+│       ├── SKILL.md
+│       ├── roleopt_gauge.py
+│       ├── test_roleopt_gauge.py
+│       └── test_roleopt_seats.py
+│
+├── docs/
+│   ├── harness-facts.md
+│   └── seat-files.md
+│
+├── .claude/
+└── board/
+```
+
+The standard defines how the organisation should operate.
+
+The two skills establish and maintain it.
+
+The supporting implementation provides the practical mechanisms, while the tests and technical documentation help establish what can actually be relied upon.
+
+The `.claude` and `board` directories also reflect the organisation used to develop CEO Trio itself.
 
 ## What success looks like
 
 My objective with CEO Trio is to maximise sustained product value per unit of human attention, time and money, without compromising correctness, security or maintainability.
 
-I am interested in measuring:
+The standard begins with a small set of operational measurements:
 
 - Cost per accepted deliverable.
-- Time from intent to delivered capability.
-- Engineering rework and review rounds.
-- Defects discovered after integration.
-- Operational human intervention.
-- Coordination overhead.
+- Lead time from brief to accepted capability.
+- Review rounds per merged pull request.
+- Operational CEO interventions.
+
+As the project develops, additional measurements may include engineering rework, escaped defects and coordination overhead.
 
 I am not particularly interested in how many agents are running, how many lines of code they generate or how many pull requests they open.
 
@@ -353,28 +684,96 @@ I also do not consider every human interaction to be overhead. Time spent unders
 
 The objective is not to remove the human from software engineering. It is to make human involvement more meaningful.
 
-## Project status
+## CEO Trio is built with CEO Trio
 
-CEO Trio originated from my own experience developing software with persistent AI agents.
+This repository is itself being developed using the CEO Trio methodology.
 
-Version 2.1 of the operating standard is the current baseline. I intend to evolve it based on practical experience and observed failures rather than continuously adding rules for hypothetical problems.
+Its CTO, Architect, Team Lead, workers and reviewers operate according to the same standard that the project offers to others.
 
-The project is experimental. Its effectiveness, economics and reliability require further measurement and independent validation.
+This allows the project to serve as a practical testing ground for its own ideas, including persistent leadership, delegated execution, independent verification, controlled handovers and institutional learning.
 
-The governance mechanisms are designed to reduce operational mistakes and unwanted agent behaviour. They do not constitute formally verified security isolation.
+When the organisation encounters a problem while developing CEO Trio, that experience can inform future improvements.
 
-I am publishing this project to share the methodology, learn from other engineers and explore how far this approach can be taken.
+I believe this is important. An operating model for engineering organisations should be challenged through actual engineering work, not only through theoretical discussion.
 
-## Roadmap
+## Known limitations
 
-- [ ] Publish the canonical CEO Trio standard.
-- [ ] Publish the Claude Code reference implementation.
-- [ ] Provide project setup tooling and role definitions.
-- [ ] Document harness requirements, persistence and governance mechanisms.
-- [ ] Provide a reproducible example project.
+CEO Trio is an experimental engineering project.
+
+There are several important limitations to understand before adopting it.
+
+### Security boundaries
+
+The reference implementation's guards are intended to prevent unwanted agent behaviour and operational mistakes.
+
+They are not a sandbox or a security boundary against a determined agent.
+
+Depending on the environment, agents may share an operating-system identity, Git credentials and access to powerful shell commands.
+
+Do not treat role separation alone as security isolation. Sensitive environments require appropriate independent security controls.
+
+### Persistence
+
+The organisation is designed to survive context compaction and recover from interruptions, but this does not establish guaranteed uninterrupted operation.
+
+Successful recovery depends on the harness, installed hooks, durable state and the circumstances of an interruption.
+
+### Spending
+
+The standard defines delegated budgets, spending measurements, escalation and stopping conditions.
+
+The current interactive reference environment does not provide a mechanically enforced spending ceiling.
+
+A budget policy should not be mistaken for a hard financial limit.
+
+### Model and harness compatibility
+
+The reference implementation relies on particular Claude Code behaviours.
+
+These behaviours can change between versions. Compatibility assumptions must be revalidated after relevant upgrades.
+
+Verified observations and unresolved questions are maintained in [Harness facts](docs/harness-facts.md).
+
+### Installation and platform support
+
+The current installation mechanism is Windows-oriented. A fully guided first-time installation profile and broader platform support remain areas for improvement.
+
+Other operating systems and agent environments should not be considered supported until their installation and runtime behaviours have been verified.
+
+### Empirical validation
+
+CEO Trio originated from practical experimentation, but its effectiveness, economics and reliability require further measurement and independent validation.
+
+I do not currently claim that it is universally faster, cheaper or more reliable than alternative agentic development approaches.
+
+## Project status and roadmap
+
+Version 2.1 of the operating standard is the current baseline.
+
+The organisational philosophy is established. My intention is to evolve it based on practical experience and observed failures rather than continuously adding rules for hypothetical problems.
+
+### Available
+
+- [x] Canonical CEO Trio operating standard.
+- [x] `/trio` organisation setup and audit skill.
+- [x] `/compaction-roleopt` lifecycle management skill.
+- [x] Context gauge implementation and tests.
+- [x] Windows skill-linking installer.
+- [x] Harness behaviour documentation.
+- [x] Session ownership and seat documentation.
+
+### Next
+
+- [ ] Simplify first-time installation and profile configuration.
+- [ ] Validate the complete installation process in a clean environment.
+- [ ] Strengthen and verify applicable enforcement mechanisms.
+- [ ] Expand end-to-end persistence and recovery testing.
+- [ ] Provide a reproducible demonstration project.
 - [ ] Publish operational measurements and real-world case studies.
 - [ ] Learn from independent adoption and community feedback.
-- [ ] Explore compatibility with other agent environments.
+- [ ] Evaluate additional operating systems and agent environments.
+
+The presence of an implementation or test suite does not mean every relevant capability has been independently verified.
 
 ## Contributing
 
@@ -382,9 +781,22 @@ I would genuinely like to hear from people who are experimenting with similar ap
 
 I am particularly interested in experiences from long-lived software projects, where the challenges of architectural integrity, continuity, ownership and maintainability become increasingly apparent.
 
+Areas where contributions would be particularly valuable include:
+
+- Installation and adoption experience.
+- Reliability and recovery.
+- Agent coordination failure scenarios.
+- Independent verification.
+- Governance and enforcement.
+- Model allocation and economics.
+- Reducing unnecessary process.
+- Measurable results from real software projects.
+
 Criticism is welcome. I would rather discover a fundamental problem with the model than continue developing it around a flawed assumption.
 
 If you try CEO Trio, I would love to hear what worked, what failed and what you would do differently.
+
+You can open an [issue](https://github.com/ori-atary/CEO-Trio/issues) or submit a pull request.
 
 ## A final thought
 
@@ -402,4 +814,6 @@ Creator and maintainer of CEO Trio.
 
 ## License
 
-[Apache License 2.0](LICENSE)
+CEO Trio is licensed under the [Apache License 2.0](LICENSE).
+
+See [NOTICE](NOTICE) for third-party attribution.
