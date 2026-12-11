@@ -187,11 +187,50 @@ class Target:
         os.makedirs(path, exist_ok=True)
         return True
 
+    def rename(self, src, dst):
+        if self.kind == 'wsl':
+            rc, out = self.run(['mv', src, dst])
+            return rc == 0, out
+        try:
+            os.rename(src, dst)
+            return True, ''
+        except OSError as e:
+            return False, str(e)
+
+    def copy_tree(self, src, dst):
+        """A copy, never a move: the source stays."""
+        if self.kind == 'wsl':
+            rc, out = self.run(['cp', '-a', src, dst])
+            return rc == 0, out
+        try:
+            shutil.copytree(src, dst)
+            return True, ''
+        except OSError as e:
+            return False, str(e)
+
     def copy_file(self, host_src, dest):
         if self.kind == 'wsl':
             return self.run(['cp', self.to_target(host_src), dest])[0] == 0
         shutil.copyfile(host_src, dest)
         return True
+
+
+def _samepath(a, b):
+    n = lambda p: os.path.normcase(os.path.normpath(p.replace('\\', '/')))  # noqa: E731
+    return n(a) == n(b)
+
+
+def project_key(path):
+    """The folder name Claude Code keeps a project's transcripts and memory under, inside <config>/projects.
+
+    Rule: every character that is not an ASCII letter or digit becomes '-'. Evidence, not a guess: (1) Claude Code's
+    own documentation ("Explore the .claude directory", `claude purge ... --dry-run` example) shows the project
+    /home/user/work/my-repo kept in projects/-home-user-work-my-repo; (2) the project folders seen on a Windows
+    machine fit it, for example a path under the user's folder with a dot-folder in it becoming '--' (the colon, the
+    backslash and the dot each one '-'), and the drive letter keeping its case. Not covered by that evidence: non-ASCII
+    characters and underscores, which a fixture path avoids. The rule is pinned by test examples, not by the program.
+    """
+    return re.sub(r'[^A-Za-z0-9]', '-', path)
 
 
 # ---- the guards that keep a rehearsal away from real state -----------------------------------------------------
@@ -300,8 +339,10 @@ def rehearse(t, a, log):
         t.git('commit', '-q', '-m', 'rehearsal: installer under test')
     installer = installer or 'install.py'
 
+    inst_extra = []
+
     def run_installer(extra=()):
-        return t.run([py, installer, '--config-dir', t.config] + list(extra), cwd=t.repo)
+        return t.run([py, installer, '--config-dir', t.config] + inst_extra + list(extra), cwd=t.repo)
 
     def seed_hashes():
         code = ('import hashlib,json,os,sys\nr={}\nfor k in json.loads(sys.argv[1]):\n p=os.path.join(sys.argv[2],k)\n'
@@ -484,6 +525,10 @@ def rehearse(t, a, log):
         for command, good, detail, text in boot_roles(t, a.claude, roles, a.max_budget_usd, a.boot_timeout, a.boot_expect):
             ok &= w('PASS' if good else 'FAIL', 'boot-' + re.sub(r'\W+', '-', command).strip('-'), detail, text)
 
+    # 7b. stage 2: the folder (step 12), then its own undo, before the undo of the cut-over
+    if a.stage2:
+        ok &= rehearse_stage2(t, a, w, snap, run_installer, inst_extra, dry_run_no_change)
+
     # 8. the undo
     rc, out = t.git('revert', '--no-edit', '%s..HEAD' % base)
     if rc != 0:
@@ -509,6 +554,100 @@ def rehearse(t, a, log):
     if a.suite_after_undo:
         rc, out = t.run(suite, cwd=t.repo)
         ok &= w('PASS' if rc == 0 else 'FAIL', 'undo-check-suite', 'rc=%s: %s' % (rc, _last(out, 200)), out)
+    return ok
+
+
+def rehearse_stage2(t, a, w, snap, run_installer, inst_extra, dry_run_no_change):
+    """Step 12 of the runbook in the fixture: rename the checkout's folder from outside it, repair its worktree,
+    run the installer with --old-checkout, copy the per-project folder, then undo all of it. Returns True when
+    every check passed."""
+    ok = True
+    py = t.py
+    old = t.repo
+    new = t.join(os.path.dirname(old) if t.kind != 'wsl' else old.rsplit('/', 1)[0], 'atrio')  # the new lower-case name
+    wt = t.join(t.work, 'wt')
+    proj = t.join(t.config, 'projects')
+    old_key, new_key = project_key(old), project_key(new)
+
+    # setup: one worktree (so the repair is really exercised) and a synthetic per-project folder
+    rc, out = t.git('worktree', 'add', '-q', wt, '-b', 'rehearsal-wt')
+    code = ('import os,sys\nd=os.path.join(sys.argv[1],"memory")\nos.makedirs(d)\n'
+            'open(os.path.join(d,"MEMORY.md"),"w").write("synthetic memory\\n")\n'
+            'open(os.path.join(sys.argv[1],"session.jsonl"),"w").write("{}\\n")')
+    rc2, out2 = t.run([py, '-c', code, t.join(proj, old_key)])
+    before, o = snap()
+    if rc != 0 or rc2 != 0 or before is None:
+        return w('FAIL', 'stage2-setup', _last(out + out2 + o), out + out2 + o) and False
+    w('PASS', 'stage2-setup', 'one worktree and a synthetic per-project folder (key %s)' % old_key)
+
+    # 1. rename, from outside the folder
+    good, err = t.rename(old, new)
+    if not good:
+        return w('FAIL', 'stage2-rename', err) and False
+    t.repo = new
+    s1, o = snap()
+    dangling = sorted(k for k, e in (s1 or {'entries': {}})['entries'].items() if e['type'] == 'link' and e['dangling'])
+    ok &= w('PASS' if dangling else 'FAIL', 'stage2-rename', 'renamed to .../%s; %d skill link(s) now dangle: %s' % (
+        os.path.basename(new), len(dangling), ', '.join(dangling)) if dangling else 'renamed, but no link dangles: nothing to remake')
+
+    # 2. the worktree: broken until repaired, then it resolves from both sides
+    rc_b, _ = t.git('status', cwd=wt)
+    rc, out = t.git('worktree', 'repair', wt, cwd=new)
+    rc_l, lst = t.git('worktree', 'list', '--porcelain', cwd=new)
+    rc_w, st = t.git('status', '--short', cwd=wt)
+    rc_c, common = t.git('rev-parse', '--git-common-dir', cwd=wt)
+    fixed = (rc == 0 and rc_l == 0 and rc_w == 0 and rc_c == 0 and 'prunable' not in lst
+             and _samepath(common.strip(), new + '/.git'))
+    ok &= w('PASS' if fixed else 'FAIL', 'stage2-worktree',
+            ('repaired; it resolves from the main side and from the worktree side%s'
+             % ('' if rc_b != 0 else ' (note: it was not broken before the repair)')) if fixed
+            else 'the worktree does not resolve after repair: %s' % _last(out + lst + st + common), out + lst + st + common)
+
+    # 3. the installer, told the old path
+    inst_extra[:] = ['--old-checkout', old]
+    rc, out = run_installer()
+    s2, o = snap()
+    probs = links_problems(s2) if s2 else ['snapshot failed']
+    still = [k for k, e in (s2 or {'entries': {}})['entries'].items() if e['type'] == 'link' and e['dangling']]
+    ok &= w('PASS' if rc == 0 and not probs and not still else 'FAIL', 'stage2-install',
+            'rc=%s; %s' % (rc, '; '.join(probs + still) or 'links resolve into the new path, no dangling link left'), out)
+    ok &= dry_run_no_change('stage2-dry-run')
+
+    # 4. the per-project folder: a copy under the new key, the old key untouched, memory found under the new key
+    good, err = t.copy_tree(t.join(proj, old_key), t.join(proj, new_key))
+    s3, o = snap()
+    e3 = (s3 or {'entries': {}})['entries']
+    e0 = before['entries']
+    old_intact = all(e3.get(k) == v for k, v in e0.items() if k.startswith('projects/' + old_key))
+    mem_old = e3.get('projects/%s/memory/MEMORY.md' % old_key)
+    mem_new = e3.get('projects/%s/memory/MEMORY.md' % new_key)
+    found = bool(good and mem_new and mem_old and mem_new['sha256'] == mem_old['sha256'])
+    ok &= w('PASS' if found and old_intact else 'FAIL', 'stage2-project-folder',
+            ('copied to key %s, memory found under it, the old key intact' % new_key) if found and old_intact
+            else 'copy failed (%s) or old key changed' % (err or 'no memory under the new key'))
+
+    # 5. the undo: rename back, repair, installer, drop the copy, and the config equals its state before step 12
+    inst_extra[:] = []
+    good, err = t.rename(new, old)
+    t.repo = old
+    if not good:
+        return w('FAIL', 'stage2-undo', 'could not rename back: %s' % err) and False
+    t.git('worktree', 'repair', wt, cwd=old)
+    rc_l, lst = t.git('worktree', 'list', '--porcelain', cwd=old)
+    rc_w, st = t.git('status', '--short', cwd=wt)
+    inst_extra[:] = ['--old-checkout', new]
+    rc, out = run_installer()
+    inst_extra[:] = []
+    t.run([py, '-c', 'import shutil,sys; shutil.rmtree(sys.argv[1])', t.join(proj, new_key)])
+    after, o = snap()
+    d = diff_snapshots(before, after) if after else ['snapshot failed']
+    probs = links_problems(after) if after else ['no snapshot']
+    ok &= w('PASS' if rc == 0 and rc_l == 0 and rc_w == 0 and 'prunable' not in lst and not d and not probs else 'FAIL',
+            'stage2-undo', ('renamed back, worktree repaired, installer rc=%s: ' % rc) +
+            ('the config equals its state before step 12' if not d and not probs else '; '.join((d + probs)[:5])), out)
+    t.git('worktree', 'remove', '--force', wt)
+    # the synthetic per-project folder was made by this step; take it away so the cut-over's own undo compares clean
+    t.run([py, '-c', 'import shutil,sys; shutil.rmtree(sys.argv[1], ignore_errors=True)', proj])
     return ok
 
 
@@ -557,6 +696,7 @@ def main(argv=None):
     r.add_argument('--seed-untracked', action='store_true', help='write synthetic (made-up) untracked project state: a seat folder and a settings.local.json with the interpreter variable')
     r.add_argument('--arming-var', default='ATRIO_PY', help='the interpreter variable set in the untracked local settings and checked before the patch (the patch\'s settings write arms the guards); empty to skip, which a patch that arms refuses')
     r.add_argument('--readme-line-regex', default=r'^ATRIO is mid-rename:.*$', help='the README\'s temporary first line, deleted as the rename branch\'s fourth piece; skipped when absent')
+    r.add_argument('--no-stage2', dest='stage2', action='store_false', help='skip the rehearsal of step 12 (the folder rename, with its own undo)')
     r.add_argument('--installer', help='lane N1\'s install.py: a file path outside the fixture is copied over the fixture\'s install.py '
                                        '(default: the fixture\'s own, relative path accepted)')
     r.add_argument('--name-check', help='a script that exits non-zero when an old identifier remains; run as <py> SCRIPT in the fixture')

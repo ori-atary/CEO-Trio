@@ -43,9 +43,12 @@ INSTALLER = textwrap.dedent('''
             fn()
 
     os.makedirs(os.path.join(cfg, 'skills'), exist_ok=True)
+    old = args[args.index('--old-checkout') + 1] if '--old-checkout' in args else None
     for name in ('compaction-roleopt', SKILL):
         l, t = os.path.join(cfg, 'skills', name), os.path.join(repo, 'skills', name)
-        if present(l):
+        if present(l) and old and not os.path.exists(l):
+            act('  relink %%s (it pointed into %%s)' %% (l, old), lambda l=l, t=t: (unlink(l), link(l, t)))
+        elif present(l):
             print('  %%s already linked, no change' %% name)
         else:
             act('  link %%s -> %%s' %% (l, t), lambda l=l, t=t: link(l, t))
@@ -359,3 +362,29 @@ def test_the_readme_version_follows_the_standard_and_skips_when_absent(tmp_path,
     git(src, 'commit', '-q', '-m', 'readme')
     code, log = go(tmp_path, src, files, work='work2')
     assert code == 0 and 'PASS local:readme-version' in log and 'at 2 place' in log, log
+
+
+def test_project_key_follows_the_documented_example_and_the_windows_shapes():
+    assert rehearsal.project_key('/home/user/work/my-repo') == '-home-user-work-my-repo'  # Claude Code's docs, `claude purge`
+    assert rehearsal.project_key('C:\\Users\\alice\\proj') == 'C--Users-alice-proj'
+    assert rehearsal.project_key('C:\\Users\\alice\\.claude\\x') == 'C--Users-alice--claude-x'
+    assert rehearsal.project_key('D:\\tmp\\w\\atrio') != rehearsal.project_key('D:\\tmp\\w\\repo')
+
+
+def test_stage2_renames_repairs_the_worktree_remakes_links_copies_the_project_folder_and_undoes(tmp_path, src, files):
+    code, log = go(tmp_path, src, files)
+    assert code == 0, log
+    for step in ('stage2-setup', 'stage2-rename', 'stage2-worktree', 'stage2-install', 'stage2-dry-run',
+                 'stage2-project-folder', 'stage2-undo'):
+        assert 'PASS local:%s' % step in log, (step, log)
+    order = [l.split()[2].split(':', 1)[1].rstrip(':') for l in log.splitlines() if l.startswith('[')]
+    assert order.index('check-dry-run') < order.index('stage2-setup') < order.index('stage2-undo') < order.index('undo-revert')
+    local = tmp_path / 'work' / 'local'
+    assert (local / 'repo').is_dir() and not (local / 'atrio').exists()   # renamed back
+    assert not (local / 'config' / 'projects').exists()  # the synthetic folders and the copy are gone
+    assert 'PASS local:undo-check-baseline' in log
+
+
+def test_stage2_can_be_skipped(tmp_path, src, files):
+    code, log = go(tmp_path, src, files, '--no-stage2')
+    assert code == 0 and 'local:stage2-' not in log
