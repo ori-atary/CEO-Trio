@@ -128,3 +128,15 @@ plans, not caps: the grant is the cap.
   total becomes $40 at P50 and $78 at P90, within $120.
 - For N5's runbook: after the rename merges, `/atrio` exists only once the installer has run, so the installer runs
   before the CEO's `/atrio` window.
+
+## Held at the cap (TL, `/cto/23`)
+The CTO measured brief 4 at about $217 of $220. Every agent is stopped at its pushed head. Nothing runs.
+| Lane | Branch | Held head | State | Still needs |
+|---|---|---|---|---|
+| N6-fix | `issue/ceo-trio-20261211-4-guard-fix` | ac83a78 | Rename-Item, delimiter regression, here-doc shell reading and doc nits done, rebased on main; full suite not run after the rebase. The claude-start rule (`/cto/22`) is NOT started. | the claude-start rule; one suite; review (shared with N2a-anchors) |
+| N2a-anchors | `issue/ceo-trio-20261211-4-rename-anchors` | 19599c4 | done, 1455 passed | review (shared with N6-fix) |
+| N2b | `issue/ceo-trio-20261211-4-merge-checks` | 4edfe428 | done, 1241 passed; its reviewer was stopped before a verdict | a fresh review |
+| N3+D | `-governing-3` / `-governing-tests-2` | 19d0678 / be6086c | rebuilt on 0b3d6bd; governing test file 388 passed on the composed tree; full suite and name check not run | the composed-tree suite; a fresh review |
+| N5 | `issue/ceo-trio-20261211-4-rehearsal-2` | ba23785 | runbook and harness current; P1-P3 planned, not run | the live sitting; the final offline rehearsal; its lane review |
+| Lane P (brief 2) | `issue/ceo-trio-20261211-2-persistence` | 0376e28 | parked | its live calls; a rebase; a review |
+Then the cut-over: the freeze, the rename run, the delta review, the merge, and the governance window.
