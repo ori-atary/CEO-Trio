@@ -101,7 +101,7 @@ def test_todays_config_parses_and_classifies():
             if name == "code" and pattern == "skills/**/*.py":
                 hit = "skills/d/e/f.py"
             assert tp.classify(hit, config) == expected, (name, pattern, hit)
-            if pattern in nested:
+            if pattern in nested or pattern.startswith("**/"):
                 continue  # a top-level pattern the config also lists at any depth: `zz/` keeps its class
             near = "zz/" + hit
             assert tp.classify(near, config) == "code", near
