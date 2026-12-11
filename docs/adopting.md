@@ -52,6 +52,9 @@ run, `--replace` or not: the other generation's link belongs to another checkout
 profile folder is still there. Moving that folder would break the other install, so nothing is changed and the
 message names the way past it. See `docs/migrating-to-atrio.md`.
 
+The profile is renamed before the old link is removed, so a rename that fails leaves the old install whole; run the
+installer again to finish. When the other generation's path is a real folder, the way past is to move it away by hand.
+
 **Checks, before any change:** Python 3.13 or later (the tests run on 3.14 only), `git`, `claude` (a version older
 than 2.1.340, the lowest verified, is a warning), and on Windows Git for Windows' own `bash`.
 
