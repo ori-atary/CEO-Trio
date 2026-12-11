@@ -40,12 +40,15 @@ name a file outside the repository by a placeholder, never a machine path.
   true; one limit added (a reviewer is not refused the merge tool: no `no_merge` in its config entry, for lane D).
 - 2026-12-11: the CEO's instruction-file ruling (`board/decisions/2026-12-11-instruction-files.md`) recorded as a
   forward line in consult `/20`. It is not on `main` yet: it lands with lane C and lane D's patch.
+- 2026-12-11: the CEO's ruling that `.gitattributes` is governing
+  (`board/decisions/2026-12-11-gitattributes-governing.md`) recorded as a forward line in consult `/20`, with two
+  scratch tests of what the merge tool's attribute check sees. Not on `main` yet either.
 
 ## Work in flight (agent task ids, brief ids)
-- `ceo-trio-20261211-1`: merged so far: lanes 0, B, F, A1, A2, A3. Lane C (merge tool) failed its third review
-  (a hidden import passes) and waits on the CTO's options; then lane D (arming, in the CEO's `/trio` window);
-  lane E after D. When C merges: read `docs/merge-tool.md` against the code, and add forward lines to consults
-  `/3` and `/20`.
+- `ceo-trio-20261211-1`: merged so far: lanes 0, B, F, A1, A2, A3. Lane C (merge tool) failed its fourth review
+  (a checkout attribute changes an instruction file) and is folding on the CEO's ruling, then one fresh review; a
+  fifth FAIL holds it for the CEO. Then lane D (arming, in the CEO's `/trio` window); lane E after D. When C
+  merges: read `docs/merge-tool.md` against the code, and add forward lines to consults `/3` and `/20`.
 - `ceo-trio-20261211-2`: lane I (installer) and its tail are merged; `docs/adopting.md` is up to date at `7b991e2`
   and records 830 passed at `e5ba066`. Lane G is merged (`5fb3000`): `docs/seat-files.md` and
   `docs/gauge-failures.md` were read against the merged gauge and are true. Consult `/tl/24` (lane P,
