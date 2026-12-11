@@ -17,9 +17,9 @@ cut-over to ATRIO. The tool refuses to run unless the config on `origin/main` li
 The reason: Claude Code reads instruction and configuration files below the top level. Today's config lists only the
 top-level ones, so `docs/CLAUDE.md` or `docs/.claude/x` would class as docs and merge with no review. The patch adds
 these patterns. The tool's tests run under a config with them and show a nested `CLAUDE.md`, `CLAUDE.local.md` or
-`AGENTS.md` refused without a go, and a nested `.claude/` file, `.mcp.json`, `.worktreeinclude` or `.gitattributes` always refused.
-The CEO has ruled on the list (`board/decisions/2026-12-11-instruction-files.md`, and `2026-12-11-gitattributes-governing.md` for
-`**/.gitattributes`); the tool requires all seven patterns.
+`AGENTS.md` refused without a go, and a nested `.claude/` file, `.mcp.json`, `.worktreeinclude` or `.gitattributes`
+always refused. The CEO has ruled on the list (`board/decisions/2026-12-11-instruction-files.md`, and
+`2026-12-11-gitattributes-governing.md` for `**/.gitattributes`); the tool requires all seven patterns.
 
 ## Use
 
@@ -40,7 +40,8 @@ docs-only branch, which has no verdict to take the brief from. When a verdict ex
 
 - **A PR** is the branch `issue/<slug>` on `origin` at a named head. The tool fetches and refuses unless the branch
   is at the head given.
-- **A required check** is the full suite, `python -m pytest skills tools -q -p no:cacheprovider`, run by the tool
+- **A required check** is the invisible-text scan and the guard probe (below), then the full suite,
+  `python -m pytest skills tools -q -p no:cacheprovider`, run by the tool
   with its own interpreter and `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1`, in a scratch worktree, on the merge of that head
   into the current `origin/main`. It must exit 0 and end in a `N passed` line, and must leave no tracked file
   changed. The tool then pushes that exact merge commit with a plain push. A rejected push means the base moved; the
@@ -49,9 +50,14 @@ docs-only branch, which has no verdict to take the brief from. When a verdict ex
 ## What the tool trusts
 
 The path classes, the verdicts, the waivers and the CEO's go are read from `origin/main`, never from the branch or a
-working tree. `board/**` is docs-class, so a branch could carry a record that approves itself; the tool refuses a
-branch that changes `board/reviews/**` or `board/decisions/**`. Records reach `main` only as their owner's own
-commit. That is a drift guard, not a lock: all seats share one Git credential (STANDARD §2).
+working tree. `board/**` is docs-class, so a branch could carry a record that approves itself, or rewrite a brief or
+a state file that the roles read at boot. `board/**` is therefore **main-only**: the tool refuses any branch whose
+diff touches a name under it, at any depth and in any ASCII case, on either side of a rename. The patterns are the
+built-in `board/**` plus the top-level `main_only` list in `.claude/trio.json` on `origin/main`, when it has one
+(`MAIN_ONLY_DEFAULT` in `tools/merge.py`). A config can add patterns but never remove the built-in one: an absent or
+empty `main_only` still refuses `board/**`, and a malformed one refuses every merge, checked next to the config
+gate. Records reach `main` only as their owner's own commit.
+That is a drift guard, not a lock: all seats share one Git credential (STANDARD §2).
 
 ## Record formats
 
@@ -142,7 +148,8 @@ refusal to merge: it may still fast-forward the main checkout.)
 - The branch shares no history with `main`.
 - **A governing path**, or any name outside the plain set (see `docs/path-classes.md`), in any commit or in the net
   diff. Always refused, even with a verdict and a go.
-- **A record path**: a change under `board/reviews/` or `board/decisions/`.
+- **A main-only path**: a change, or either side of a rename, under `board/**` (any depth, any case) or under
+  another `main_only` pattern of the config.
 - **A mode** other than 100644 and 100755 on either side of any entry: symbolic links and submodules.
 - **An ignored name**: a name `git check-ignore --no-index` reports under the ignore rules of `origin/main`.
 - A name that is not valid UTF-8, or has a `..` segment.
@@ -160,6 +167,11 @@ refusal to merge: it may still fast-forward the main checkout.)
   directly after an ASCII letter or digit, or whose index entry is not a blob. See below.
 - **A checkout attribute on an instruction file**: `filter` or `working-tree-encoding` set to anything but
   unspecified or unset, from any `.gitattributes` in the merge result (`git check-attr --cached`). See below.
+- **Invisible text** in a CEO-gated, governing or instruction file of the merge result, whether or not the branch
+  touched it: a character of Unicode category Cf, Co, Cn, Cs or Cc (control characters except TAB, LF and CR before
+  LF), or a file that is not strict UTF-8. See below.
+- **A guard that does not start** on the merge result: the guard entry is missing, crashes, denies or prints on a
+  harmless call, or does not answer in time. See below.
 - The merge result changes a name the branch's own diffs do not show, or fails the same path checks.
 - The required check fails, times out, or changes a tracked file.
 
@@ -201,6 +213,54 @@ folder, and ignores a filter on any other file. An index entry that is not a blo
 `.gitattributes` that sits in a working folder but is not in the index, although git applies that file at checkout.
 Such a file cannot arrive by a merge, so the tool does not check for it.
 
+## Invisible text
+
+The CEO ruled (`board/decisions/2026-12-11-invisible-text.md`) that no CEO-gated, governing or instruction file may
+hold a character a terminal and `git diff` do not show, since a go would approve words the CEO cannot see. Over
+every such file in the merge result's index (classed by the same rules as above, plus the instruction files at any
+depth and in any case), the tool refuses the merge when the file:
+
+- is not strict UTF-8 (a file that does not decode, binary or not, cannot be read as text, so it is refused; an
+  instruction file that is not UTF-8 is already reported by the instruction-file check), or
+- holds a character of category Cf (format: zero-width joiner, tag characters, the byte-order mark), Co (private
+  use), Cn (unassigned, noncharacters included) or Cs (surrogate), by Python's `unicodedata` for the interpreter
+  that runs the tool; or
+- holds a control character (category Cc: an escape sequence, a lone carriage return that overwrites a line, DEL,
+  NUL, NEL) other than TAB, LF and a CR directly before LF, so files with CRLF line endings pass. The CEO ruled the
+  Cc rule through the CTO, as the same family of hidden text.
+
+A newer interpreter knows more assigned code points, so it flags fewer Cn characters, never more.
+
+The refusal names the file, the first three characters and their line and column. Strict UTF-8 never decodes to a
+surrogate, so a Cs character can only arrive as bytes `ED A0 80` to `ED BF BF`, which the first rule refuses; the
+tests cover Cs both ways (those bytes end to end, and a lone surrogate given to the category scan as text). `main`
+held no such character when the check was built.
+
+## The guard must start
+
+With the guard armed, `.claude/settings.json` runs it on every tool call and blocks the call when the command fails
+(`docs/trio-guard.md`), so a change that stops it from starting would lock every window of the project
+(`docs/architect-findings.md` A9). The required check therefore also proves, on the merge result, that the guard
+starts. The tool exports the result's index to a probe folder beside the scratch worktree (with an empty `.git`
+folder, which the guard wants in a main checkout) and runs the guard exactly as the hook does:
+`<interpreter> -I <script> <entry>`, with `CLAUDE_PROJECT_DIR` set to the probe and a PreToolUse call on standard
+input. The interpreter is the tool's own.
+
+**Which script.** The one the result's own `.claude/settings.json` runs: every
+`$CLAUDE_PROJECT_DIR/<path>.py role|subagent` in a hook command there is probed, so the rename needs no edit to the
+tool (the hook then names `tools/atrio_guard.py`). With no settings file, or none naming a guard (not armed yet), the
+constant `GUARD_ENTRY` in `tools/merge.py` (`tools/trio_guard.py` today) stands in. A settings file that is not JSON
+refuses the merge.
+
+**Which calls**, for each script. The first is a main-window call, as a role window sends it: no `agent_type`, and
+the hook fields `session_id`, `transcript_path`, `cwd`, `permission_mode`, `hook_event_name`, `tool_use_id`,
+`tool_name`, `tool_input`. It goes to the `subagent` entry, which must pass it; a guard broken only in that branch
+would block every window. Then a Bash `echo` and a Write into `docs/` from an unnamed sub-agent type, also to
+`subagent`. Last, a Write for an unknown skill to the `role` entry, which must answer with a well-formed PreToolUse
+deny and exit 0. An allowed call is exit 0 with nothing on standard output and nothing on standard error, within
+`GUARD_TIMEOUT` (30 s). A missing script, a syntax error in the guard or in `tools/trio_paths.py`, a crash, a deny
+where an allow is expected, noise or a time-out refuses the merge. This runs before the suite.
+
 ## The tested tree
 
 The tool writes the merge result's tree (`git write-tree`) before the instruction-file checks, runs the suite, and
@@ -228,11 +288,3 @@ relied on, and the suite's literal result line.
 It is a drift guard, not a security boundary (STANDARD §2). It does not call a hook, hold a lock between two runs of
 itself, or check who wrote a record. It reads the class of a path from `docs/path-classes.md`'s rules and never
 guesses at what a name outside them imitates.
-
-**Planned, not built** (the rename brief's lane that changes the tool next):
-- a check that the guard's script still starts on the merge result, so a merge cannot lock the project
-  (`docs/trio-guard.md`, "Locked out"; backlog item 18);
-- refusing a merge result in which a CEO-gated, governing or instruction file holds an invisible, private-use,
-  unassigned or surrogate character (`board/decisions/2026-12-11-invisible-text.md`);
-- refusing any branch that touches `board/**`, which the roles write on `main` only (the same decision file). Today
-  only `board/reviews/**` and `board/decisions/**` are refused.
