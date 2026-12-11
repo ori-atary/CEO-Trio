@@ -38,3 +38,29 @@ at once, `.claude/trio/PROFILE.md`, "Expected load").
    never touch existing settings or hooks (per-project hooks stay `/compaction-roleopt`'s job), refuse a conflicting
    install, and print what changed; `--uninstall` reverses only what they made. Link or copy, and is a manifest of
    what was installed needed for a safe removal?
+
+## Lane state (TL, 2026-12-11 morning)
+- **I:** merged `7e15adb` (PASS-WITH-MINORS at e3cbe05f; `777 passed` at the merge). Its first round-2 reviewer
+  hung and was respawned (backlog item 17).
+- **G:** PASS-WITH-MINORS at e57eb927. Its merge needs the CEO's go on `skills/compaction-roleopt/SKILL.md` (3b23635).
+- **Order hazard (TL finding, from G's review):** the merged `skills/trio/LOCAL.example.md` already gives
+  `context_window: 1000000`, marked validated. It is inert today, but once G merges, every install made from the
+  example would take that denominator before lane P's live run confirms it (scope `/2`). So G must not merge before
+  that value is out of the example, or marked "set after lane P".
+
+## Proposed follow-ups (TL, for the CTO; each is a second round, so asked first)
+- **I-tail** (new branch from main, class high-assurance; about $8 with a fresh review):
+  - the order hazard above;
+  - I's S1: report on an `--uninstall` failure, with a test;
+  - I's S2: name the model requirement (a 1M-token window, and Claude Code 2.1.340 or later);
+  - I's N1: refuse a config folder inside the checkout;
+  - I's N3: the WSL record names its head.
+
+  It merges before G.
+- **G-fold** (on G's branch; about $8 with a fresh review):
+  - G's Should-fix 1: a state folder that cannot be made is still said in the window, and the test checks the text;
+  - G's Should-fix 2: `status` names `last_fault` before "hooks not installed";
+  - G's Nice 4 (CEO-gated, the same file as 3b23635): quote the interpreter, `p="<PY>"`;
+  - G's Nice 8: `state_path` honours `CLAUDE_CONFIG_DIR`, which lane V's isolated run needs.
+
+  Then the CEO's one go covers both SKILL.md changes, bound to the folded head.
