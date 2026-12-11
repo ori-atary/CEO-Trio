@@ -63,12 +63,12 @@ CONFIG = {
     ("x", "code"),
     (".", "governing"),
     # git names are classed literally: a worktree prefix is not stripped
-    (".worktrees/x/docs/payload.py", "code"),
-    (".worktrees/x/board/reviews/fake.md", "code"),
-    (".worktrees/x/README.md", "code"),
-    (".worktrees/x/.claude/trio.json", "code"),
+    (".worktrees/x/docs/payload.py", "governing"),
+    (".worktrees/x/board/reviews/fake.md", "governing"),
+    (".worktrees/x/README.md", "governing"),
+    (".worktrees/x/.claude/trio.json", "governing"),
     (".claude", "code"),
-    (".worktrees/x", "code"),
+    (".worktrees/x", "governing"),
 ])
 def test_classify(path, expected):
     assert tp.classify(path, CONFIG) == expected
@@ -253,8 +253,9 @@ class TestWindowsForms:
     (".worktrees/x/skills/trio/SKILL.md", "skills/trio/SKILL.md", "ceo_gated"),
     (".worktrees/x/board/y.md", "board/y.md", "docs"),
     (".worktrees/x/a.py", "a.py", "code"),
-    (".worktrees/x", ".worktrees/x", "code"),
-    (".worktrees", ".worktrees", "code"),
+    (".worktrees/x/docs/a.md", "docs/a.md", "docs"),
+    (".worktrees/x", ".worktrees/x", "governing"),
+    (".worktrees", ".worktrees", "governing"),
 ])
 def test_worktree_target_end_to_end(root, tail, expected, cls):
     rel = tp.to_repo_relative(_abs(root, tail), root)
@@ -281,7 +282,9 @@ def test_windows_case(root):
                                   "ctl\x01", "CLAUDE~1/agents/x.md", "CLAUDE~1/settings.json", "docs/notes.md~",
                                   "docs\\payload.py", "docs/./payload.py", "docs//payload.py", "docs/", "",
                                   "./docs/a.md", ".claude\\settings.json", ".claude/agents/r\u00e9viewer.md",
-                                  "skills/x\u00e9/SKILL.md", "docs/x~y.md", "~"])
+                                  "skills/x\u00e9/SKILL.md", "docs/x~y.md", "~",
+                                  ".worktrees/x/.claude/settings.json", ".WORKTREES/x/.claude/settings.json",
+                                  ".worktrees/x/CLAUDE.md", ".worktrees/x/docs/a.md", ".worktrees", ".Worktrees/x"])
 def test_classify_outside_plain_set_is_governing(name):
     assert tp.classify(name, CONFIG) == "governing"
 
@@ -403,9 +406,12 @@ def test_every_tracked_path_classes_as_a_plain_match():
     """An independent reading of the config: plain case-insensitive full_match, most protective first."""
     from pathlib import PurePosixPath
     config = tp.load_config(REAL_CONFIG)
+    top = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=str(TOOLS.parent),
+                         capture_output=True, text=True, timeout=60)
+    if top.returncode != 0 or os.path.realpath(top.stdout.strip()) != os.path.realpath(str(TOOLS.parent)):
+        pytest.skip("not this repository's own checkout")
     out = subprocess.run(["git", "ls-files", "-z"], cwd=str(TOOLS.parent), capture_output=True, timeout=60)
-    if out.returncode != 0:
-        pytest.skip("not a git checkout")
+    assert out.returncode == 0
     names = [n.decode("utf-8") for n in out.stdout.split(b"\0") if n]
     assert names
     for name in names:

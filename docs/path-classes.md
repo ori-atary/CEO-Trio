@@ -4,7 +4,8 @@
 docs; the role guard and the merge tool both import it. Its docstring is the contract.
 
 **Named limit.** A name outside the plain set is classed governing, never guessed at. The plain set is printable
-ASCII, none of `: < > " | ? *` and no backslash or `~`, with no segment ending in a dot or a space. An honest name
+ASCII, none of `: < > " | ? *` and no backslash or `~`, with no empty or `.` segment and no segment ending in a dot
+or a space. A name whose first segment is `.worktrees` is governing too. An honest name
 outside it, such as an editor backup ending in `~` or a name with a non-ASCII letter, cannot merge through the merge
 tool, which always refuses governing: it needs a rename or the CEO's `/trio` window. The guard behaves the same
 way, so a role's write to such a name is refused. No name in this repository's history falls outside the set.
