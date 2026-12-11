@@ -11,7 +11,7 @@ Brief `ceo-trio-20261211-1` (grant $250; ~$206): only D's content (inside brief 
 cut-over) remain. C merged 009c578, accepted. Interim road until N3+D puts the seven patterns on main.
 Brief `ceo-trio-20261211-2`: lane P PARKED at 0376e28 (worker ad1d22e3b75795bf6; two uncommitted edits in its
 worktree); it resumes with its live calls batched with N6's live check, and rebases onto N1 before review.
-Brief `ceo-trio-20261211-4` (ATRIO rename, $120, alarm $90; projected $150-170: a raise to ~$180 is asked, pending
+Brief `ceo-trio-20261211-4` (ATRIO rename; grant $220, alarm $200, `2026-12-11-grant-raise-ceo-trio-20261211-4.md`; the CTO measured $138 at the raise, so ask the CTO to measure before each review or fold. NO `claude -p` by anyone until the CEO rules on a private settings point (`/cto/21`)
 the CTO/CEO). Lane file `board/briefs/ceo-trio-20261211-4/lanes.md` holds every ruling (`/cto/3` to `/cto/20`).
 - Merged: N1 1258d00, N1-tail 5a0c1c3, N2a b3ae5bc, N2a-tail a604e10, N6 a11ea75, N6-tail 0b3d6bd.
 - N2a-anchors: 19599c4 (worker a6318d8a28b677712), awaiting ONE review shared with N6-fix.
