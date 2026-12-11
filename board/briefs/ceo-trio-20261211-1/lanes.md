@@ -203,3 +203,16 @@ Options:
    - D proceeds within $210. Not recommended: the ruling says the tool refuses such a branch.
 3. **Option 1, plus a ruling that `**/.gitattributes` is governing** (a seventh required pattern in lane D's patch).
    It is broader and needs a CEO ruling. The narrow check already closes this route.
+
+## C merged and accepted (TL)
+- Lane C merged as 009c578 on its round-5 PASS-WITH-MINORS at 154e611c
+  (`board/reviews/issue-ceo-trio-20261211-1-merge-tool-154e611c.md`). The suite on the merge result: 992 passed,
+  3 skipped. **Accepted on the product side by the CTO:** every route from the five rounds is refused, and it commits
+  exactly the tree it tested.
+- **Interim road until N3+D:** the repo's config on main lacks the seven required patterns, so the tool refuses to
+  run. Merges stay on the interim road until the N3+D patch puts the patterns on main, and the tool's first live use
+  is the first merge after that.
+- Its round-5 Should-fix (invisible text) was ruled by the CEO (`2026-12-11-invisible-text.md`). It is built, with
+  the Nice-to-haves, in brief 4's lane N2b.
+- Brief 1 now has only lane D's content left, inside brief 4's N3+D patch (D's share on brief 1's grant), and lane E
+  (PASS at 33df433a; its go is re-bound after the rename converts it). Brief 1 spend: about $206 of $250.
