@@ -43,8 +43,8 @@ directory.
   or CEO-gated write, no record folders, no merge, no push to the integration branch. Held: I3, I6. Strength: enforced
   for the file tools; commands: drift guard.
 - A worker (and a sub-agent type the config does not name) runs no `git merge`, `gh pr merge` or `merge.py`, and
-  pushes in one form only: `git push [-u|--set-upstream] origin <branch>`, optionally after `git -C <folder>` and
-  followed by redirects, where the branch is a literal plain name (letters, digits, `/`, `-`, `_`, `.`) that is not the
+  pushes in one form only: `git push [-u|--set-upstream] origin <branch>`, optionally after any git options
+  (`-C <folder>`, `-c k=v`; the scanner skips them all) and followed by redirects, where the branch is a literal plain name (letters, digits, `/`, `-`, `_`, `.`) that is not the
   integration branch (case-folded), `HEAD`, `refs/...` or a `..` name. Every other push is refused with that form in
   the reason: an implicit push, a substitution (`$(...)`, backticks, `$VAR`), a refspec (`a:b`, `+x`, `:x`), another
   remote, `--all`, `--mirror`, tags, `--force` and any other option. Held: I3. Strength: drift guard: the command
@@ -84,6 +84,14 @@ config refuses; there is no default config.
   merge. A runner the scanner does not know by name (`make`, `uv run`) is not flagged.
 - A push made through a git alias, a script, or a shell function is not seen as a push, so the one-form rule does not
   apply to it. The scanner reads command text, as for every command rule.
+- `git push origin heads/main` updates main: the branch check refuses a name that starts with `refs/`, not the short
+  `heads/` form.
+- Git settings can redirect the allowed form to main: an inline `git -c remote.origin.push=... push origin <branch>`,
+  or `push.default=upstream` (or `tracking`) with a branch that tracks `origin/main`. The trio's flow is safe because
+  the TL makes worktrees from local `main`, which has no upstream, and the machine uses git's default. A project that
+  sets either option should not rely on this rule.
+- A push run through another program is not recognised as a push: `timeout`, `nice`, `xargs`, `env -i`, an unquoted
+  `cmd /c`, `eval`, `pwsh -c`, `iex` or `Invoke-Expression`, `Start-Process`.
 - The merge tool is not flagged when it is run through `cmd /c python tools/merge.py` or `"$PY" -m merge`, and an
   editor named by a variable (`$EDITOR tools/merge.py`) is refused as if it ran the tool. A heredoc's body is scanned
   as commands, so a merge line inside a heredoc is flagged.
