@@ -54,8 +54,10 @@ def put_config(root, cfg):
     (root / ".claude" / "trio.json").write_text(json.dumps(cfg), encoding="utf-8")
 
 
-def call(tool, session="s1", agent=None, **tool_input):
+def call(tool, session="s1", agent=None, cwd=None, **tool_input):
     hook = {"session_id": session, "hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": tool_input}
+    if cwd is not None:
+        hook["cwd"] = str(cwd)
     if agent:
         hook["agent_type"] = agent
         hook["agent_id"] = "a1"
@@ -307,6 +309,45 @@ def test_command_scanner_sees_merges(command):
     assert flags(command)["merge"], command
 
 
+MERGE_TOOL_RUNS = [
+    "python tools/merge.py b", "python3 tools/merge.py b", "python3.14 tools/merge.py", "py tools/merge.py",
+    "python -I tools/merge.py b", "python -X utf8 -I tools/merge.py", '"$PY" -I tools/merge.py b',
+    '$DESK_PY tools/merge.py', "./tools/merge.py b", "tools/merge.py", "merge.py", "python D:\\r\\tools\\merge.py x",
+    "bash tools/merge.py", "sh -c 'python tools/merge.py b'", "FOO=1 python tools/merge.py",
+    "nohup python tools/merge.py",
+    "cd x && python tools/merge.py", "python tools/MERGE.PY", "pwsh -File tools/merge.py", "& python tools/merge.py",
+    "node tools/merge.py",
+]
+MERGE_TOOL_MENTIONS = [
+    "cat tools/merge.py", "git diff -- tools/merge.py", "git show main:tools/merge.py",
+    "git add tools/merge.py tools/test_merge.py", "git commit -m 'fix merge.py'", 'git commit -m "merge.py: refuse x"',
+    "grep -n def tools/merge.py", "python -m pytest tools/test_merge.py", "python -c 'import merge'",
+    "python tools/test_merge.py", "ls tools/merge.py", "wc -l tools/merge.py", "git log --oneline -- tools/merge.py",
+    "echo merge.py", "git checkout main -- tools/merge.py", "python -m py_compile tools/merge.py",
+]
+
+
+@pytest.mark.parametrize("command", MERGE_TOOL_RUNS)
+def test_running_the_merge_tool_is_a_merge(command):
+    assert flags(command)["merge"], command
+
+
+@pytest.mark.parametrize("command", MERGE_TOOL_MENTIONS)
+def test_naming_the_merge_tool_is_not_a_merge(command):
+    assert not flags(command)["merge"], command
+
+
+@pytest.mark.parametrize("agent", [W, "general-purpose", "made-up-type"])
+def test_workers_and_unnamed_types_may_read_and_stage_the_merge_tool_but_not_run_it(root, agent):
+    for command in MERGE_TOOL_MENTIONS:
+        if command.startswith("git checkout"):
+            continue
+        tg.subagent_decide(call("Bash", agent=agent, command=command), str(root))
+    for command in MERGE_TOOL_RUNS:
+        for tool in ("Bash", "PowerShell"):
+            refused(tg.subagent_decide, call(tool, agent=agent, command=command), str(root))
+
+
 @pytest.mark.parametrize("command", [
     "if true; then git merge y; fi", "for i in 1; do git merge y; done", "{ git merge y; }", "! git merge y",
     "false || { git merge y; }", "if false; then :; else git merge y; fi",
@@ -338,10 +379,68 @@ def test_command_scanner_ignores_other_commands(command):
     ("git push origin issue/x", False), ("git push -u origin issue/ceo-trio-1-guards", False), ("git push", False),
     ("git push origin issue/main-fix", False), ("git push origin HEAD:issue/x", False),
 ])
-def test_push_to_main(command, hit):
+def test_push_to_main_with_an_explicit_target(command, hit):
     pushes = flags(command)["pushes"]
     assert pushes
-    assert any(tg._pushes_to(rest, ["main"]) for rest in pushes) is hit
+    # an implicit target is not read here: "git push" on a branch that is not main is not a hit
+    assert any(tg._pushes_to(rest, ["main"], lambda: "feature") for rest, _ in pushes) is hit
+
+
+def git_repo(path, branch):
+    path.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["git", "init", "-q", "-b", branch, str(path)], check=True, timeout=60)
+    return path
+
+
+IMPLICIT = ["git push", "git push origin", "git push origin HEAD", "git push -u origin HEAD", "git push origin @",
+            "git push --force origin HEAD", "git push --repo r origin HEAD", "git push -o ci.skip origin HEAD"]
+
+
+@pytest.mark.parametrize("agent", [W, "general-purpose", "made-up-type"])
+@pytest.mark.parametrize("command", IMPLICIT)
+def test_implicit_push_is_judged_by_the_branch_in_the_hooks_cwd(root, tmp_path, agent, command):
+    on_main = git_repo(tmp_path / "on-main", "main")
+    on_feature = git_repo(tmp_path / "on-feature", "issue/x")
+    refused(tg.subagent_decide, call("Bash", agent=agent, cwd=on_main, command=command), str(root))
+    tg.subagent_decide(call("Bash", agent=agent, cwd=on_feature, command=command), str(root))
+    tg.subagent_decide(call("PowerShell", agent=agent, cwd=on_feature, command=command), str(root))
+
+
+@pytest.mark.parametrize("agent", [W, "general-purpose"])
+def test_implicit_push_with_an_unreadable_branch_is_refused(root, tmp_path, agent):
+    not_a_repo = tmp_path / "plain"
+    not_a_repo.mkdir()
+    for cwd in (None, not_a_repo, tmp_path / "missing"):
+        refused(tg.subagent_decide, call("Bash", agent=agent, cwd=cwd, command="git push origin HEAD"), str(root))
+    refused(tg.subagent_decide, call("Bash", agent=agent, command="git push"), str(root))
+
+
+def test_implicit_push_from_a_detached_head_is_not_main(root, tmp_path):
+    repo = git_repo(tmp_path / "detached", "main")
+    (repo / ".git" / "HEAD").write_text("0" * 40 + "\n")
+    tg.subagent_decide(call("Bash", agent=W, cwd=repo, command="git push origin HEAD"), str(root))
+
+
+def test_dash_c_moves_the_folder_the_push_runs_in(root, tmp_path):
+    on_main = git_repo(tmp_path / "on-main", "main")
+    on_feature = git_repo(tmp_path / "on-feature", "issue/x")
+    refused(tg.subagent_decide, call("Bash", agent=W, cwd=on_feature, command="git -C ../on-main push"), str(root))
+    refused(tg.subagent_decide, call("Bash", agent=W, cwd=tmp_path, command="git -C on-main push origin HEAD"),
+            str(root))
+    refused(tg.subagent_decide, call("Bash", agent=W, cwd=on_feature, command="git -C %s push" % on_main), str(root))
+    tg.subagent_decide(call("Bash", agent=W, cwd=on_main, command="git -C ../on-feature push"), str(root))
+
+
+def test_an_explicit_push_to_main_needs_no_cwd(root):
+    refused(tg.subagent_decide, call("Bash", agent=W, command="git push origin HEAD:main"), str(root))
+    tg.subagent_decide(call("Bash", agent=W, command="git push origin issue/x"), str(root))
+
+
+def test_the_current_branch_reader(tmp_path):
+    assert tg._current_branch(git_repo(tmp_path / "a", "main")) == "main"
+    assert tg._current_branch(git_repo(tmp_path / "b", "issue/x")) == "issue/x"
+    assert tg._current_branch(tmp_path / "missing") is None
+    assert tg._current_branch(None) is None
 
 
 # -- the sub-agent guard ---------------------------------------------------------------------------------------------
@@ -394,7 +493,7 @@ def test_worker_refused_commands(root, command):
         refused(tg.subagent_decide, call(tool, agent=W, command=command), str(root))
 
 
-@pytest.mark.parametrize("command", ["git push origin issue/x", "git push -u origin HEAD",
+@pytest.mark.parametrize("command", ["git push origin issue/x", "git push -u origin issue/x",
                                      "git commit -m 'merge notes'", "git status", "python -m pytest skills tools",
                                      "git fetch origin main", "git log origin/main..HEAD"])
 def test_worker_allowed_commands(root, command):

@@ -31,6 +31,7 @@ import json
 import os
 import re
 import shlex
+import subprocess
 import sys
 
 sys.dont_write_bytecode = True  # a hook must leave no __pycache__ in the checkout it guards
@@ -57,7 +58,9 @@ WRAPPERS = ("command", "env", "sudo", "nohup", "time", "exec", "if", "then", "do
             "{", "!")
 GIT_OPTIONS_WITH_ARG = ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env")
 SEAT_READ_TRIES = 5
-_MERGE_TOOL = re.compile(r"(?<![\w.-])merge\.py(?![\w])")
+INTERPRETERS = ("py", "pypy", "pythonw", "node", "bash", "sh", "zsh", "dash", "pwsh", "powershell")
+PUSH_OPTIONS_WITH_ARG = ("--repo", "-o", "--push-option", "--receive-pack", "--exec")
+GIT_TIMEOUT_S = 5
 _ENV_ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 
 
@@ -165,6 +168,7 @@ def _simple_commands(command, depth=0):
     lex = shlex.shlex(_split_lines(command), posix=True, punctuation_chars=True)
     lex.whitespace_split = True
     lex.commenters = ""
+    lex.escape = ""  # keep a Windows path's backslashes in a token (an escaped quote is a named limit)
     try:
         tokens = list(lex)
     except ValueError:
@@ -196,29 +200,84 @@ def _simple_commands(command, depth=0):
 
 
 def _git(args):
-    """(subcommand, its arguments) of a git command line, skipping git's own options."""
-    i = 0
+    """(subcommand, its arguments, the -C folders in order) of a git command line, skipping git's own options."""
+    i, folders = 0, []
     while i < len(args):
         if args[i] in GIT_OPTIONS_WITH_ARG:
+            if args[i] == "-C" and i + 1 < len(args):
+                folders.append(args[i + 1])
             i += 2
         elif args[i].startswith("-"):
             i += 1
         else:
-            return args[i].lower(), args[i + 1:]
-    return None, []
+            return args[i].lower(), args[i + 1:], folders
+    return None, [], folders
 
 
-def _pushes_to(rest, branches):
+def _runs_merge_tool(program, args):
+    """True when the command runs merge.py: as the program, or as the script an interpreter is given.
+    `cat tools/merge.py`, `git add tools/merge.py` and a commit message that names it do not run it."""
+    if program == "merge.py":
+        return True
+    if not (program.startswith("python") or program in INTERPRETERS or program[:1] in "$%"):
+        return False  # a variable such as "$PY" may hold any interpreter
+    i = 0
+    while i < len(args):
+        arg = args[i]
+        if arg in ("-m", "-c"):
+            return False
+        if arg in ("-X", "-W", "-Q"):
+            i += 2
+        elif arg.startswith("-"):
+            i += 1
+        else:
+            return os.path.basename(arg.replace("\\", "/")).lower() == "merge.py"
+    return False
+
+
+def _current_branch(folder):
+    """The branch checked out in `folder`: its name, "" for a detached HEAD, None when it cannot be read."""
+    folder = os.fspath(folder) if isinstance(folder, os.PathLike) else folder
+    if not isinstance(folder, str) or not os.path.isdir(folder):
+        return None
+    try:
+        done = subprocess.run(["git", "-C", folder, "symbolic-ref", "--short", "-q", "HEAD"], capture_output=True,
+                              text=True, timeout=GIT_TIMEOUT_S, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if done.returncode == 0:
+        return done.stdout.strip()
+    return "" if done.returncode == 1 and not done.stderr.strip() else None
+
+
+def _push_arguments(rest):
+    """The positional arguments of `git push` (remote first), without its options."""
+    out, i = [], 0
+    while i < len(rest):
+        if rest[i] in PUSH_OPTIONS_WITH_ARG:
+            i += 2
+        else:
+            if not rest[i].startswith("-"):
+                out.append(rest[i])
+            i += 1
+    return out
+
+
+def _pushes_to(rest, branches, current):
+    """True when `git push <rest>` may update one of `branches`. `current()` gives the checked-out branch
+    (see _current_branch); an implicit target (no refspec, HEAD or @) is that branch, and an unreadable one
+    counts as a hit."""
     wanted = [tp.fold(b) for b in branches]
-    for arg in rest:
-        if arg in ("--all", "--mirror"):
-            return True
-        if arg.startswith("-"):
-            continue
-        ref = arg.lstrip("+")
-        ref = ref.split(":")[-1]
+    if "--all" in rest or "--mirror" in rest:
+        return True
+    refspecs = _push_arguments(rest)[1:]
+    for arg in refspecs:
+        ref = arg.lstrip("+").split(":")[-1]
         if tp.fold(ref.removeprefix("refs/heads/")) in wanted:
             return True
+    if all(arg.lstrip("+") in ("HEAD", "@") for arg in refspecs):  # implicit: the current branch (also no refspec)
+        branch = current()
+        return branch is None or tp.fold(branch) in wanted
     return False
 
 
@@ -226,20 +285,21 @@ def _command_flags(command):
     """What a command line does that the guards care about: a set of 'merge', 'push:<arg>...', 'commit' ..."""
     merges, pushes, git_subs = False, [], set()
     for program, args in _simple_commands(command):
+        if _runs_merge_tool(program, args):
+            merges = True
         if program == "git":
-            sub, rest = _git(args)
+            sub, rest, folders = _git(args)
             if sub:
                 git_subs.add(sub)
             if sub == "merge":
                 merges = True
             if sub == "push":
-                pushes.append(rest)
+                pushes.append((rest, folders))
         elif program == "gh":
             words = [a for a in args if not a.startswith("-")]
             if any(words[i:i + 2] == ["pr", "merge"] for i in range(len(words))):
                 merges = True
-    merge_tool = bool(_MERGE_TOOL.search(command))  # on the raw text: a Windows path's backslashes are lost above
-    return {"merge": merges or merge_tool, "pushes": pushes, "git": git_subs}
+    return {"merge": merges, "pushes": pushes, "git": git_subs}
 
 
 def _command(tool_input):
@@ -323,6 +383,16 @@ def _name_list(entry, key, agent):
     raise Refuse("trio.json sub_agents.%s.%s is malformed; the guard refuses" % (agent, key))
 
 
+def _branch_reader(cwd, folders):
+    """A function giving the branch a push would run in: the hook's cwd, moved by each `git -C <folder>`."""
+    def read():
+        folder = cwd
+        for step in folders:
+            folder = os.path.join(folder, step) if isinstance(folder, str) else None
+        return _current_branch(folder)
+    return read
+
+
 def subagent_decide(hook, root):
     """Raise Refuse unless the sub-agent named by the hook's agent_type may make this call."""
     agent = hook.get("agent_type")
@@ -362,7 +432,8 @@ def subagent_decide(hook, root):
         if branches:
             integration = config.get("integration_branch", "main")
             targets = list(dict.fromkeys(branches + ([integration] if isinstance(integration, str) else [])))
-            if any(_pushes_to(rest, targets) for rest in flags["pushes"]):
+            if any(_pushes_to(rest, targets, _branch_reader(hook.get("cwd"), folders))
+                   for rest, folders in flags["pushes"]):
                 raise Refuse("%s never pushes to %s (I3)" % (agent, " or ".join(targets)))
         if entry.get("no_commit_or_push") is True and flags["git"] & set(REVIEWER_GIT_REFUSED):
             raise Refuse("%s changes nothing it reviews: no %s (I4)"
