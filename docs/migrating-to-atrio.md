@@ -53,6 +53,8 @@ Planned behaviour of the installer (lane N1 of brief `ceo-trio-20261211-4`):
 
 The installer makes the machine match the checkout it is run from:
 - it removes the old skill link, when that link is its own;
+- if the old skill link belongs to another checkout, it stops and changes nothing, because that install still
+  reads the old profile folder;
 - it renames the profile folder from the old name to the new one, in one step, with everything inside;
 - it links `/atrio`, and keeps the gauge's link;
 - it prints what it changed. A second run changes nothing.
@@ -105,7 +107,8 @@ The standard takes a project's name from its folder, so the folder follows the r
 1. It is renamed from a window opened one folder up. Windows refuses to rename a folder that a running program
    works in (tested).
 2. `git worktree repair` mends any worktree left (tested: without it, git no longer finds the worktree).
-3. The installer is run again, told the folder's old path, so that it knows the two broken links are its own.
+3. The installer is run again with `--old-checkout <the old path>`, so that it knows the two broken links are
+   its own and remakes them.
 4. Claude Code keeps a project's memory and transcripts under a name made from the folder's path. That folder is
    copied to the new path's name, and the old one is left in place.
 5. Claude Code asks once whether it trusts the new folder.
@@ -123,7 +126,8 @@ refused.
 
 The GitHub rename can stay; the old address redirects.
 
-**The folder.** Rename it back and run the installer again. Nothing else changed.
+**The folder.** Rename it back, then run the installer with `--old-checkout <the path it had while renamed>`.
+Without that option the installer sees two broken links it does not know and refuses. Nothing else changed.
 
 ## When a step goes wrong
 
@@ -132,6 +136,8 @@ The GitHub rename can stay; the old address redirects.
 | `/atrio` is not found after `git pull` | the installer has not run since | run the installer |
 | the installer refuses and changes nothing | something that is not its own sits where a link goes | read what it printed; `--replace` moves the thing to a backup folder and links |
 | the installer says both profile folders exist | it will not choose between two profiles | keep one, move the other away, run it again |
+| the installer reports a broken link it does not know, after a folder was renamed | the link points at the checkout's former path | run it with `--old-checkout <the former path>` |
+| the installer stops because the old skill link belongs to another checkout | two installs share one profile folder, and moving it would break the other | remove the other install from its own checkout (`--uninstall`), then run this one again |
 | the gauge says nothing in a role window | the window was not booted with the new role command | type the role command; the gauge's `status` command shows what it sees |
 | every tool call in the project is refused | the guard's script cannot start | the guard doc's "Locked out" section (planned; not written yet) |
 | git does not find a worktree after the folder's rename | the worktree still points at the old path | `git worktree repair <worktree>` |
