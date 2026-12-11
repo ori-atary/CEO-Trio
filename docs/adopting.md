@@ -90,7 +90,7 @@ The head of that first run was not recorded. The commit that recorded it (`1e3ed
 commit before it (`e27e1aa`) is the installer's first. Lane I's reviewer re-ran the tests at `e3cbe05f` in the same
 distribution: 55 passed.
 
-The links read `skills/trio -> <checkout>/skills/trio` (`ls -l`), and the profile held `/usr/bin/python3`. Nothing
+Each link pointed at its skill folder in the checkout (`ls -l`), and the profile held `/usr/bin/python3`. Nothing
 in the installer needed a change for Linux.
 
 **One rule for the windows.** Launch the three role windows in the same permission mode. A window in another mode
