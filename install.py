@@ -1,0 +1,369 @@
+#!/usr/bin/env python3
+"""Install, update-check or remove CEO Trio's two entry-point skills in a Claude Code config folder.
+
+Usage:  <python> install.py [--replace] [--dry-run] [--config-dir DIR]
+        <python> install.py --uninstall [--config-dir DIR]
+
+It links skills/trio and skills/compaction-roleopt of this checkout into <config>/skills (a directory junction on
+Windows, a symbolic link elsewhere), and creates <config>/ceo-trio/LOCAL.md from skills/trio/LOCAL.example.md when
+no profile exists. It checks everything and prints the plan before it changes anything; a failed check changes
+nothing. It never edits an existing profile, settings or hooks, and it never deletes what it did not make.
+Standard library only.
+"""
+import argparse
+import datetime
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+SKILLS = ('trio', 'compaction-roleopt')
+MIN_PYTHON = (3, 13)
+MIN_CLAUDE = (2, 1, 340)  # the lowest version the harness facts were verified on
+PROFILE_HEADING = '## Values the tools read'
+PLACEHOLDER = '<full path of the interpreter>'
+IS_WINDOWS = os.name == 'nt'
+
+
+def repo_root():
+    return os.path.dirname(os.path.abspath(__file__))
+
+
+def config_dir(override=None):
+    """The one place that resolves the Claude Code config folder."""
+    d = override or os.environ.get('CLAUDE_CONFIG_DIR') or os.path.join(os.path.expanduser('~'), '.claude')
+    return os.path.abspath(d)
+
+
+def _same(a, b):
+    return os.path.normcase(os.path.realpath(a)) == os.path.normcase(os.path.realpath(b))
+
+
+def is_link(path):
+    if os.path.islink(path):
+        return True
+    return bool(getattr(os.path, 'isjunction', lambda p: False)(path))
+
+
+def _inside(path, root):
+    p, r = os.path.normcase(os.path.realpath(path)), os.path.normcase(os.path.realpath(root))
+    try:
+        return os.path.commonpath([p, r]) == r
+    except ValueError:  # different drives
+        return False
+
+
+def classify(link, target, repo=None):
+    """What stands at `link`: 'absent', 'ours' (a link to `target`), 'other-link', 'in-checkout' or 'folder'.
+
+    'in-checkout' is a real path that resolves into this checkout, for example when the config folder's `skills`
+    is itself a link to the checkout's `skills`: the thing there is the checkout's own folder, never to be moved.
+    """
+    if not os.path.lexists(link):
+        return 'absent'
+    if is_link(link):
+        return 'ours' if _same(link, target) else 'other-link'
+    if _same(link, target) or (repo and _inside(link, repo)):
+        return 'in-checkout'
+    return 'folder'
+
+
+def make_link(link, target):
+    if IS_WINDOWS:
+        try:
+            import _winapi
+            _winapi.CreateJunction(target, link)
+            return
+        except (ImportError, AttributeError):
+            pass
+        r = subprocess.run(['cmd', '/c', 'mklink', '/J', link, target], capture_output=True, text=True)
+        if r.returncode != 0:
+            raise OSError('mklink /J failed: ' + (r.stderr or r.stdout).strip())
+    else:
+        os.symlink(target, link, target_is_directory=True)
+
+
+def remove_link(link):
+    """Remove a link or junction itself, never what it points to."""
+    if not is_link(link):
+        raise OSError('refusing to remove %s: it is not a link' % link)
+    if os.path.islink(link) and not IS_WINDOWS:
+        os.unlink(link)
+    else:
+        os.rmdir(link)  # on a junction this removes the junction only; on a real non-empty folder it fails
+
+
+def profile_values(text):
+    """The parsed json block under PROFILE_HEADING, or None."""
+    i = text.find(PROFILE_HEADING)
+    if i < 0:
+        return None
+    m = re.search(r'^```json[ \t]*\r?\n(.*?)^```', text[i:], re.S | re.M)
+    if not m:
+        return None
+    try:
+        v = json.loads(m.group(1))
+    except ValueError:
+        return None
+    return v if isinstance(v, dict) else None
+
+
+def render_profile(example_text, python_path):
+    """The example with the interpreter filled in; ValueError if the example cannot take it."""
+    if example_text.count(PLACEHOLDER) != 1:
+        raise ValueError('the example profile must hold the interpreter placeholder exactly once')
+    out = example_text.replace(PLACEHOLDER, json.dumps(python_path)[1:-1])
+    v = profile_values(out)
+    if v is None or v.get('python') != python_path:
+        raise ValueError('the example profile has no valid values block')
+    return out
+
+
+def _parse_version(s):
+    m = re.search(r'(\d+)\.(\d+)\.(\d+)', s or '')
+    return tuple(int(x) for x in m.groups()) if m else None
+
+
+def claude_version(claude_path):
+    try:
+        r = subprocess.run([claude_path, '--version'], capture_output=True, text=True, timeout=30)
+        return _parse_version(r.stdout)
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def find_git_bash(git_path):
+    """Git for Windows' own bash, found from git's location; a bash on PATH may be WSL's."""
+    d = os.path.dirname(os.path.realpath(git_path))
+    for _ in range(4):
+        for rel in (('bin', 'bash.exe'), ('usr', 'bin', 'bash.exe')):
+            p = os.path.join(d, *rel)
+            if os.path.isfile(p):
+                return p
+        d = os.path.dirname(d)
+    return None
+
+
+def check_prerequisites(repo):
+    """Returns (failures, warnings, notes). Changes nothing."""
+    fails, warns, notes = [], [], []
+    v = sys.version_info
+    if (v.major, v.minor) < MIN_PYTHON:
+        fails.append('Python %d.%d or later is required; this is %d.%d (%s).'
+                     % (MIN_PYTHON + (v.major, v.minor, sys.executable)))
+    else:
+        notes.append('Python %d.%d.%d at %s' % (v.major, v.minor, v.micro, sys.executable))
+        if (v.major, v.minor) != (3, 14):
+            warns.append('The tests run on Python 3.14 only; this is %d.%d.' % (v.major, v.minor))
+    git = shutil.which('git')
+    if not git:
+        fails.append('git was not found on PATH.')
+    else:
+        notes.append('git at ' + git)
+        if IS_WINDOWS:
+            bash = find_git_bash(git)
+            if bash:
+                notes.append('Git Bash at ' + bash)
+            else:
+                fails.append("Git Bash was not found next to git: the hooks are registered to run in `bash`.")
+    claude = shutil.which('claude')
+    if not claude:
+        fails.append('claude (Claude Code) was not found on PATH.')
+    else:
+        ver = claude_version(claude)
+        if ver is None:
+            warns.append('Could not read the version of claude at %s.' % claude)
+        elif ver < MIN_CLAUDE:
+            warns.append('claude %s is older than %s, the lowest version the harness facts were verified on.'
+                         % ('.'.join(map(str, ver)), '.'.join(map(str, MIN_CLAUDE))))
+            notes.append('claude at %s' % claude)
+        else:
+            notes.append('claude %s at %s' % ('.'.join(map(str, ver)), claude))
+    for name in SKILLS:
+        if not os.path.isfile(os.path.join(repo, 'skills', name, 'SKILL.md')):
+            fails.append('This checkout has no skills/%s/SKILL.md.' % name)
+    ex = os.path.join(repo, 'skills', 'trio', 'LOCAL.example.md')
+    try:
+        with open(ex, encoding='utf-8') as f:
+            render_profile(f.read(), sys.executable)
+    except (OSError, ValueError) as e:
+        fails.append('The example profile %s is unusable: %s' % (ex, e))
+    return fails, warns, notes
+
+
+def plan_install(repo, cfg, replace):
+    """Returns (actions, conflicts). An action is (kind, name, detail). Reads only."""
+    actions, conflicts = [], []
+    for name in SKILLS:
+        link = os.path.join(cfg, 'skills', name)
+        target = os.path.join(repo, 'skills', name)
+        state = classify(link, target, repo)
+        if state == 'in-checkout':
+            conflicts.append('%s resolves to %s, inside this checkout (a linked parent folder?). It is the checkout\'s '
+                             'own folder: never moved, not even with --replace. Point --config-dir or CLAUDE_CONFIG_DIR '
+                             'at a folder whose skills/ is not a link into this checkout.'
+                             % (link, os.path.realpath(link)))
+        elif state == 'absent':
+            actions.append(('link', name, link))
+        elif state == 'ours':
+            actions.append(('keep', name, link))
+        elif replace:
+            actions.append(('backup+link', name, link))
+        else:
+            what = 'a link to somewhere else' if state == 'other-link' else 'a real folder or file'
+            conflicts.append('%s is %s. Left untouched. Run with --replace to move it to a dated backup first.'
+                             % (link, what))
+    prof = os.path.join(cfg, 'ceo-trio', 'LOCAL.md')
+    if os.path.lexists(prof):
+        actions.append(('profile-keep', 'LOCAL.md', prof))
+    else:
+        actions.append(('profile-create', 'LOCAL.md', prof))
+    return actions, conflicts
+
+
+def describe(action, repo, backup_root):
+    kind, name, detail = action
+    return {
+        'link': 'link %s -> %s' % (detail, os.path.join(repo, 'skills', name)),
+        'keep': '%s already linked, no change' % detail,
+        'backup+link': 'move %s to %s, then link it to %s'
+                       % (detail, os.path.join(backup_root, name), os.path.join(repo, 'skills', name)),
+        'profile-keep': 'profile %s exists, never edited' % detail,
+        'profile-create': 'create profile %s from the example, python = %s' % (detail, sys.executable),
+    }[kind]
+
+
+def backup_root_for(cfg, now=None):
+    stamp = (now or datetime.datetime.now()).strftime('%Y%m%d-%H%M%S')
+    return os.path.join(cfg, 'ceo-trio', 'backup-' + stamp)
+
+
+def apply_install(repo, cfg, actions, backup_root, changed, current):
+    """Performs the plan. Appends each completed change to `changed`; `current` (a list) always holds the action
+    in progress, so a caller that catches an exception knows what failed."""
+    for kind, name, detail in actions:
+        current[:] = [describe((kind, name, detail), repo, backup_root)]
+        target = os.path.join(repo, 'skills', name)
+        if kind in ('link', 'backup+link'):
+            os.makedirs(os.path.dirname(detail), exist_ok=True)
+            if kind == 'backup+link':
+                os.makedirs(backup_root, exist_ok=True)
+                dest = os.path.join(backup_root, name)
+                n = 1
+                while os.path.lexists(dest):
+                    n += 1
+                    dest = os.path.join(backup_root, '%s-%d' % (name, n))
+                os.rename(detail, dest)
+                changed.append('moved %s to %s' % (detail, dest))
+            make_link(detail, target)
+            changed.append('linked %s -> %s' % (detail, target))
+        elif kind == 'profile-create':
+            with open(os.path.join(repo, 'skills', 'trio', 'LOCAL.example.md'), encoding='utf-8') as f:
+                text = render_profile(f.read(), sys.executable)
+            os.makedirs(os.path.dirname(detail), exist_ok=True)
+            with open(detail, 'x', encoding='utf-8', newline='\n') as f:  # 'x': never overwrite
+                f.write(text)
+            changed.append('created %s' % detail)
+
+
+def install(repo, cfg, replace=False, dry_run=False, out=print):
+    fails, warns, notes = check_prerequisites(repo)
+    out('Prerequisites:')
+    for n in notes:
+        out('  ok    ' + n)
+    for w in warns:
+        out('  warn  ' + w)
+    for f in fails:
+        out('  FAIL  ' + f)
+    if fails:
+        out('A check failed. Nothing was changed.')
+        return 1
+    backup_root = backup_root_for(cfg)
+    actions, conflicts = plan_install(repo, cfg, replace)
+    out('Config folder: %s' % cfg)
+    out('Plan:')
+    for a in actions:
+        out('  ' + describe(a, repo, backup_root))
+    for c in conflicts:
+        out('  CONFLICT  ' + c)
+    if conflicts:
+        out('Nothing was changed.')
+        return 1
+    prof = os.path.join(cfg, 'ceo-trio', 'LOCAL.md')
+    if os.path.isfile(prof):
+        try:
+            with open(prof, encoding='utf-8') as f:
+                has_values = profile_values(f.read()) is not None
+        except (OSError, ValueError):
+            has_values = False
+        if not has_values:
+            out('  note  your profile has no "%s" block; see %s for its form. It was not touched.'
+                % (PROFILE_HEADING[3:], os.path.join(repo, 'skills', 'trio', 'LOCAL.example.md')))
+    if dry_run:
+        out('Dry run: nothing was changed.')
+        return 0
+    changed, current = [], []
+    try:
+        apply_install(repo, cfg, actions, backup_root, changed, current)
+    except Exception as e:  # report exactly what happened, whatever failed
+        out('FAILED: %s: %s' % (type(e).__name__, e))
+        out('  while doing: %s' % (current[0] if current else '(nothing yet)'))
+        out('Changed before the failure:' if changed else 'Nothing had been changed before the failure.')
+        for c in changed:
+            out('  ' + c)
+        moved = [c for c in changed if c.startswith('moved ')]
+        if moved or os.path.isdir(backup_root):
+            out('Backup folder: %s' % backup_root)
+            out('To restore a moved folder, move it back to its old path (the "moved ... to ..." lines above).')
+        return 1
+    out('Changed:' if changed else 'Nothing changed: everything was already in place.')
+    for c in changed:
+        out('  ' + c)
+    out('Next: edit the profile (%s): model ids, owner, machine rules. Then run /trio in your project.' % prof)
+    out('Update: git pull in this checkout, which stays on main. Remove: install.py --uninstall.')
+    return 0
+
+
+def uninstall(repo, cfg, out=print):
+    removed, left = [], []
+    for name in SKILLS:
+        link = os.path.join(cfg, 'skills', name)
+        state = classify(link, os.path.join(repo, 'skills', name), repo)
+        if state == 'ours':
+            remove_link(link)
+            removed.append(link)
+        elif state == 'absent':
+            out('  %s: not installed' % link)
+        else:
+            left.append(link)
+    out('Removed:' if removed else 'Removed nothing.')
+    for r in removed:
+        out('  ' + r)
+    for l in left:
+        out('  Left %s: it is not a link to this checkout.' % l)
+    out('Stays, remove by hand if you want it gone:')
+    out('  the profile and any backups: %s' % os.path.join(cfg, 'ceo-trio'))
+    out("  the gauge's state folder: ROLEOPT_STATE_DIR, else ~/.claude/roleopt-state")
+    out('  in each project that uses CEO Trio: the four hook entries in .claude/settings.local.json,')
+    out('  .claude/roleopt.json, the role skills in .claude/skills and the board.')
+    out('Until those hook entries are removed, those projects show a failed-hook notice on every prompt.')
+    return 0
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description="Install CEO Trio's two entry-point skills into Claude Code.")
+    p.add_argument('--uninstall', action='store_true', help='remove our links only, and say what stays')
+    p.add_argument('--replace', action='store_true', help='move a conflicting folder or link to a dated backup')
+    p.add_argument('--dry-run', action='store_true', help='check and print the plan, change nothing')
+    p.add_argument('--config-dir', help='the Claude Code config folder (default: CLAUDE_CONFIG_DIR, else ~/.claude)')
+    a = p.parse_args(argv)
+    repo, cfg = repo_root(), config_dir(a.config_dir)
+    if a.uninstall:
+        return uninstall(repo, cfg)
+    return install(repo, cfg, replace=a.replace, dry_run=a.dry_run)
+
+
+if __name__ == '__main__':
+    sys.exit(main())

@@ -11,33 +11,82 @@ Architect and changes with every merge.
 **What you need:**
 - Claude Code. The reference runs were on versions 2.1.340 to 2.1.345.
 - Git, and on Windows Git Bash: the hooks are registered to run in `bash`.
-- Python 3.13 or later, for the context gauge and the tools. They use the standard library only and are tested on
-  Python 3.14.
-- Windows 11 is the only platform tested so far. See "Status" for macOS and Linux.
+- Python 3.13 or later, for the context gauge, the tools and the installer. They use the standard library only
+  and are tested on Python 3.14.
+- Windows 11 is the only platform with full tests and use; Linux in WSL has had the installer's tests only (below, and
+  "Status").
 
 **Steps:**
 1. **Clone this repository** and leave that checkout on `main`.
-2. **Run `install.ps1`** from the checkout, in PowerShell. It links `skills/trio` and `skills/compaction-roleopt` into
-   `~/.claude/skills`. A folder already there under either name is moved to a dated backup under
-   `~/.claude/ceo-trio/`.
-3. **Write the installation profile,** `~/.claude/ceo-trio/LOCAL.md`. It is private and stays out of every
-   repository. Both skills read it before they act. It holds:
+2. **Run the installer** from the checkout, with the Python you want the tools to use:
+   `<python> install.py` (on Windows also `.\install.ps1 -Python <python>`, which calls it). It checks first, prints
+   its plan, then acts; a failed check changes nothing. Add `--dry-run` to see the plan only.
+3. **Edit the installation profile,** `ceo-trio/LOCAL.md` in your Claude Code config folder (`~/.claude`, or the
+   folder `CLAUDE_CONFIG_DIR` names). The installer creates it from `skills/trio/LOCAL.example.md` when you have
+   none, with your interpreter filled in, and never edits one that exists. It is private and stays out of every
+   repository. The skills read it from `~/.claude/ceo-trio/LOCAL.md` (their text names that path, not yet the
+   config-folder variable), so with another config folder they still read the home one. Replace the `<...>`
+   placeholders. It holds:
    - who the owner is and how they want to be told things;
    - the machine's rules, for example which Python interpreter to use;
-   - the model id and the launch line for each seat: `claude --model <id> --autocompact <tokens>`, then the role's
-     command;
+   - one `json` block under the heading "Values the tools read": the interpreter, and for each seat its model id,
+     context window and `--autocompact` value. The launch line is `claude --model <id> --autocompact <tokens>`, then
+     the role's command;
    - measured prices, and the harness behaviours verified on that machine.
-
-   There is no template for this file yet.
 4. **In the project you want to run,** open Claude Code at its root and run `/trio`. The README's "Getting started"
    takes it from there.
 
-**What the link means.** The skills on the machine are this checkout's files, not a copy.
-- `git pull` in the checkout updates every project on the machine at once.
-- A branch checked out there changes every project at once, so work on a branch happens in a git worktree.
+**What the installer does, exactly.** It links `skills/trio` and `skills/compaction-roleopt` into `skills/` of the
+config folder: a directory junction on Windows (no privilege needed), a symbolic link elsewhere. It creates the
+profile if none exists. It changes nothing else: no settings, no hooks, no other skill. It prints what it changed.
 
-**No installer exists for macOS or Linux.** A symbolic link from `~/.claude/skills/<name>` to each of the two skill
-folders does what `install.ps1` does. That road is untested.
+**Checks, before any change:** Python 3.13 or later (the tests run on 3.14 only), `git`, `claude` (a version older
+than 2.1.340, the lowest verified, is a warning), and on Windows Git for Windows' own `bash`.
+
+**What is in the way.** At `skills/<name>` of the config folder:
+
+| Found | Install | `--uninstall` |
+|---|---|---|
+| nothing | links it | nothing to do |
+| a link to this checkout | no change | removes it |
+| a real folder, or a link elsewhere | refuses, changes nothing, exits non-zero | leaves it, says so |
+
+`--replace` moves what is in the way to `ceo-trio/backup-<date-time>/` in the config folder, then links. It is also
+the way to upgrade a copied install made by the old script. Running the installer again is safe.
+
+**What the link means.** The skills on the machine are this checkout's files, not a copy.
+- **Update:** `git pull` in the checkout updates every project on the machine at once. Nothing to re-run.
+- A branch checked out there changes every project at once, so work on a branch happens in a git worktree.
+- **Remove:** `<python> install.py --uninstall`. It removes only links that point into this checkout (never a
+  folder's contents) and lists what stays: the profile and backups, the gauge's state folder, and in each project
+  the hook entries in `.claude/settings.local.json`, `.claude/roleopt.json`, the role skills and the board. Until a
+  project's hook entries are removed, its prompts show a failed-hook notice. The installer keeps no list of
+  projects, so it cannot remove them for you.
+- **Another config folder:** set `CLAUDE_CONFIG_DIR`, or pass `--config-dir`. Whether Claude Code then loads skills
+  from that folder is not yet shown (`docs/harness-facts.md`).
+
+**Supported today.**
+- **Windows 11 with Git for Windows:** built and tested.
+- **Linux in WSL:** the installer and its tests ran there once, on 2026-12-11 (below). What was *not* shown: that Claude
+  Code loads a skill through a symbolic link, and any use of a hook or role on Linux. Both need a signed-in `claude`.
+  Treat Linux as "installs and tests pass", not "supported end to end".
+- **macOS:** untested. It would use the same symbolic-link branch as Linux.
+
+**What ran in WSL.** A fresh Ubuntu 26.04.1 LTS distribution (WSL 2), created for the purpose; Python 3.14.4 and git
+2.53.0 from the distribution's packages (`python3-pytest` for the tests); the `claude` CLI from Anthropic's native
+installer, version 2.1.345, never signed in. As an ordinary user, in a clone of the branch, with a temporary config
+folder and a clean `PATH` (WSL otherwise appends the Windows `PATH`, where a Windows `git` could be found):
+
+```
+python3 install.py --config-dir <tmp>              # prerequisites ok; two symlinks and a profile created; exit 0
+python3 install.py --config-dir <tmp>              # "Nothing changed: everything was already in place."
+python3 install.py --uninstall --config-dir <tmp>  # both links removed; profile and folders stay
+python3 -m pytest skills tools -q -p no:cacheprovider
+51 passed in 21.20s
+```
+
+The links read `skills/trio -> <checkout>/skills/trio` (`ls -l`), and the profile held `/usr/bin/python3`. Nothing in the
+installer needed a change for Linux.
 
 **One rule for the windows.** Launch the three role windows in the same permission mode. A window in another mode
 holds messages from the others for its user's approval (`docs/harness-facts.md`).
@@ -59,11 +108,11 @@ Nothing here is called built before it is merged and its tests pass.
 | Measurement and the spend gate | Not built. |
 | A guide for a project with an older trio | Not written. |
 
-**Tests:** 499 pass on `main` (`skills` and `tools`), run on the reference machine on 2026-12-11. There is no CI.
+**Tests:** run `<python> -m pytest skills tools`; `tools/` holds the tools' and the installer's tests. There is no
+CI. The count on `main` changes with every merge; the Architect records it after each.
 
 **Platforms:** Windows 11 only today. The seat lock's macOS and Linux branch has never run (`docs/seat-files.md`,
-"Limits"). The CEO has decided to support Linux as well, run in WSL with a small shell installer; it is not built,
-and no platform is claimed here before a run on it. macOS will stay documented as untested.
+"Limits"). The installer (`install.py`) is built and tested on Windows, and its tests pass in WSL (Ubuntu 26.04); no Claude Code run has been made on Linux, and macOS stays documented as untested.
 
 **Enforcement, said plainly.** The standard's invariants I1 to I8 are meant to be held by the guards. The guards
 exist and are armed nowhere yet, so none of them is enforced today. And once the guards are live, they stop drift
@@ -76,9 +125,10 @@ of the questions still open.
 
 ```
 README.md                    the vision, written by the CEO
-skills/                      what install.ps1 links into ~/.claude/skills
+skills/                      what install.py links into ~/.claude/skills
   trio/
     STANDARD.md              the standard: the organisation, its authority and its process
+    LOCAL.example.md         the public example of the installation profile
     SKILL.md                 /trio: sets a project up to the standard, or audits it
   compaction-roleopt/
     SKILL.md                 /compaction-roleopt: installs the in-place hand-over cycle
@@ -88,7 +138,9 @@ tools/                       the repository's own tools
   trio_paths.py              path classes, for the guards and the merge tool
   trio_guard.py              the role guard and the sub-agent guard, called from hooks
   test_trio_*.py             their tests
-install.ps1                  links skills/ into ~/.claude/skills
+  test_install.py            the installer's tests
+install.py                   the installer: links the two skills, creates the profile, --uninstall
+install.ps1                  Windows wrapper: takes the interpreter, calls install.py
 docs/                        the architecture docs, kept by the Architect
   adopting.md                this page
   harness-facts.md           the Claude Code behaviours the standard rests on, with sources
