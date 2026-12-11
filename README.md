@@ -1,23 +1,57 @@
-\<p align="center">
-&#x20; \<img width="200" height="200" alt="CEO Trio" src="[https://github.com/user-attachments/assets/ea3526a0-48f6-416a-98f3-2a1ca159e996](https://github.com/user-attachments/assets/ea3526a0-48f6-416a-98f3-2a1ca159e996)" />
-\</p>
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/ea3526a0-48f6-416a-98f3-2a1ca159e996" width="180" alt="CEO Trio">
+</p>
 
-\<h1 align="center">CEO Trio\</h1>
+<h1 align="center">CEO Trio</h1>
 
-\<p align="center">   An operating model for persistent agentic engineering organisations. \</p>
+<p align="center">
+  An operating model for persistent agentic engineering organisations.
+</p>
 
-\<p align="center">   Created by \<a href="[https://github.com/ori-atary](https://github.com/ori-atary)">Ori Atary\</a> \</p>
+<p align="center">
+  <a href="skills/trio/STANDARD.md"><img src="https://img.shields.io/badge/Standard-v2.1-blue" alt="Standard"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-green" alt="License"></a>
+  <img src="https://img.shields.io/badge/Reference-Claude%20Code-orange" alt="Claude Code">
+  <img src="https://img.shields.io/badge/Status-Experimental-yellow" alt="Experimental">
+</p>
 
-\<p align="center">   \<a href="skills/trio/STANDARD.md">\<img src="[https://img.shields.io/badge/Standard-v2.1-blue](https://img.shields.io/badge/Standard-v2.1-blue)" alt="Standard v2.1">\</a>   \<a href="LICENSE">\<img src="[https://img.shields.io/badge/License-Apache%202.0-green](https://img.shields.io/badge/License-Apache%202.0-green)" alt="Apache 2.0">\</a>   \<img src="[https://img.shields.io/badge/Reference-Claude%20Code-orange](https://img.shields.io/badge/Reference-Claude%20Code-orange)" alt="Claude Code">   \<img src="[https://img.shields.io/badge/Status-Experimental-yellow](https://img.shields.io/badge/Status-Experimental-yellow)" alt="Experimental"> \</p>
+<p align="center">
+  <a href="#getting-started">Getting Started</a> |
+  <a href="#the-organisation">Architecture</a> |
+  <a href="skills/trio/STANDARD.md">The Standard</a> |
+  <a href="#persistence-and-context-management">Persistence</a> |
+  <a href="#known-limitations">Limitations</a>
+</p>
 
-\<p align="center">
-&#x20; \<a href="#why-i-built-this">Why\</a> |
-&#x20; \<a href="#getting-started">Getting Started\</a> |
-&#x20; \<a href="#the-organisation">Architecture\</a> |
-&#x20; \<a href="skills/trio/STANDARD.md">The Standard\</a> |
-&#x20; \<a href="#persistence-and-context-management">Persistence\</a> |
-&#x20; \<a href="#known-limitations">Limitations\</a>
-\</p>
+---
+
+## What is CEO Trio?
+
+CEO Trio establishes a persistent AI engineering organisation
+within your software project, led by you.
+
+Rather than manually coordinating individual coding agents,
+you work with three persistent leadership roles:
+
+- **CTO:** Product direction, priorities and delegation.
+- **Architect:** Technical integrity and architectural judgment.
+- **Team Lead:** Engineering execution, independent review and integration.
+
+Workers and reviewers are instantiated as needed, while the
+leadership roles retain their responsibilities and accumulated
+project knowledge across tasks and context compactions.
+
+You remain responsible for the vision, direction and consequential
+decisions. The organisation handles the execution.
+
+CEO Trio provides a canonical operating standard and a
+Claude Code reference implementation that can establish,
+audit and maintain this organisation within an existing
+software project.
+
+This repository is itself being developed using CEO Trio.
+
+Created by [Ori Atary](https://github.com/ori-atary).
 
 ## Why I built this
 
