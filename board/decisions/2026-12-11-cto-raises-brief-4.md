@@ -19,3 +19,4 @@ only.
   recommendation, rather than raising again silently.
 
 ## Raises under this authority
+- 2026-12-12, 00:11: $460 to $500, at about $435 measured. It covers the last test fix, N5's review, the rename branch and the cut-over (forecast about $470). Alarm at $480.
