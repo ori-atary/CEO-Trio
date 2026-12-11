@@ -58,7 +58,10 @@ name a file outside the repository by a placeholder, never a machine path.
 - Findings in `docs/architect-findings.md`: A8 (idle compaction) is ranked into backlog item 16 as recommended.
   A9 (an armed guard can lock the whole project) is backlog item 18, P0: the live test confirmed both roads back,
   and `docs/trio-guard.md` has its "Locked out" section (written 2026-12-11). Its second half, the merge
-  tool's start-up check, is lane N2b of brief 4, not built. A10 (the standard
+  tool's start-up check, is lane N2b of brief 4, not built. The CTO accepted the section. Lane N5's rehearsal
+  runs a full lock-out drill (arm, break, refused, repair from one folder up, working again), which also
+  covers the untested write from outside: update the section from its result. N5's runbook lands in `docs/`
+  with N5's merge; keep it true after that and link it from the migration page. A10 (the standard
   ties role names to a folder name) is item 19, P2.
 - No sub-agents running.
 
