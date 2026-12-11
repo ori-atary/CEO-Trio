@@ -66,8 +66,9 @@ name a file outside the repository by a placeholder, never a machine path.
   `docs/harness-facts.md` record it. The drill's own record is in N5's runbook,
   `docs/atrio-cutover-runbook.md`, on its branch under review: when it merges, cite it from the section, keep it
   true and link it from the migration page. A10 (the standard ties role names to a folder name) is item 19, P2.
-- Lane N6 merged (`a11ea75`: the guard refuses plain shell writes to protected paths). Its section in
-  `docs/trio-guard.md` was read against the code and holds; one sentence tightened (`603cbe3`).
+- Lane N6 and its follow-up merged (`a11ea75`, `0b3d6bd`: the guard refuses plain shell writes to protected
+  paths). The section in `docs/trio-guard.md` holds against the code; one limit named (`cdbc365`). Finding A11
+  (the suite takes a quarter of an hour, and every merge will run it) is with the CTO to rank.
 - `docs/harness-facts.md` has cited rows for the hook matcher, frontmatter hooks, `onFailure` and `env`
   (`888c3c7`), asked for by the review of lane N3+D, and four open questions. Lane N5 prepares the one fixture
   run I advised: move its results into the facts table. The runbook now reopens the governance window after it
@@ -141,8 +142,7 @@ name a file outside the repository by a placeholder, never a machine path.
       Done for lane A1 (the path-class module, `1b0d3e0`): `docs/path-classes.md` read against the code and true.
       Done for lane A2 (the guards, `5f95295`): `docs/trio-guard.md` read against the code; two limits from its
       review added; its live-test facts moved into `docs/harness-facts.md`. Suite on `main`: 499 passed.
-      Done for lane A3 (`b6ead8d`) and lane I (`7e15adb`, `26a229c`): `docs/adopting.md` records 783 passed at
-      `7b991e2`, and the installer has its status row.
+      Done up to `603cbe3`: `docs/adopting.md` records 1424 passed and 4 skipped; every merged tool has its row.
 - [x] The CEO's rulings on gaps 1 to 3 recorded in `docs/standard-vs-readme.md` ("Rulings").
 - [x] Gap 3 closed (lane F merged at `bd057c9`); gaps 4 and 7 closed by the CEO's README rewrite (`bf8661f`).
 - [ ] Close gaps 1 and 2 once the README's text changes; they belong in lane R's draft of brief
