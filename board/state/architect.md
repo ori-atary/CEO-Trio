@@ -66,7 +66,7 @@ name a file outside the repository by a placeholder, never a machine path.
   `docs/harness-facts.md` record it. The drill's own record is in N5's runbook,
   `docs/atrio-cutover-runbook.md`, on its branch under review: when it merges, cite it from the section, keep it
   true and link it from the migration page. A10 (the standard ties role names to a folder name) is item 19, P2.
-- **FREEZE (the TL's `-4/tl/43`, confirmed by the CTO): `main` is frozen for code and docs at `56e9018` until the
+- **FREEZE (the TL's `-4/tl/43`, confirmed by the CTO): `main` is frozen for code and docs at `57f7def` (re-frozen after one code fix) until the
   cut-over (the morning of 2026-12-12, with the CEO). No `docs/**` commit until then; `board/**` is fine. A docs
   fix that cannot wait goes to the TL to fold into the rename branch; the rest is the list below.**
 - Merged before the freeze: lanes N6, N6-tail, N6-fix (`3bcb50a`: the rename forms, and the guard's rule on who
