@@ -165,3 +165,17 @@ for the trio's own workers (their definition uses that form). Then one review sc
 - TL findings from A3 round 3, for the CTO to rank: (a) refuse a push branch starting with `heads/`, and allow only
   `-C <folder>` before `push` (closes named limits 1 and the inline `-c` form, a few lines); (b) lane D's config
   gives the reviewer `no_merge` (a reviewer could run `python tools/merge.py` today).
+
+## C after its third failed round (TL, for the CTO)
+The round-2 path findings and the config gate are closed. The import ban fails: `find_imports` tries to skip fences
+and code spans the way Markdown does and gets it wrong in at least seven ways
+(`board/reviews/issue-ceo-trio-20261211-1-merge-tool-839457b5.md`). Options:
+1. **Recommended: over-approximate, do not parse.** Refuse any `@` in an instruction file that does not follow an
+   ASCII letter or digit (email-like text still passes); refuse a non-UTF-8 file or one with a NUL byte. No Markdown
+   model, so no parser mismatch to find. The cost is false refusals of harmless `@` in code examples inside instruction
+   files; today there are none on main, and `/trio`'s audit (scope `ceo-trio-20261211-2/4`) lists them for an adopting
+   project. One fold by the same worker, docs fixed with it, one fresh review: about $12. Brief 1 then reaches about
+   $188 before lane D, and D (about $15) lands near $203 of $210.
+2. Keep parsing and fix the seven cases: the next reviewer will likely find an eighth; not recommended.
+3. The CEO waives the import check and lane D arms without it: the ruling's import ban is then unenforced; not
+   recommended.
