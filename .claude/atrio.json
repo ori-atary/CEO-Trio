@@ -14,7 +14,7 @@
       "board/**"
     ],
     "ceo_gated": [
-      "skills/trio/STANDARD.md",
+      "skills/atrio/STANDARD.md",
       "skills/*/SKILL.md",
       "CLAUDE.md",
       "LICENSE"
@@ -24,19 +24,19 @@
     ]
   },
   "write_allowlist": {
-    "ceo-trio-cto": [
+    "atrio-cto": [
       "board/BACKLOG.md",
       "board/briefs/**",
       "board/decisions/**",
       "board/state/cto.md",
       "docs/**"
     ],
-    "ceo-trio-architect": [
+    "atrio-architect": [
       "board/BACKLOG.md",
       "board/state/architect.md",
       "docs/**"
     ],
-    "ceo-trio-tl": [
+    "atrio-tl": [
       "board/BACKLOG.md",
       "board/briefs/**",
       "board/reviews/**",
@@ -51,17 +51,17 @@
     "web-fetch"
   ],
   "sub_agents": {
-    "ceo-trio-worker": {
+    "atrio-worker": {
       "no_merge": true,
       "no_push_to": [
         "main"
       ],
       "no_write": "governing"
     },
-    "ceo-trio-reviewer": {
+    "atrio-reviewer": {
       "write_only_outside_repo": true,
       "no_commit_or_push": true
     }
   },
-  "merge_road": "STANDARD section 6 acceptance conditions; interim road in .claude/trio/PROFILE.md until the merge tool (backlog item 2)."
+  "merge_road": "STANDARD section 6 acceptance conditions; interim road in .claude/atrio/PROFILE.md until the merge tool (backlog item 2)."
 }
