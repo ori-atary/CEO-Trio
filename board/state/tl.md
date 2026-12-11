@@ -20,7 +20,9 @@ Brief `ceo-trio-20261211-2` (grant $200; acked `/1`, `/2`):
 - I (installer, `.worktrees/ceo-trio-20261211-2-install`): FAIL at 1e3ed8c8; folded; round 2 under review at
   e3cbe05f. WSL distro `ceo-trio-test` (the CEO's decision) is for lanes I and V only.
 - T, P, R, V: not started (T after brief 1's guards and merge tool; K and T' of brief 3 fold into T, R' into R).
-Brief `ceo-trio-20261211-3` (the board contract, $80; acked `/1`): lane S waits for the CEO's exact text.
+Brief `ceo-trio-20261211-3` (the board contract, $80; acked `/1`, `/3`, `/4`): S merged 9115af6, V2 merged 6763a3f,
+  both accepted or reported. K folds into lane T (a scope line on its task fields is coming from the CTO; ask the CTO
+  before K fixes its fields). README v2.1 lines 12 and 777 go to lane R.
 
 ## Messages received, not yet handled
 
@@ -48,7 +50,10 @@ Brief `ceo-trio-20261211-3` (the board contract, $80; acked `/1`): lane S waits 
 - Running a script under `MSYS_NO_PATHCONV=1` needs a drive-form script path.
 
 ## Local procedures
-- Message ids: under each brief the CTO uses `/1` to `/19`, the TL `/20` up (agreed 2026-12-11).
+- STANDARD §13 (merged 9115af6, v2.2 at 6763a3f) governs the board from now: the TL writes each lane's state in the
+  brief's lane file (`board/briefs/<id>/lanes.md`); the TL's findings go in that file with a pointer to the CTO, not
+  into `board/BACKLOG.md`; new message ids are `<brief-id>/tl/<n>` (the earlier `/20`-up split stands for ids
+  already sent).
 - Brief 1's grant is $180 (the CTO's one raise). Alarm the CTO at once if the projection passes $160.
 - Review bars: the CEO's guard bar (`board/decisions/2026-12-11-guard-review-bar.md`) relaxes A2 only. Lane C's
   reviewer judges strictly that no crafted name merges unreviewed.
