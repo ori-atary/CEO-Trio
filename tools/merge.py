@@ -19,6 +19,7 @@ Everything the tool trusts (path classes, verdicts, waivers, the CEO's go) is re
 the branch or from a working tree. The standard library only; Python 3.13 or later (trio_paths needs it).
 """
 import argparse
+import json
 import os
 import re
 import shutil
@@ -26,6 +27,8 @@ import stat
 import subprocess
 import sys
 import tempfile
+import unicodedata
+from pathlib import PurePosixPath
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import trio_paths  # noqa: E402
@@ -43,7 +46,9 @@ _SHA = re.compile(r"[0-9a-f]{40}\Z")
 _FOLD = trio_paths._FOLD
 _REGULAR_MODES = ("100644", "100755")
 _ABSENT = "000000"
-MAIN_ONLY = "board"  # the roles write this folder on main; a branch never carries a name under it
+# Names a branch may never touch: the roles write them directly on main. The config key `main_only` adds patterns;
+# no config can remove these.
+MAIN_ONLY_DEFAULT = ("board/**",)
 # The merge result's guard must start: its path in the result tree (one constant, so the rename can change it),
 # the sub-agent entry the hook runs, and how long each harmless call may take.
 GUARD_ENTRY = "tools/trio_guard.py"
@@ -225,6 +230,101 @@ def check_instruction_attributes(repo, found=None):
     return reasons
 
 
+def invisible_characters(text):
+    """[(line, column, character, category)] for every character in Unicode categories Cf, Co, Cn or Cs."""
+    found = []
+    for number, line in enumerate(text.split("\n"), 1):
+        for column, char in enumerate(line, 1):
+            category = unicodedata.category(char)
+            if category in INVISIBLE_CATEGORIES:
+                found.append((number, column, char, category))
+    return found
+
+
+def check_invisible_text(repo, config, found_instructions=None):
+    """Refuse reasons for every CEO-gated, governing or instruction file of the merge result (the index) that is
+    not strict UTF-8 or holds a character of category Cf, Co, Cn or Cs. Such characters can spell text a terminal
+    and `git diff` do not show, so a go would approve words the CEO cannot see. Instruction files that are not
+    UTF-8 are already reported by check_instruction_imports and are not reported twice."""
+    if found_instructions is None:
+        found_instructions = instruction_entries(repo)
+    instruction_names = {raw for raw, _m, _s in found_instructions}
+    listing = git(["ls-files", "-s", "-z"], repo).stdout
+    wanted = []
+    for entry in listing.split(b"\0"):
+        meta, _, raw = entry.partition(b"\t")
+        fields = meta.split()
+        if len(fields) != 3:
+            continue
+        name = raw.decode("utf-8", "replace")
+        try:
+            klass = trio_paths.classify(name, config)
+        except trio_paths.PathError:
+            klass = "governing"
+        if klass in ("governing", "ceo_gated") or raw in instruction_names:
+            wanted.append((raw, fields[1].decode("ascii")))
+    blobs = read_blobs(repo, sorted({sha for _, sha in wanted}))
+    reasons = []
+    for raw, sha in wanted:
+        name = show(raw.decode("utf-8", "replace"))
+        data = blobs.get(sha)
+        if data is None:
+            reasons.append("%s is not a regular file's contents (its index entry is not a blob), so it cannot be "
+                           "checked for invisible text" % name)
+            continue
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError as err:
+            if raw not in instruction_names:
+                reasons.append("%s is a CEO-gated or governing file that is not strict UTF-8 (invalid byte at "
+                               "offset %d), so it cannot be checked for invisible text" % (name, err.start))
+            continue
+        hits = invisible_characters(text)
+        if hits:
+            shown = "; ".join("U+%04X (%s) at line %d, column %d" % (ord(c), cat, ln, col)
+                              for ln, col, c, cat in hits[:3])
+            reasons.append("%s holds %d invisible or unassigned character(s), %s: a go or review cannot see "
+                           "them (Unicode categories Cf, Co, Cn, Cs)" % (name, len(hits), shown))
+    return reasons
+
+
+def check_guard_starts(scratch, run=subprocess.run):
+    """Prove that the merge result's guard starts and answers harmless calls (docs/architect-findings.md A9).
+
+    The result's index is exported to a probe folder beside the worktree (with an empty `.git` folder, which the
+    guard wants in a main checkout), and the guard entry is run there as the hook runs it: the tool's interpreter,
+    `-I <entry> subagent`, a PreToolUse-shaped call on stdin, CLAUDE_PROJECT_DIR set. A clean answer is exit 0
+    with nothing on stdout (a deny decision is printed there) and nothing on stderr. A missing entry, a crash, a
+    deny, noise or a time-out refuses the merge. Returns nothing."""
+    probe = os.path.join(scratch.root, "guard-probe")
+    os.makedirs(probe)
+    git(["checkout-index", "-a", "--prefix=" + probe.replace("\\", "/") + "/"], scratch.path)
+    os.makedirs(os.path.join(probe, ".git"), exist_ok=True)
+    entry = os.path.join(probe, *GUARD_ENTRY.split("/"))
+    if not os.path.isfile(entry):
+        raise Refusal("the merge result has no guard at %s: with the guard armed, every window in the project "
+                      "would be locked (docs/architect-findings.md A9)" % GUARD_ENTRY)
+    calls = [{"hook_event_name": "PreToolUse", "tool_name": "Bash", "agent_type": GUARD_PROBE_AGENT,
+              "tool_input": {"command": "echo guard probe"}},
+             {"hook_event_name": "PreToolUse", "tool_name": "Write", "agent_type": GUARD_PROBE_AGENT,
+              "tool_input": {"file_path": os.path.join(probe, "docs", "guard-probe.md"), "content": "x\n"}}]
+    env = _env({"CLAUDE_PROJECT_DIR": probe, "PYTHONDONTWRITEBYTECODE": "1"})
+    for call in calls:
+        try:
+            proc = run([sys.executable, "-I", entry] + list(GUARD_ARGS), cwd=probe, env=env,
+                       input=json.dumps(call).encode("utf-8"), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                       timeout=GUARD_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            raise Refusal("the merge result's guard (%s) did not answer a harmless %s call within %d s"
+                          % (GUARD_ENTRY, call["tool_name"], GUARD_TIMEOUT)) from None
+        out = proc.stdout.decode("utf-8", "replace").strip()
+        err = proc.stderr.decode("utf-8", "replace").strip()
+        if proc.returncode != 0 or out or err:
+            raise Refusal("the merge result's guard (%s) did not allow a harmless %s call (exit %d, stdout %s, "
+                          "stderr %s): armed, it would lock every window in the project" % (
+                              GUARD_ENTRY, call["tool_name"], proc.returncode, show(out[:300]), show(err[:300])))
+
+
 def read_blobs(repo, shas):
     """Blob contents by sha through one `git cat-file --batch`; None for anything that is not a blob."""
     if not shas:
@@ -384,6 +484,28 @@ def load_records(repo, base_sha):
 # ------------------------------------------------------------------------------------------ checks
 
 
+def main_only_patterns(config):
+    """The built-in patterns plus the config's `main_only` list (a malformed list is a refusal)."""
+    extra = config.get("main_only", [])
+    try:
+        trio_paths.check_patterns("main_only", extra)
+    except trio_paths.ConfigError as exc:
+        raise Refusal(str(exc)) from None
+    return list(MAIN_ONLY_DEFAULT) + [p for p in extra if p not in MAIN_ONLY_DEFAULT]
+
+
+def main_only_hit(name, config):
+    """True when `name` (any ASCII case) matches a main-only pattern, or is the folder a `x/**` pattern names."""
+    folded = name.translate(_FOLD)
+    for pattern in main_only_patterns(config):
+        pattern = pattern.translate(_FOLD)
+        if PurePosixPath(folded).full_match(pattern, case_sensitive=True):
+            return True
+        if pattern.endswith("/**") and folded == pattern[:-3]:
+            return True
+    return False
+
+
 def check_paths(entries, config, ignored):
     """The per-name refusals. `entries` is [(old_mode, new_mode, status, name_bytes)] from every diff the tool
     looked at. Returns (reasons, classes by name)."""
@@ -408,10 +530,10 @@ def check_paths(entries, config, ignored):
         if klass == "governing":
             reasons.append("%s is a governing path (or a name outside the plain set): it changes only in a /trio "
                            "window, never through the tool" % show(name))
-        folded = name.translate(_FOLD)
-        if folded == MAIN_ONLY or folded.startswith(MAIN_ONLY + "/"):
-            reasons.append("%s is under board/, which is main-only: the roles write it directly on main (briefs, "
-                           "state, reviews, decisions), never through a branch" % show(name))
+        if main_only_hit(name, config):
+            reasons.append("%s is main-only (board/** and the config's main_only patterns): the roles write it "
+                           "directly on main (briefs, state, reviews, decisions), never through a branch"
+                           % show(name))
     for name in sorted(ignored):
         reasons.append("%s is covered by the base's ignore rules: git would overwrite a local file there without "
                        "a word" % show(name))
@@ -673,10 +795,12 @@ def merge(repo, branch, head, brief):
                                      % show(n) for n in extra]))
         tree = git_text(["write-tree"], scratch.path)
         found = instruction_entries(scratch.path)
-        problems = check_instruction_imports(scratch.path, found) + check_instruction_attributes(
-            scratch.path, found)
+        problems = (check_instruction_imports(scratch.path, found)
+                    + check_instruction_attributes(scratch.path, found)
+                    + check_invisible_text(scratch.path, config, found))
         if problems:
             raise Refusal(*problems)
+        check_guard_starts(scratch)
         result = run_required_check(scratch.path)
         if git(["diff", "--quiet"], scratch.path, check=False).returncode != 0:
             raise Refusal("the suite changed tracked files in the scratch worktree; the merge result is not "
