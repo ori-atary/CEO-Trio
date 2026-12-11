@@ -4,6 +4,8 @@ kind: go
 brief: ceo-trio-20261211-3
 paths: [skills/trio/STANDARD.md]
 amount_usd: 80
+branch: issue/ceo-trio-20261211-3-board-contract
+head: 9162432c40c80ce28e8250d2e0af2a60c764e326
 ---
 # The board contract: the standard unfrozen for one section, before public release
 
