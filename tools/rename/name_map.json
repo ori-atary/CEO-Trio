@@ -235,5 +235,21 @@
       "heading": "Live test record",
       "reason": "a record of commands as they were run, inside an active file; left as written, to the end of the section"
     }
+  ],
+  "keep_lines": [
+    {
+      "paths": [
+        "install.py"
+      ],
+      "pattern": "^GENERATIONS = \\(",
+      "reason": "the installer's table of the two generations of names: the old row holds 'trio' and 'ceo-trio' on purpose (lane N1). Keyed on the table's name, so no marker is needed"
+    },
+    {
+      "paths": [
+        "tools/test_install.py"
+      ],
+      "pattern": "^OLD, NEW = \\(",
+      "reason": "the installer tests' pair of generations: the old pair holds 'trio' and 'ceo-trio' on purpose (lane N1)"
+    }
   ]
 }

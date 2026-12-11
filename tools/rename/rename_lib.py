@@ -27,6 +27,7 @@ class NameMap:
         self.history = [h["glob"] for h in data["history_paths"]]
         self.tools = [t["glob"] for t in data["exempt_paths"]]
         self.sections = data.get("record_sections", [])
+        self.keep_lines = [(k["paths"], re.compile(k["pattern"])) for k in data.get("keep_lines", [])]
         self.pending = data["pending_governing"]
         self.dormant_until = data["dormant_until_tracked"]
         km = data["keep_markers"]
@@ -113,6 +114,11 @@ def record_lines(path, lines, nm):
     return keep
 
 
+def keep_line(path, body, nm):
+    """True for a line the map keeps by an anchor (keep_lines), keyed on the line's own text."""
+    return bool(path) and any(path in paths and pat.search(body) for paths, pat in nm.keep_lines)
+
+
 def transform_text(text, nm, path=None):
     """Transform a whole file's text. Lines inside keep markers, and lines carrying one, are left as written."""
     out = []
@@ -131,7 +137,7 @@ def transform_text(text, nm, path=None):
         elif nm.k_end in body:
             in_block = False
             out.append(raw)
-        elif in_block or nm.k_line in body:
+        elif in_block or nm.k_line in body or keep_line(path, body, nm):
             out.append(raw)
         else:
             out.append(transform_line(body, nm) + ending)
@@ -197,7 +203,7 @@ def text_violations(text, nm, path=None):
             in_block, lines[i] = True, ""
         elif nm.k_end in body:
             in_block, lines[i] = False, ""
-        elif in_block or nm.k_line in body:
+        elif in_block or nm.k_line in body or keep_line(path, body, nm):
             lines[i] = ""
     masked = _blank("\n".join(lines), nm.protected + nm.kept_prose)
     for pos, msg in _findings(masked):

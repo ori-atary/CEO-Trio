@@ -131,6 +131,17 @@ def test_keep_markers(repo, tmp_path):
     assert "OLD2 = 'trio'  # rename:keep" in t
 
 
+def test_anchored_lines_are_kept(repo, tmp_path):
+    (repo / "install.py").write_text("GENERATIONS = (('trio', 'ceo-trio'), ('atrio', 'atrio'))\nSKILL = 'trio'\n")
+    (repo / "tools" / "test_install.py").write_text("OLD, NEW = ('trio', 'ceo-trio'), ('atrio', 'atrio')\nx = 'trio'\n")
+    git(repo, "add", "tools/test_install.py")
+    run(repo, tmp_path / "g.patch")
+    assert (repo / "install.py").read_text() == "GENERATIONS = (('trio', 'ceo-trio'), ('atrio', 'atrio'))\nSKILL = 'atrio'\n"
+    assert (repo / "tools" / "test_install.py").read_text() == "OLD, NEW = ('trio', 'ceo-trio'), ('atrio', 'atrio')\nx = 'atrio'\n"
+    assert not list(lib.text_violations((repo / "install.py").read_text(), NM, "install.py"))
+    assert list(lib.text_violations((repo / "install.py").read_text(), NM, "other.py"))
+
+
 def test_idempotent(repo, tmp_path):
     run(repo, tmp_path / "g.patch")
     git(repo, "add", "-A")
