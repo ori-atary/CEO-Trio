@@ -21,6 +21,10 @@ Behaviour
     full drive path"). A path outside the repository is not the guard's business for a role or a worker; for a
     reviewer it is the only place a write may go.
   - Grants match with exact case (trio_paths.match_any exact=True); protection folds ASCII case.
+  - Commands (Bash, PowerShell) are also scanned for the plain forms that write a file (a redirect, `tee`, `cp`,
+    `mv`, `sed -i`, `Set-Content` and the like). A write to a `settings.local.json`, anywhere, is refused for every
+    caller; a write to a governing or CEO-gated path is refused for a role and for a sub-agent whose `no_write`
+    names that class. That too reads text only; docs/trio-guard.md lists the forms and the limits.
   - Commands (Bash, PowerShell) are scanned for `git merge`, `git push` and the like. That is a drift guard: it
     reads the command text, and a determined agent gets past it.
 
@@ -162,6 +166,11 @@ def _split_lines(command):
 
 def _simple_commands(command, depth=0):
     """The simple commands in a command line, each as (program, args). Reads text only."""
+    return _parse(command, depth)[0]
+
+
+def _parse(command, depth=0):
+    """(the simple commands as (program, args), the files the line's redirects write). Reads text only."""
     lex = shlex.shlex(_split_lines(command), posix=True, punctuation_chars=True)
     lex.whitespace_split = True
     lex.commenters = ""
@@ -170,10 +179,12 @@ def _simple_commands(command, depth=0):
         tokens = list(lex)
     except ValueError:
         tokens = command.split()
-    found, current, target = [], [], False
+    found, current, target, redirects = [], [], False, []
     for token in tokens + [";"]:
         separator = bool(token) and all(c in ";&|()" for c in token)
         if target and not separator:
+            if target == "write" and not token.isdigit() and token != "-":
+                redirects.append(token)  # `> f`, `>> f`, `&> f`, `1> f`, `>| f`: the file is written
             target = False  # the file a redirect names is not an argument
             continue
         target = False
@@ -181,10 +192,10 @@ def _simple_commands(command, depth=0):
             if current:
                 found.append(current)
             current = []
-        elif token and all(c in "<>&" for c in token) and ("<" in token or ">" in token):
+        elif token and all(c in "<>&|" for c in token) and ("<" in token or ">" in token):
             if current and current[-1].isdigit():
                 current.pop()  # the descriptor of `2>&1`
-            target = True  # `2>&1`, `>>`, `&>`, `> out`, `2>/dev/null`: no argument of the command
+            target = "write" if ">" in token else "read"  # `2>&1`, `>>`, `&>`, `> out`: no argument of the command
         else:
             current.append(token)
     simple = []
@@ -201,8 +212,160 @@ def _simple_commands(command, depth=0):
         if program in SHELLS and depth < 3:  # `bash -c "git push origin main"`
             for arg in args:
                 if " " in arg:
-                    simple.extend(_simple_commands(arg, depth + 1))
-    return simple
+                    inner, inner_redirects = _parse(arg, depth + 1)
+                    simple.extend(inner)
+                    redirects.extend(inner_redirects)
+    return simple, redirects
+
+
+# -- shell writes to a protected path (a drift guard) -------------------------------------------------------
+
+SETTINGS_LOCAL = "settings.local.json"  # outranks the committed settings; it can switch every guard off
+SHELL_CLASSES = ("governing", "ceo_gated")
+# Programs that change or remove every file they are given.
+WRITES_EVERY_ARG = ("tee", "mv", "move", "rm", "del", "erase", "unlink", "touch", "truncate", "shred", "ren", "rename")
+# Programs that write only the destination, the last argument (or the one `-t` / `--target-directory` names).
+WRITES_LAST_ARG = ("cp", "install", "ln", "copy", "xcopy", "rsync")
+CMD_PROGRAMS = ("move", "del", "erase", "ren", "rename", "copy", "xcopy")  # `/Y`-style switches are not files
+# PowerShell cmdlets and their aliases: (the slots they write). Slots are filled by name, then by position:
+# slot 0 is -Path, slot 1 is -Destination.
+PS_SLOTS_0 = ("set-content", "sc", "add-content", "ac", "out-file", "new-item", "ni", "remove-item", "ri",
+              "clear-content", "rename-item", "rni")
+PS_SLOTS_BOTH = ("move-item", "mi")  # both are written (the source goes away)
+PS_SLOTS_DEST = ("copy-item", "cpi")  # only the destination is written
+PS_PATH_PARAMS = ("-path", "-literalpath", "-filepath", "-pspath", "-lp")
+PS_DEST_PARAMS = ("-destination",)
+PS_VALUE_PARAMS = ("-value", "-itemtype", "-encoding", "-width", "-stream", "-filter", "-include", "-exclude",
+                   "-newname", "-inputobject", "-type", "-credential")
+_SED_IN_PLACE = re.compile(r"^-[A-Za-z]*i")
+
+
+def _options_split(args, with_value=()):
+    """(the non-option arguments, the values of the options named in with_value). `--` ends the options."""
+    plain, values, i, ended = [], [], 0, False
+    while i < len(args):
+        arg = args[i]
+        if not ended and arg == "--":
+            ended = True
+        elif not ended and arg.startswith("-") and len(arg) > 1:
+            name, _, inline = arg.partition("=")
+            if name in with_value or arg in with_value:
+                if inline:
+                    values.append(inline)
+                elif i + 1 < len(args):
+                    values.append(args[i + 1])
+                    i += 1
+        else:
+            plain.append(arg)
+        i += 1
+    return plain, values
+
+
+def _powershell_targets(program, args):
+    named_path, named_dest, positional, i = [], [], [], 0
+    while i < len(args):
+        arg = args[i]
+        if arg.startswith("-") and len(arg) > 1 and not arg[1].isdigit():
+            name, colon, inline = arg.partition(":")
+            name = name.lower()
+            takes = name in PS_PATH_PARAMS or name in PS_DEST_PARAMS or name in PS_VALUE_PARAMS
+            value = inline if colon else (args[i + 1] if takes and i + 1 < len(args) else None)
+            if takes and not colon:
+                i += 1
+            if value is not None:
+                if name in PS_PATH_PARAMS:
+                    named_path.append(value)
+                elif name in PS_DEST_PARAMS:
+                    named_dest.append(value)
+        else:
+            positional.append(arg)
+        i += 1
+    path = named_path[:1] or positional[:1]
+    rest = positional[1:] if not named_path else positional
+    dest = named_dest[:1] or rest[:1]
+    if program in PS_SLOTS_0:
+        return path
+    if program in PS_SLOTS_BOTH:
+        return path + dest
+    return dest  # copy-item
+
+
+def _program_targets(program, args):
+    """The files one simple command writes, as the text the command gave them."""
+    if program in PS_SLOTS_0 or program in PS_SLOTS_BOTH or program in PS_SLOTS_DEST:
+        return _powershell_targets(program, args)
+    if program in CMD_PROGRAMS:
+        args = [a for a in args if not re.match(r"^/[A-Za-z?]{1,2}$", a)]
+    if program in WRITES_EVERY_ARG:
+        plain, values = _options_split(args, ("-t", "--target-directory"))
+        return plain + values
+    if program in WRITES_LAST_ARG:
+        plain, values = _options_split(args, ("-t", "--target-directory"))
+        return values or plain[-1:]
+    if program == "sed":
+        if any(a == "--in-place" or a.startswith("--in-place=") or _SED_IN_PLACE.match(a) for a in args):
+            return _options_split(args)[0]
+        return []
+    if program == "dd":
+        return [a[3:] for a in args if a.startswith("of=")]
+    return []
+
+
+def written_names(command):
+    """Every file name a command line writes by one of the plain forms, as the text the command gave it."""
+    simple, redirects = _parse(command)
+    names = list(redirects)
+    for program, args in simple:
+        names.extend(_program_targets(program, args))
+    return [n for n in names if isinstance(n, str) and n.strip()]
+
+
+def _names_settings_local(name):
+    last = name.replace("\\", "/").rstrip("/").split("/")[-1].strip().rstrip(". ")
+    return tp.fold(last) == SETTINGS_LOCAL
+
+
+def _write_rel(name, hook, root):
+    """The repo-relative name of a written file, or None when it is outside the repository or not a literal."""
+    if any(c in name for c in "$`*?%") or name.startswith("~"):
+        return None  # a variable, a glob or a home folder: the guard does not resolve it (a named limit)
+    text = name.replace("\\", "/")
+    drive_form = tp.from_git_bash(text)
+    if not os.path.isabs(drive_form):
+        if text.startswith("/"):
+            return None  # a POSIX path with no drive (`/tmp/x`) is outside the repository
+        cwd = hook.get("cwd")
+        base = cwd if isinstance(cwd, str) and os.path.isabs(cwd) else root
+        text = os.path.join(base, text)
+    try:
+        rel = tp.to_repo_relative(text, root)
+    except tp.PathError:
+        return None
+    return None if rel in (None, ".") else rel
+
+
+def refuse_shell_writes(command, hook, root, classes):
+    """Raise Refuse when a command line writes a settings.local.json (anywhere) or a path of one of `classes`."""
+    names = written_names(command)
+    config = None
+    for name in names:
+        if _names_settings_local(name):
+            raise Refuse("a shell command may not write %s: it is a governing file that can switch every guard "
+                         "off, and it changes only in a /trio window the CEO opens (I6)" % name)
+    if not classes:
+        return
+    for name in names:
+        rel = _write_rel(name, hook, root)
+        if rel is None:
+            continue
+        config = config or _config(root)
+        for probe in (rel, rel + "/x"):  # the second reads a folder as the place a file would land
+            cls = _class_of(probe, config)
+            if cls in classes:
+                what = ("a governing path: it changes only in a /trio window the CEO opens (I6)"
+                        if cls == "governing" else
+                        "a CEO-gated path: it changes only on a branch with the CEO's recorded go (I6)")
+                raise Refuse("a shell command may not write %s (%r): it is %s" % (rel, name, what))
 
 
 def _git(args):
@@ -304,7 +467,9 @@ def role_decide(role, hook, root):
     if not isinstance(tool_input, dict):
         raise Refuse("the call has no tool_input; the guard refuses")
     if kind == "command":
-        flags = _command_flags(_command(tool_input))
+        command = _command(tool_input)
+        refuse_shell_writes(command, hook, root, SHELL_CLASSES)
+        flags = _command_flags(command)
         if not (flags["merge"] or flags["pushes"]):
             return  # a plain command: nothing for a role guard to read
     config = _config(root)
@@ -391,7 +556,10 @@ def subagent_decide(hook, root):
                 raise Refuse("%s may not write the record folders (board/reviews, board/decisions): %s"
                              % (agent, rel))
     else:
-        flags = _command_flags(_command(tool_input))
+        command = _command(tool_input)
+        refuse_shell_writes(command, hook, root, [c for c in _name_list(entry, "no_write", agent)
+                                                  if c in SHELL_CLASSES])
+        flags = _command_flags(command)
         if entry.get("no_merge") is True and flags["merge"]:
             raise Refuse("%s never merges (I3); the TL merges through the merge tool" % agent)
         branches = _name_list(entry, "no_push_to", agent)

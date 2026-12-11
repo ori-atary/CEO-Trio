@@ -11,7 +11,8 @@ TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))
 import trio_paths as tp  # noqa: E402
 
-REAL_CONFIG = TOOLS.parent / ".claude" / "trio.json"
+# a fixture copy of the config's shape, not the repository's own .claude/trio.json
+REAL_CONFIG = TOOLS / "fixtures" / "trio_config.json"
 CONFIG = {
     "paths": {
         "code": ["skills/**/*.py", "install.ps1", "tools/**"],

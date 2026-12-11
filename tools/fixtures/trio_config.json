@@ -1,0 +1,67 @@
+{
+  "status": "a frozen copy of the shape of .claude/trio.json, read by the tests so a change to the real config cannot break them",
+  "integration_branch": "main",
+  "paths": {
+    "code": [
+      "skills/**/*.py",
+      "install.ps1",
+      "tools/**"
+    ],
+    "docs": [
+      "README.md",
+      "NOTICE",
+      "docs/**",
+      "board/**"
+    ],
+    "ceo_gated": [
+      "skills/trio/STANDARD.md",
+      "skills/*/SKILL.md",
+      "CLAUDE.md",
+      "LICENSE"
+    ],
+    "governing": [
+      ".claude/**"
+    ]
+  },
+  "write_allowlist": {
+    "ceo-trio-cto": [
+      "board/BACKLOG.md",
+      "board/briefs/**",
+      "board/decisions/**",
+      "board/state/cto.md",
+      "docs/**"
+    ],
+    "ceo-trio-architect": [
+      "board/BACKLOG.md",
+      "board/state/architect.md",
+      "docs/**"
+    ],
+    "ceo-trio-tl": [
+      "board/BACKLOG.md",
+      "board/briefs/**",
+      "board/reviews/**",
+      "board/state/tl.md",
+      "docs/**"
+    ]
+  },
+  "readonly_agent_types": [
+    "Explore",
+    "Plan",
+    "claude-code-guide",
+    "web-fetch"
+  ],
+  "sub_agents": {
+    "ceo-trio-worker": {
+      "no_merge": true,
+      "no_push_to": [
+        "main"
+      ],
+      "no_write": "governing"
+    },
+    "ceo-trio-reviewer": {
+      "write_only_outside_repo": true,
+      "no_commit_or_push": true
+    }
+  },
+  "merge_road": "fixture"
+}

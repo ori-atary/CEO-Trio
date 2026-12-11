@@ -104,6 +104,31 @@ config refuses; there is no default config.
   sub-agent type; untested.
 - Not tested on Linux or macOS.
 
+## Shell writes to a governing path
+
+The file-tool rules above cover `Write` and `Edit`. A Bash or PowerShell command can write the same files, so both
+guards also read the command text for the plain write forms and refuse one that aims at a protected path. This guards
+against a mistake (an agent that redirects into `.claude/settings.local.json` to "fix" a setting), not against a
+determined agent.
+
+- **Refused:** a write to a `settings.local.json` in any folder (it outranks the committed settings and can switch every
+  guard off), for every caller, inside the repository or not; a write to a governing or CEO-gated path, for a role's
+  main window, and for a sub-agent whose `no_write` names that class (the worker's names `governing`). The reason names
+  the path and the rule (I6).
+- **Forms read:** the redirects `>`, `>>`, `1>`, `2>`, `&>`, `>|` (with or without a space before the path); `tee`,
+  `tee -a`; `cp`, `install`, `ln` (the destination, or the `-t` folder); `mv`, `rm`, `touch`, `truncate` (every
+  argument, because they change a source too); `sed -i`; `dd of=`; the PowerShell `Set-Content`, `Add-Content`,
+  `Out-File`, `New-Item`, `Copy-Item`, `Move-Item`, `Remove-Item` and their short aliases; the same inside
+  `bash -c '...'`. A target may be relative (read against the hook's `cwd`, so a worktree's `.claude/` is the
+  governing folder too), absolute in Windows form, with forward slashes, or as a Git Bash `/d/...` path.
+- **Passes:** commands that only read a governing file (`cat`, `grep`, `diff`), and `cp .claude/x /tmp/y`, whose
+  target is not protected.
+- **Limits (named, not closed):** a target built by a variable, a glob, `~`, a command substitution or a script
+  (`python -c`, a here-document piped to an interpreter, `xargs`, `find -exec`); a redirect whose path is a variable;
+  a path outside the plain name set that cannot be placed in the repository (it passes here, as other outside
+  paths do). `Set-Content` given `-Value` that merely mentions a governing path is not a write. The guard reads
+  text; a command that decides its target at run time gets past it.
+
 ## Locked out
 
 **What it looks like.** Every tool call in every window of the project is refused, with a failed hook as the reason.
