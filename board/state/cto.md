@@ -38,7 +38,9 @@ building.
     until then.
   - A2 (the guards) is merged at 5f95295 (round 2, 499 passed). Not armed until D; product acceptance after D's live
     tests. A3 (about $8) folds two Should-fixes, including a bare `git push` from main, which must be fixed.
-  - A3 failed round 1 at 978d6991 (`git push 2>&1` passed). Round 2 approved, about $4. Brief 1 projects to about $157.
+  - A3 failed round 2 at 67cac7f1 (`$(git branch --show-current)`). Approved: an allowlisted push form for workers
+    and unknown types, then one scoped review, about $6. A further failure holds for the CEO. The alarm has passed
+    (about $162-165). Earlier: A3 failed round 1 at 978d6991 (`git push 2>&1` passed). Brief 1 projects to about $157.
     $160 is an alarm, so keep building; at a projected pass of $180, hold brief 1 and wait for the CEO.
   - C failed round 1 at 2eccc819 (a crafted `-s ours` merge commit). Round 2 is approved: refuse merge commits on
     the branch, and refuse to run until lane D's nested patterns are on main. Brief 1 projects to about $145. C carries the mode, ignored-name and fast-forward checks
