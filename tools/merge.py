@@ -43,7 +43,14 @@ _SHA = re.compile(r"[0-9a-f]{40}\Z")
 _FOLD = trio_paths._FOLD
 _REGULAR_MODES = ("100644", "100755")
 _ABSENT = "000000"
-_PROTECTED_RECORDS = ("board/reviews/", "board/decisions/")
+MAIN_ONLY = "board"  # the roles write this folder on main; a branch never carries a name under it
+# The merge result's guard must start: its path in the result tree (one constant, so the rename can change it),
+# the sub-agent entry the hook runs, and how long each harmless call may take.
+GUARD_ENTRY = "tools/trio_guard.py"
+GUARD_ARGS = ("subagent",)
+GUARD_TIMEOUT = 30
+GUARD_PROBE_AGENT = "merge-tool-probe"
+INVISIBLE_CATEGORIES = ("Cf", "Co", "Cn", "Cs")
 _RESULT_LINE = re.compile(r"\d+ passed\b")
 _BAD_RESULT = re.compile(r"\b(failed|errors?)\b")
 _VERDICTS = ("PASS", "PASS-WITH-MINORS", "FAIL")
@@ -227,11 +234,11 @@ def read_blobs(repo, shas):
     for sha in shas:
         nl = data.index(b"\n", pos)
         header = data[pos:nl].split()
-        if len(header) == 3 and header[1] == b"blob":
+        if len(header) == 3:  # `<sha> <type> <size>`: the contents follow, whatever the type
             size = int(header[2])
-            out[sha] = data[nl + 1:nl + 1 + size]
+            out[sha] = data[nl + 1:nl + 1 + size] if header[1] == b"blob" else None
             pos = nl + 1 + size + 1
-        else:
+        else:  # `<name> missing`
             out[sha] = None
             pos = nl + 1
     return out
@@ -401,9 +408,10 @@ def check_paths(entries, config, ignored):
         if klass == "governing":
             reasons.append("%s is a governing path (or a name outside the plain set): it changes only in a /trio "
                            "window, never through the tool" % show(name))
-        if name.translate(_FOLD).startswith(_PROTECTED_RECORDS):
-            reasons.append("%s is a record: board/reviews and board/decisions reach main only as their owner's "
-                           "own commit, not inside a branch" % show(name))
+        folded = name.translate(_FOLD)
+        if folded == MAIN_ONLY or folded.startswith(MAIN_ONLY + "/"):
+            reasons.append("%s is under board/, which is main-only: the roles write it directly on main (briefs, "
+                           "state, reviews, decisions), never through a branch" % show(name))
     for name in sorted(ignored):
         reasons.append("%s is covered by the base's ignore rules: git would overwrite a local file there without "
                        "a word" % show(name))
