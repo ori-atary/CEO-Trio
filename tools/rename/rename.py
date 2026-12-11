@@ -47,6 +47,13 @@ def plan(repo, nm):
     return changes
 
 
+def check_anchors(repo, nm):
+    """Refuse to run when a keep anchor of the map matches nothing in its listed paths (before any write)."""
+    bad = lib.unmatched_anchors(repo, lib.tracked_files(repo), nm)
+    if bad:
+        raise lib.KeepRegionError("; ".join(bad))
+
+
 class UnreadableFile(Exception):
     pass
 
@@ -150,6 +157,7 @@ def main(argv=None):
               "tracked or committed by accident; give a path outside it" % args.patch_out, file=sys.stderr)
         return 2
     try:
+        check_anchors(repo, nm)
         changes = plan(repo, nm)
     except (lib.KeepRegionError, UnreadableFile) as e:
         print("error: %s" % e, file=sys.stderr)
