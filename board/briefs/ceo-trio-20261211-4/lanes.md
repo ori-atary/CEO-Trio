@@ -183,3 +183,5 @@ Then the cut-over: the freeze, the rename run, the delta review, the merge, and 
   - N6-fix Nice 1-5.
   - -rename-absent Nice 1-2.
   - The CTO skill's live-run relay (N3+D round 3, Nice 2).
+  - N2b-tail round 2 (`...-merge-checks-tail-94ad60cf.md`): Should 1 (probe the role entry with every tool), Should 2
+    (a hook script with no `role`/`subagent` word is not probed), Nice 1-4.
