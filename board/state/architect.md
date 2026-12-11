@@ -67,8 +67,14 @@ name a file outside the repository by a placeholder, never a machine path.
   `docs/atrio-cutover-runbook.md`, on its branch under review: when it merges, cite it from the section, keep it
   true and link it from the migration page. A10 (the standard ties role names to a folder name) is item 19, P2.
 - Lane N6 and its follow-up merged (`a11ea75`, `0b3d6bd`: the guard refuses plain shell writes to protected
-  paths). The section in `docs/trio-guard.md` holds against the code; one limit named (`cdbc365`). Finding A11
-  (the suite takes a quarter of an hour, and every merge will run it) is with the CTO to rank.
+  paths). The section in `docs/trio-guard.md` holds against the code; one limit named (`cdbc365`): a folder
+  rename by `Rename-Item` or `ren` passes. Lane N6-fix (`issue/ceo-trio-20261211-4-guard-fix`) closes it: when
+  it merges, read the section against the code and drop the limit sentence if the lane left it. Finding A11 (the
+  suite takes a quarter of an hour, and every merge will run it) is ranked by the CTO (`aebdc29`).
+- Finding A8 gained a forward line: all seven compactions of the three role windows on 2026-12-11 were idle
+  ones, and the gauge's 60 % line has not fired here once. Pointer sent to the CTO as `/architect/8`.
+- Not read into the docs yet: the CEO's rulings extending invisible text to control characters (`3234c25`) and
+  on who may start a Claude session (`9778747`). Check `docs/merge-tool.md`'s planned list against the first.
 - `docs/harness-facts.md` has cited rows for the hook matcher, frontmatter hooks, `onFailure` and `env`
   (`888c3c7`), asked for by the review of lane N3+D, and four open questions. Lane N5 prepares the one fixture
   run I advised: move its results into the facts table. The runbook now reopens the governance window after it
@@ -95,6 +101,7 @@ name a file outside the repository by a placeholder, never a machine path.
 - The TL's results of the lock-out test (runs 1 to 4) and of the lock-out drill: recorded in the guard doc.
 - My own `ceo-trio-20261211-4/architect/5` (the article), `/6` (the seat folder in the runbook's step 7) and
   `/7` (the hook rows and a test before arming): all acked by the TL.
+- The TL's note that lane N6-fix closes the rename limit: answered (the branch must be rebased over `cdbc365`).
 - The CTO's check-in and its rulings on A1 to A3 (no ids; not consequential messages).
 
 ## Messages drafted, not sent
@@ -132,19 +139,14 @@ name a file outside the repository by a placeholder, never a machine path.
   from the installation profile, with no file written. Its result goes into the advice, labelled "tested".
 
 ## Checklist
-- [x] The TL's seat-file consult answered.
-- [x] The TL's record-format consult answered.
 - [ ] After each merge of the brief: move that lane's part of the consult answer into the tool's own doc under
       `docs/`, fix what the merge made untrue, and move each settled open question in `docs/harness-facts.md` into
       the facts table with its test and the Claude Code version.
-- [x] Backlog item 9: `docs/adopting.md` (install, status, layout). A7 was accepted by the CTO.
 - [ ] Keep `docs/adopting.md`'s status table true after each merge: the guards, the merge tool, the test count.
       Done for lane A1 (the path-class module, `1b0d3e0`): `docs/path-classes.md` read against the code and true.
       Done for lane A2 (the guards, `5f95295`): `docs/trio-guard.md` read against the code; two limits from its
       review added; its live-test facts moved into `docs/harness-facts.md`. Suite on `main`: 499 passed.
       Done up to `603cbe3`: `docs/adopting.md` records 1424 passed and 4 skipped; every merged tool has its row.
-- [x] The CEO's rulings on gaps 1 to 3 recorded in `docs/standard-vs-readme.md` ("Rulings").
-- [x] Gap 3 closed (lane F merged at `bd057c9`); gaps 4 and 7 closed by the CEO's README rewrite (`bf8661f`).
 - [ ] Close gaps 1 and 2 once the README's text changes; they belong in lane R's draft of brief
       `ceo-trio-20261211-2`, which the CEO approves.
 - [ ] The live-test rows of `docs/harness-facts.md` re-run on the installed Claude Code version (raise with the CTO

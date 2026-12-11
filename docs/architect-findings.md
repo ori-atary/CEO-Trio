@@ -44,6 +44,30 @@ and no role was awake to message another. I did not read the transcripts, so thi
 near 65 %". Recommended text: name the second road, an idle compaction at any fill, and say that the boot is the same
 and that the state file may then be older than the window's last work.
 
+**2026-12-11, later: a day of transcripts, read.** The three role windows of this repository had seven compactions
+between them on 2026-12-11 (Claude Code 2.1.345). Every one was an idle compaction:
+
+| Window | Compactions | Tokens at each | Idle before each |
+|---|---|---|---|
+| Architect | 4 | 479,000, 322,000, 279,000, 263,000 | 54 to 55 minutes |
+| one Opus window | 2 | 501,000, 210,000 | 54 minutes |
+| the other Opus window | 1 | 410,000 | 54 minutes |
+
+"Idle before each" is the time from the window's last turn entry to the compaction's record, less the compaction's
+own run of about a minute to a minute and a half.
+
+- The gauge's 60 % line (about 580,000 tokens) did not fire once in any of the three windows, and no compaction came
+  near the 65 % point. Each window was launched with the `--autocompact` flag, and the gauge's `status` reports this
+  window healthy.
+- So the re-boot half of the in-place cycle has run here seven times, and the hand-over half has not run here at
+  all. In this repository the cycle rests, for that half, on the gauge's tests and on the live test recorded in
+  `docs/harness-facts.md`, not on a day's use.
+- A window that works in bursts with waits of an hour between them never reaches the line: each wait resets it to
+  about 70,000 tokens.
+
+The recommendation stands, with more weight on its first point: with this way of working, the state file written
+before a wait **is** the hand-over. For backlog item 16 and the evidence item ranked at `f3f07ed`.
+
 ## A9 (2026-12-11): an armed guard can lock the whole project, and no page says how to get back in
 
 **Found while answering consult `ceo-trio-20261211-4/cto/1`; it is not about the rename only.**
