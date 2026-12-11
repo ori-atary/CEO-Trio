@@ -144,3 +144,9 @@ can then never merge through the tool at all. The guard side is unchanged. Then 
   governing and `**/CLAUDE.md` CEO-gated in `.claude/trio.json`; consider `.mcp.json`.
 - Lane C's brief takes the Architect's three merge items (`docs/consults/ceo-trio-20261211-1-20.md`) and lists names
   with `git diff --raw -z --no-renames`; its reviewer judges "no crafted name merges unreviewed" strictly.
+
+## Lane A3 (TL finding from A2's round-2 review; before lane D's patch is applied)
+A2 merges at its reviewed head 72472c64. Two Should-fixes become lane A3, class standard, fixed before the guard is
+armed: the `merge.py` pattern refuses honest reads and `git add` of the merge tool (it would block lane C's own
+follow-up work once armed); and a push with an implicit target from a checkout on `main` is not caught (fix, or name
+the limit). Verdict: `board/reviews/issue-ceo-trio-20261211-1-guards-72472c64.md`.
