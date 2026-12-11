@@ -388,3 +388,23 @@ def test_stage2_renames_repairs_the_worktree_remakes_links_copies_the_project_fo
 def test_stage2_can_be_skipped(tmp_path, src, files):
     code, log = go(tmp_path, src, files, '--no-stage2')
     assert code == 0 and 'local:stage2-' not in log
+
+
+def test_a_pre_rename_patch_is_applied_before_the_script_and_a_bad_one_stops_the_run(tmp_path, src, files):
+    (files / 'pre.patch').write_text('diff --git a/PRE.txt b/PRE.txt\nnew file mode 100644\n--- /dev/null\n+++ b/PRE.txt\n@@ -0,0 +1 @@\n+p\n')
+    code, log = go(tmp_path, src, files, '--pre-rename-patch', str(files / 'pre.patch'))
+    order = [l.split()[2].split(':', 1)[1].rstrip(':') for l in log.splitlines() if l.startswith('[')]
+    assert code == 0 and order.index('pre-rename-patch') < order.index('rename'), log
+    (files / 'pre2.patch').write_text('not a patch\n')
+    code, log = go(tmp_path, src, files, '--pre-rename-patch', str(files / 'pre2.patch'), work='work2')
+    assert code == 1 and 'FAIL local:pre-rename-patch' in log and 'local:rename' not in log
+
+
+def test_a_test_that_must_be_live_fails_when_it_skips(tmp_path, src, files):
+    (src / 'tools').mkdir(exist_ok=True)
+    (src / 'tools' / 'test_live.py').write_text('def test_a():\n    assert True\n')
+    (src / 'tools' / 'test_dormant.py').write_text('import pytest\n\n@pytest.mark.skip(reason="x")\ndef test_b():\n    pass\n')
+    git(src, 'add', 'tools')
+    git(src, 'commit', '-q', '-m', 'tests')
+    code, log = go(tmp_path, src, files, '--no-skip-test', 'tools/test_live.py', '--no-skip-test', 'tools/test_dormant.py')
+    assert 'PASS local:live-test_live-py' in log and 'FAIL local:live-test_dormant-py' in log and code == 1

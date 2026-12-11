@@ -388,6 +388,16 @@ def rehearse(t, a, log):
             return t.git('commit', '-q', '-m', message)
         return 0, ''
 
+    # 2b. patches the rename branch carries besides the script's output, applied first (the script then converts them)
+    for pp in a.pre_rename_patch:
+        rc, out = t.git('apply', '--index', t.to_target(pp))
+        if rc == 0:
+            rc, o = commit_if_dirty('rehearsal: pre-rename patch %s' % os.path.basename(pp))
+            out += o
+        if rc != 0:
+            return w('FAIL', 'pre-rename-patch', '%s: rc=%s: %s' % (os.path.basename(pp), rc, _last(out)), out) and False
+        w('PASS', 'pre-rename-patch', '%s applied and committed' % os.path.basename(pp), out)
+
     # 3. the rename script
     rc, out = t.run([py, t.to_target(a.rename_script)] + list(a.rename_arg), cwd=t.repo)
     if rc == 0:
@@ -518,6 +528,23 @@ def rehearse(t, a, log):
     probs = links_problems(s) if s else ['snapshot failed: ' + _last(o)]
     ok &= w('PASS' if not probs else 'FAIL', 'check-links', '; '.join(probs) or 'every skill link matches the checkout', o)
     ok &= dry_run_no_change('check-dry-run')
+
+    # 6b. tests that must be live after the cut-over (a skip is a failure), and the merge tool's guard-start check
+    for tp in a.no_skip_test:
+        rc, out = t.run([py, '-m', 'pytest', tp, '-q', '-rs', '-p', 'no:cacheprovider'], cwd=t.repo)
+        m = re.search(r'(\d+) passed', out)
+        skipped = re.search(r'(\d+) skipped', out)
+        good = rc == 0 and m is not None and skipped is None
+        ok &= w('PASS' if good else 'FAIL', 'live-' + re.sub(r'\W+', '-', os.path.basename(tp)).strip('-'),
+                ('%s passed, none skipped' % m.group(1)) if good else 'rc=%s, %s' % (rc, _last(out, 300)), out)
+    code = ('import json,os,sys,tempfile,types\nrepo=sys.argv[1]\nsys.path.insert(0,os.path.join(repo,"tools"))\nimport merge\n'
+            'cfg=None\nfor n in ("atrio.json","trio.json"):\n f=os.path.join(repo,".claude",n)\n if os.path.isfile(f):\n  cfg=json.load(open(f))\n  break\n'
+            'if cfg is None:\n print("no config"); sys.exit(4)\n'
+            'root=tempfile.mkdtemp()\ntry:\n merge.check_guard_starts(types.SimpleNamespace(root=root,path=repo),cfg)\n'
+            'except merge.Refusal as e:\n print("REFUSED: %s"%e); sys.exit(2)\nprint("guard starts on the result")')
+    if os.path.isfile(os.path.join(a.checkout, 'tools', 'merge.py')) or a.guard_start_check:
+        rc, out = t.run([py, '-c', code, t.repo])
+        ok &= w('PASS' if rc == 0 else 'FAIL', 'check-guard-start', _last(out, 300), out)
 
     # 7. the headless boots (phase 2; only when asked)
     if a.boot_role:
@@ -697,6 +724,9 @@ def main(argv=None):
     r.add_argument('--arming-var', default='ATRIO_PY', help='the interpreter variable set in the untracked local settings and checked before the patch (the patch\'s settings write arms the guards); empty to skip, which a patch that arms refuses')
     r.add_argument('--readme-line-regex', default=r'^ATRIO is mid-rename:.*$', help='the README\'s temporary first line, deleted as the rename branch\'s fourth piece; skipped when absent')
     r.add_argument('--no-stage2', dest='stage2', action='store_false', help='skip the rehearsal of step 12 (the folder rename, with its own undo)')
+    r.add_argument('--pre-rename-patch', action='append', default=[], metavar='FILE', help='a git diff applied to the fixture before the rename script runs (lane E\'s CLAUDE.md change, for one); repeatable')
+    r.add_argument('--no-skip-test', action='append', default=[], metavar='PATH', help='a test file that must run with no skip after the cut-over (the name check, the governing tests); repeatable')
+    r.add_argument('--guard-start-check', action='store_true', help='run the merge tool\'s guard-start check on the result even when the source checkout has no tools/merge.py')
     r.add_argument('--installer', help='lane N1\'s install.py: a file path outside the fixture is copied over the fixture\'s install.py '
                                        '(default: the fixture\'s own, relative path accepted)')
     r.add_argument('--name-check', help='a script that exits non-zero when an old identifier remains; run as <py> SCRIPT in the fixture')
