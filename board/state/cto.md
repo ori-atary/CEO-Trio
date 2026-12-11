@@ -71,6 +71,10 @@ without a verdict (item 17). Spend has not moved since the hold.
   brief 1's grant raised to $210 (`...-grant-raise-ceo-trio-20261211-1.md`), alarm $195. Next CEO asks: the `/trio`
   window when lane D's patch has passed review; the `SKILL.md` gos (G, T) as one ask; the README text.
 
+- **ATRIO rename, brief `ceo-trio-20261211-4`, $120** (`...-atrio-rebrand.md`): discovery consult to the Architect
+  now (`-4/cto/1`); lanes after brief 1's lane D; one cut-over in the CEO's `/trio` window, where the CEO renames the
+  GitHub repository; then brief 2's public lanes under ATRIO. No alias for `/trio`.
+
 ## Messages received, not yet handled
 
 ## Messages sent, not yet acknowledged
