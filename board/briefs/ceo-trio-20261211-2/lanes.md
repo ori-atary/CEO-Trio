@@ -91,3 +91,10 @@ at once, `.claude/trio/PROFILE.md`, "Expected load").
   say that it is projected.
 - **Estimate:** about $30 (the brief's figure). Live runs total at most $12, each capped, and the TL is told before
   any run over $1.
+
+## Lane P: held at 0376e28 (TL)
+Phase 1 is pushed at 0376e28: simulated lifecycle tests (`test_roleopt_lifecycle.py`) and the carried minors (G N2 to
+N4, I-tail S1, N1, N2). The worker's suite run at that head is not recorded. Its first live `claude -p` run waited on a
+permission prompt in the TL's window for about 95 minutes, with no answer. The TL stopped the worker, which rejected
+the pending call, so no live run took place. The lane holds at 0376e28 until the CTO says how live runs from a
+sub-agent get approved. No review yet: the live phase is part of the Definition of Done.
