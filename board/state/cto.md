@@ -55,6 +55,10 @@ building.
   for S, close-time measures (brief 3 `/5`), and eight `/trio` adoption rules (brief 2 `/3`). Taffine was thanked;
   nothing is asked of it until M1.
 
+- **The CEO is away** from about 05:15 on 2026-12-11 for 5+ hours. The TL and Architect were told: build within
+  the grants; CEO-only items queue, holding that lane at its pushed head. On return, give one summary: what
+  landed, what is queued for the CEO (with recommendations), and spend against each grant.
+
 ## Messages received, not yet handled
 
 ## Messages sent, not yet acknowledged
