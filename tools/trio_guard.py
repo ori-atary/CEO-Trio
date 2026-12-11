@@ -352,7 +352,7 @@ def subagent_decide(hook, root):
         branches = _name_list(entry, "no_push_to", agent)
         if branches:
             integration = config.get("integration_branch", "main")
-            targets = branches + ([integration] if isinstance(integration, str) else [])
+            targets = list(dict.fromkeys(branches + ([integration] if isinstance(integration, str) else [])))
             if any(_pushes_to(rest, targets) for rest in flags["pushes"]):
                 raise Refuse("%s never pushes to %s (I3)" % (agent, " or ".join(targets)))
         if entry.get("no_commit_or_push") is True and flags["git"] & set(REVIEWER_GIT_REFUSED):

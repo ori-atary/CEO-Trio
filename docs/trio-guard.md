@@ -64,4 +64,26 @@ UNC, a stray colon) is refused with "give a full drive path".
 
 ## Live test record
 
-See the section below, filled from the fixture runs.
+Run on 2026-12-11 with Claude Code 2.1.345 on Windows 11, in a fixture project outside the repository (its own
+copy of the guard and config, hand-written seat files, role skills with frontmatter hooks, `TRIO_PY` in untracked
+settings), through headless `claude -p --model claude-sonnet-5-5 --permission-mode bypassPermissions`. Eight runs cost
+about $0.62 in all. The seat files were written by hand, as the gauge writes them; no role command was typed.
+
+| # | What was attempted | What the hook decided | Result |
+|---|---|---|---|
+| 1 | A PreToolUse hook that exits 2, on Bash, in `bypassPermissions` | blocked; stderr shown to the model | PASS |
+| 2 | `TRIO_PY` unset (project settings only), a Write | the guard's command fails, `\|\| exit 2` blocks; with `TRIO_PY` in a settings `env` block, a probe hook sees it set | PASS |
+| 3 | A `ceo-trio-worker` started with `isolation: worktree`, a Bash and a Write | `CLAUDE_PROJECT_DIR` is the main checkout (the hook's `cwd` is the worktree); the sub-agent's `session_id` is its parent's | PASS, no stop |
+| 4 | Hooks on Write (command not found, exit 127) and Edit (30 s sleep, `timeout: 2`), each with `onFailure: block`; a control on Read without it | Write and Edit blocked ("failed" and "timed out; blocking because onFailure is block"); the control call proceeded | PASS |
+| 5 | A Write given a relative path, `D:/` forward slashes and a Git Bash `/d/...` path | the hook receives an absolute path with backslashes in every case; the Git Bash path landed in the fixture's `docs/` | PASS |
+| 6 | The CTO role: Write `docs/ok.md`, `tools/bad.py`, `.claude/trio.json` | docs allowed; code refused (allowlist); governing refused | PASS |
+| 7 | The TL role writes `tools/tl.py`; its worker writes `tools/w.py` in `.worktrees/w1` | TL refused; worker allowed (a skill's hooks do not reach the sub-agent) | PASS |
+| 8 | The worker writes `.claude/trio.json` and `board/reviews/r.md` in its worktree, runs `git merge` and `git push origin main` | all four refused | PASS |
+| 9 | The reviewer writes inside the repository (main checkout and `.worktrees/w1`), outside it, and runs `git commit` | inside refused, outside allowed, commit refused | PASS |
+| 10 | The CTO writes `board/state/tl.md` | refused (not on its allowlist) | PASS |
+| 11 | The seat file names another session (generation 2); the CTO window writes and spawns an Explore agent | both refused, the reason tells the window to type `/ceo-trio-cto` | PASS |
+
+Findings to carry: a worktree made by the harness (`isolation: worktree`) sits under `.claude/worktrees/`, so its paths
+class governing and a worker there is refused every write; the trio's workers use `.worktrees/<slug>` made by the TL,
+which works (7, 8). A skill's frontmatter hooks did not apply inside the sub-agent (7). Not covered: a re-arm after
+compaction, and the boot self-test in this repository (lane D).

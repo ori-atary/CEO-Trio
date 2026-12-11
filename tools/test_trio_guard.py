@@ -344,6 +344,11 @@ def test_worker_allowed_writes(root, tail):
     tg.subagent_decide(call("Edit", agent=W, file_path=p(root, tail)), str(root))
 
 
+def test_worker_push_refusal_names_each_branch_once(root):
+    reason = refused(tg.subagent_decide, call("Bash", agent=W, command="git push origin main"), str(root))
+    assert reason.count("main") == 1
+
+
 def test_worker_outside_repo_and_bad_path(root, tmp_path):
     tg.subagent_decide(call("Write", agent=W, file_path=str(tmp_path / "outside" / "a")), str(root))
     assert "full drive path" in refused(tg.subagent_decide, call("Write", agent=W, file_path="a.py"), str(root))
