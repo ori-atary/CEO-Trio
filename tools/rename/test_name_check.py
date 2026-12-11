@@ -57,7 +57,7 @@ def test_flags_upper_case_in_identifier_positions(text):
 
 @pytest.mark.parametrize("text", [
     "# ATRIO, The Agentic Trio", "The ATRIO standard", "ATRIO's guard.", "set ATRIO_PY=python", "ATRIO_STATE_DIR2",
-    "ATRIO, the standard - and more", "(ATRIO)", "Skills/ATRIO/Skill.MD", "ATRIO.\nATRIO",
+    "ATRIO, the standard - and more", "(ATRIO)", "Skills/ATRIO/Skill.MD", "ATRIO.\nATRIO", '<img alt="ATRIO">', 'the rule is "ATRIO" for the brand',
 ])
 def test_passes_upper_case_brand_and_env_prefix(text):
     assert not v(text), text

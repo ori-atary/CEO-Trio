@@ -269,6 +269,14 @@
     {
       "pattern": "ATRIO(?=/Skill\\.MD)",
       "reason": "the guard's case-insensitivity test: an upper-case path segment is the point of the test data (Skills/ATRIO/Skill.MD)"
+    },
+    {
+      "pattern": "alt=\"ATRIO\"",
+      "reason": "an image's alt text names the brand"
+    },
+    {
+      "pattern": "\"ATRIO\"(?= for the brand)",
+      "reason": "the casing rule quoted in prose: the word in capitals, named as a word"
     }
   ],
   "path_rules": [
