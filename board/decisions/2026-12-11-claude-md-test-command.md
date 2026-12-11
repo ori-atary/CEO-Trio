@@ -3,6 +3,8 @@ date: 2026-12-11
 kind: go
 brief: ceo-trio-20261211-1
 paths: [CLAUDE.md]
+branch: issue/ceo-trio-20261211-1-claude-md
+head: 33df433a47030935a6155056607d8b9269c8b386
 ---
 # CLAUDE.md: the test command's pointer and the vision line
 
@@ -24,3 +26,7 @@ It carries out `board/decisions/2026-12-11-roadmap-and-vision.md`. Nothing else 
 
 The go binds to a branch and head (the format of `docs/consults/ceo-trio-20261211-1-3.md` §7). The CTO adds both keys
 once the reviewed head exists. Until then this go does not count.
+
+**Bound to its head** on 2026-12-11: the reviewer found the diff at `33df433a` to be exactly the two approved
+changes, with the vision line matching byte for byte
+(`board/reviews/issue-ceo-trio-20261211-1-claude-md-33df433a.md`).

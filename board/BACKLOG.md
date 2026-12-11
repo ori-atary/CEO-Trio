@@ -4,6 +4,9 @@ Ranked by the CTO. P0: authority, safety, integrity. P1: scrutiny, recovery, ado
 
 **In flight:** items 1, 1b, 2 and 3 under brief `ceo-trio-20261211-1` (2026-12-11).
 
+**Done:** item 9, as `docs/adopting.md` (f856417). Item 10, as `docs/standard-vs-readme.md` (c97a7b2): gaps 1 to 3 ruled
+by the CEO; gap 4 waits for item 7.
+
 **Milestones** (the CEO's direction, `board/decisions/2026-12-11-roadmap-and-vision.md`):
 - M1, proven at home: items 1, 1b, 2 and 3 accepted; the CEO's `/trio` window here arms the guards and audits clean.
 - M2: the first adopting project, through `/trio` mode A (items 5 and 11).
@@ -16,10 +19,8 @@ Ranked by the CTO. P0: authority, safety, integrity. P1: scrutiny, recovery, ado
 | 2 | P0 | **The merge tool** (`tools/merge.py`): accepts a PR only on STANDARD §6's acceptance conditions, reading verdicts and per-finding waivers from `board/reviews/` and the CEO's go from `board/decisions/`. It merges in a scratch worktree, pushes, fast-forwards the main checkout, and is safe to re-run. | M |
 | 3 | P0 | **Role skills arm the guard** once item 1 lands: frontmatter hooks plus the boot self-test (a `/trio` window, since `.claude/**` is governing). Each role skill points at `.claude/trio.json` for its write limits instead of repeating a wider list (finding A2). |  S |
 | 4 | P1 | **`docs/harness-facts.md`**: the verified Claude Code behaviours the standard rests on, with the test or the doc behind each, and the version. First: a hook's input carries `session_id`; UserPromptSubmit's `prompt` carries the typed `/<role>`; the role's shell has `CLAUDE_CODE_SESSION_ID` (finding A3). Lanes A and B of `ceo-trio-20261211-1` verify the first two live. | S |
-| 5 | P1 | **Adoption guide** for a project with an older trio: the audit-then-migrate path of `/trio` mode A, keeping live roles running. | S |
+| 5 | P1 | **Adoption guide** for a project with an older trio: the audit-then-migrate path of `/trio` mode A, keeping live roles running. It includes a template of the installation profile (`LOCAL.md`) for an adopter on another machine (the Architect's note on item 9). | S |
 | 6 | P1 | **Evaluate `claude --agent`** as the role launch, which makes the restrictions a launch property rather than a skill hook. | S |
-| 9 | P1 | **Install, status and layout for an adopter,** in a page under `docs/` (finding A7). The README is the CEO's vision, and no role edits it. "Getting started" covers use; the page covers install (`install.ps1` and the installation profile), what is built and what is not, and the layout. The Architect's. If the CEO wants it, the CEO links it from the README. | S |
-| 10 | P1 | **The vision is read.** `README.md` is the CEO's vision; the standard and skills are normative. The Architect lists every place where the standard and the README disagree, for the CEO to decide. The `CLAUDE.md` vision line is lane E (`ceo-trio-20261211-1/7`, with the CEO's go). The roles' boot and `/trio` pointing to the README go to the `/trio` window. Needed before M2. | S |
 | 11 | P1 | **Adoption in the two other projects (M2, M3),** one at a time, each through `/trio` mode A in a window the CEO opens there. Each project's audit stays in its own repository; its lessons come back here as backlog items. Starts after M1. | M |
 | 12 | P2 | **Role windows in the VS Code extension's own panel.** The documented road today is the CLI run in VS Code's integrated terminal, which keeps the launch flags. For the panel, two things are not documented: the auto-compact threshold (no `--autocompact`; the `CLAUDE_CODE_AUTO_COMPACT_WINDOW` and `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` env vars are documented, but not for the extension) and cross-session messages. Test both live before any role runs in the panel. Record the results in `docs/harness-facts.md`. | S |
 | 7 | P2 | **`tools/trio_metrics.py`** (STANDARD §10): lead time, review rounds, cost per accepted deliverable, the CEO's operational interventions per week, read from git and session transcripts. | M |
