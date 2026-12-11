@@ -41,6 +41,14 @@ Architect and changes with every merge.
 config folder: a directory junction on Windows (no privilege needed), a symbolic link elsewhere. It creates the
 profile if none exists. It changes nothing else: no settings, no hooks, no other skill. It prints what it changed.
 
+**Two generations of names.** The installer knows the old names (`skills/trio`, profile folder `ceo-trio/`) and
+the new ones (`skills/atrio`, profile folder `atrio/`), and makes the machine match the checkout it is run from.
+Run in a checkout of the other generation, it removes the other generation's skill link when it is a link to this
+checkout's own folder (anything else there is reported and left), renames the other generation's profile folder to
+this one's name in one rename (if both folders exist it changes nothing and says so), then makes its links. So
+"pull, run it" migrates, and "put the checkout back, run it" undoes. `--old-checkout <path>` names a checkout folder
+that has since been renamed: links that point into it count as ours and are remade.
+
 **Checks, before any change:** Python 3.13 or later (the tests run on 3.14 only), `git`, `claude` (a version older
 than 2.1.340, the lowest verified, is a warning), and on Windows Git for Windows' own `bash`.
 

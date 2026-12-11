@@ -60,7 +60,7 @@ def test_config_dir_honours_env_and_override(monkeypatch, tmp_path):
 def test_fresh_install_links_and_creates_profile(cfg):
     code, out = run(cfg)
     assert code == 0, out
-    for name in install.SKILLS:
+    for name in install.skills_of(REPO):
         assert install.classify(link_of(cfg, name), os.path.join(REPO, 'skills', name)) == 'ours'
         assert os.path.isfile(os.path.join(link_of(cfg, name), 'SKILL.md'))
     prof = os.path.join(cfg, 'ceo-trio', 'LOCAL.md')
@@ -130,7 +130,7 @@ def test_uninstall_removes_only_our_links(cfg, tmp_path):
     open(os.path.join(foreign, 'f'), 'w').write('x')
     lines = []
     assert install.uninstall(REPO, cfg, out=lines.append) == 0
-    for name in install.SKILLS:
+    for name in install.skills_of(REPO):
         assert not os.path.lexists(link_of(cfg, name))
         assert os.path.isfile(os.path.join(REPO, 'skills', name, 'SKILL.md'))  # targets intact
     assert os.path.isfile(os.path.join(foreign, 'f'))
@@ -287,10 +287,10 @@ def test_uninstall_reports_a_partial_failure(cfg, monkeypatch):
     assert install.uninstall(REPO, cfg, out=lines.append) == 1
     out = '\n'.join(lines)
     assert 'FAILED: OSError: injected removal failure' in out
-    assert 'while removing: ' + link_of(cfg, install.SKILLS[1]) in out
-    assert 'Removed before the failure:' in out and link_of(cfg, install.SKILLS[0]) in out
-    assert not os.path.lexists(link_of(cfg, install.SKILLS[0]))
-    assert os.path.lexists(link_of(cfg, install.SKILLS[1]))  # the failed one is still there
+    assert 'while removing: ' + link_of(cfg, install.COMPACTION) in out
+    assert 'Removed before the failure:' in out and link_of(cfg, install.skills_of(REPO)[0]) in out
+    assert not os.path.lexists(link_of(cfg, install.skills_of(REPO)[0]))
+    assert os.path.lexists(link_of(cfg, install.COMPACTION))  # the failed one is still there
 
 
 @pytest.mark.parametrize('what', ['install', 'uninstall'])
@@ -318,3 +318,236 @@ def test_replace_plan_shows_where_a_link_points(cfg, tmp_path):
     install.make_link(link_of(cfg, 'trio'), str(other))
     code, out = run(cfg, '--dry-run', '--replace')
     assert code == 0 and 'only the link moves' in out and os.path.realpath(str(other)) in out
+
+
+# ---- two generations of names: the installer converges on the checkout it is run from ----------------------------
+
+OLD, NEW = ('trio', 'ceo-trio'), ('atrio', 'atrio')
+
+
+@pytest.fixture
+def checkout(tmp_path):
+    """A fixture checkout (never the real one) that can be put in either generation, in place, as a pull would."""
+    import shutil
+    src_skill = install.skills_of(REPO)[0]
+    root = tmp_path / 'checkout'
+    shutil.copytree(os.path.join(REPO, 'skills', src_skill), str(root / 'skills' / OLD[0]),
+                    ignore=shutil.ignore_patterns('__pycache__'))
+    shutil.copytree(os.path.join(REPO, 'skills', install.COMPACTION), str(root / 'skills' / install.COMPACTION),
+                    ignore=shutil.ignore_patterns('__pycache__'))
+
+    class Checkout:
+        path = str(root)
+        gen = OLD
+
+        def put(self, gen):
+            if gen != self.gen:
+                os.rename(os.path.join(self.path, 'skills', self.gen[0]), os.path.join(self.path, 'skills', gen[0]))
+                self.gen = gen
+
+        def run(self, cfg, *args, old=None):
+            lines = []
+            code = install.install(self.path, cfg, replace='--replace' in args, dry_run='--dry-run' in args,
+                                   out=lines.append, old_checkout=old)
+            return code, '\n'.join(lines)
+    return Checkout()
+
+
+def profile_of(cfg, gen):
+    return os.path.join(cfg, gen[1], 'LOCAL.md')
+
+
+def test_fresh_install_in_each_generation(checkout, cfg):
+    for gen in (OLD, NEW):
+        c = cfg + '-' + gen[0]
+        checkout.put(gen)
+        code, out = checkout.run(c)
+        assert code == 0, out
+        assert os.path.isfile(os.path.join(link_of(c, gen[0]), 'SKILL.md'))
+        assert os.path.isfile(os.path.join(link_of(c, install.COMPACTION), 'SKILL.md'))
+        assert install.profile_values(open(profile_of(c, gen), encoding='utf-8').read())['python'] == sys.executable
+        other = OLD if gen == NEW else NEW
+        assert not os.path.lexists(link_of(c, other[0]))
+        assert other[1] == gen[1] or not os.path.lexists(os.path.join(c, other[1]))
+
+
+def test_old_install_new_checkout_migrates(checkout, cfg):
+    assert checkout.run(cfg)[0] == 0
+    prof = profile_of(cfg, OLD)
+    open(prof, 'a').write('\nmy private notes\n')
+    os.makedirs(os.path.join(cfg, 'ceo-trio', 'backup-20260101-000000'))
+    open(os.path.join(cfg, 'ceo-trio', 'backup-20260101-000000', 'b.txt'), 'w').write('b')
+    os.makedirs(os.path.join(cfg, 'ceo-trio', 'private'))
+    text = open(prof, encoding='utf-8').read()
+    checkout.put(NEW)  # the pull: the old link now dangles
+    assert not os.path.exists(link_of(cfg, 'trio')) and os.path.lexists(link_of(cfg, 'trio'))
+    code, out = checkout.run(cfg)
+    assert code == 0, out
+    assert not os.path.lexists(link_of(cfg, 'trio'))
+    assert install.classify(link_of(cfg, 'atrio'), os.path.join(checkout.path, 'skills', 'atrio')) == 'ours'
+    assert install.classify(link_of(cfg, install.COMPACTION),
+                            os.path.join(checkout.path, 'skills', install.COMPACTION)) == 'ours'
+    assert not os.path.lexists(os.path.join(cfg, 'ceo-trio'))
+    assert open(profile_of(cfg, NEW), encoding='utf-8').read() == text  # moved, not copied or edited
+    assert os.path.isfile(os.path.join(cfg, 'atrio', 'backup-20260101-000000', 'b.txt'))
+    assert os.path.isdir(os.path.join(cfg, 'atrio', 'private'))
+    assert 'removed link' in out and 'renamed' in out
+    assert checkout.run(cfg)[1].count('Nothing changed') == 1  # a second run changes nothing
+
+
+def test_new_install_checkout_put_back_migrates_back(checkout, cfg):
+    checkout.put(NEW)
+    assert checkout.run(cfg)[0] == 0
+    open(profile_of(cfg, NEW), 'a').write('\nnotes\n')
+    text = open(profile_of(cfg, NEW), encoding='utf-8').read()
+    checkout.put(OLD)  # the undo: the checkout goes back
+    code, out = checkout.run(cfg)
+    assert code == 0, out
+    assert not os.path.lexists(link_of(cfg, 'atrio')) and not os.path.lexists(os.path.join(cfg, 'atrio'))
+    assert install.classify(link_of(cfg, 'trio'), os.path.join(checkout.path, 'skills', 'trio')) == 'ours'
+    assert open(profile_of(cfg, OLD), encoding='utf-8').read() == text
+    assert 'Nothing changed' in checkout.run(cfg)[1]
+
+
+@pytest.mark.parametrize('gen', [OLD, NEW])
+def test_already_right_changes_nothing(checkout, cfg, gen):
+    checkout.put(gen)
+    checkout.run(cfg)
+    before = snapshot(cfg)
+    code, out = checkout.run(cfg)
+    assert code == 0 and 'Nothing changed' in out and snapshot(cfg) == before
+
+
+def test_both_profile_folders_refuse_and_change_nothing(checkout, cfg):
+    assert checkout.run(cfg)[0] == 0
+    checkout.put(NEW)
+    os.makedirs(os.path.join(cfg, 'atrio'))
+    open(os.path.join(cfg, 'atrio', 'LOCAL.md'), 'w').write('already here')
+    before = snapshot(cfg)
+    code, out = checkout.run(cfg)
+    assert code == 1 and 'Both profile folders exist' in out and 'Nothing was changed' in out
+    assert snapshot(cfg) == before  # the old link stays, no new link, no rename
+    assert os.path.lexists(link_of(cfg, 'trio')) and not os.path.lexists(link_of(cfg, 'atrio'))
+
+
+def test_foreign_link_of_the_other_generation_is_reported_and_left(checkout, cfg, tmp_path):
+    checkout.put(NEW)
+    other = tmp_path / 'other'
+    other.mkdir()
+    os.makedirs(os.path.join(cfg, 'skills'))
+    install.make_link(link_of(cfg, 'trio'), str(other))
+    code, out = checkout.run(cfg)
+    assert code == 0, out
+    assert 'not ours' in out and link_of(cfg, 'trio') in out
+    assert os.path.realpath(link_of(cfg, 'trio')) == os.path.realpath(str(other))
+    assert os.path.isdir(str(other)) and os.path.lexists(link_of(cfg, 'atrio'))
+
+
+def test_real_folder_of_the_other_generation_is_reported_and_left(checkout, cfg):
+    checkout.put(NEW)
+    os.makedirs(link_of(cfg, 'trio'))
+    open(os.path.join(link_of(cfg, 'trio'), 'mine.txt'), 'w').write('keep me')
+    code, out = checkout.run(cfg)
+    assert code == 0 and 'not ours' in out
+    assert open(os.path.join(link_of(cfg, 'trio'), 'mine.txt')).read() == 'keep me'
+
+
+def test_a_link_to_another_checkout_is_not_ours(checkout, cfg, tmp_path):
+    """A dangling link whose stored target is some other path is foreign too: the stored target decides."""
+    import shutil
+    checkout.put(NEW)
+    gone = tmp_path / 'elsewhere'
+    (gone / 'skills' / 'trio').mkdir(parents=True)
+    os.makedirs(os.path.join(cfg, 'skills'))
+    install.make_link(link_of(cfg, 'trio'), str(gone / 'skills' / 'trio'))
+    shutil.rmtree(str(gone))
+    assert os.path.lexists(link_of(cfg, 'trio')) and not os.path.exists(link_of(cfg, 'trio'))
+    code, out = checkout.run(cfg)
+    assert code == 0 and 'not ours' in out and os.path.lexists(link_of(cfg, 'trio'))
+
+
+def test_failed_check_in_a_migration_changes_nothing(checkout, cfg, monkeypatch, tmp_path):
+    checkout.run(cfg)
+    checkout.put(NEW)
+    before = snapshot(cfg)
+    monkeypatch.setattr(install.shutil, 'which', lambda n: None if n == 'git' else str(tmp_path / n))
+    code, out = checkout.run(cfg)
+    assert code == 1 and 'Nothing was changed' in out and snapshot(cfg) == before
+
+
+def test_checkout_with_both_or_neither_entry_skill_is_refused(checkout, cfg):
+    os.makedirs(os.path.join(checkout.path, 'skills', 'atrio'))
+    code, out = checkout.run(cfg)
+    assert code == 1 and 'both' in out and not os.path.exists(cfg)
+    import shutil
+    shutil.rmtree(os.path.join(checkout.path, 'skills', 'atrio'))
+    shutil.rmtree(os.path.join(checkout.path, 'skills', 'trio'))
+    code, out = checkout.run(cfg)
+    assert code == 1 and 'neither' in out and not os.path.exists(cfg)
+
+
+def test_migration_dry_run_prints_the_plan_and_changes_nothing(checkout, cfg):
+    checkout.run(cfg)
+    checkout.put(NEW)
+    before = snapshot(cfg)
+    code, out = checkout.run(cfg, '--dry-run')
+    assert code == 0 and 'remove the old-generation link' in out and 'rename the profile folder' in out
+    assert snapshot(cfg) == before
+
+
+def test_old_checkout_option_remakes_links_into_the_renamed_folder(checkout, cfg, tmp_path):
+    assert checkout.run(cfg)[0] == 0
+    text = open(profile_of(cfg, OLD), encoding='utf-8').read()
+    old_path = checkout.path
+    new_path = str(tmp_path / 'checkout-renamed')
+    os.rename(old_path, new_path)  # stage 2: the folder follows the new name; both links dangle
+    checkout.path = new_path
+    checkout.put(NEW)
+    # without the option the links are someone else's
+    before = snapshot(cfg)
+    code, out = checkout.run(cfg)
+    assert code == 1 and 'somewhere else' in out and snapshot(cfg) == before
+    # with it, they are ours: the old-generation link goes, the others are remade
+    code, out = checkout.run(cfg, old=old_path)
+    assert code == 0, out
+    assert not os.path.lexists(link_of(cfg, 'trio'))
+    for name in ('atrio', install.COMPACTION):
+        assert install.classify(link_of(cfg, name), os.path.join(new_path, 'skills', name)) == 'ours'
+    assert open(profile_of(cfg, NEW), encoding='utf-8').read() == text
+    assert 'Nothing changed' in checkout.run(cfg, old=old_path)[1]
+
+
+def test_old_checkout_option_same_generation(checkout, cfg, tmp_path):
+    assert checkout.run(cfg)[0] == 0
+    new_path = str(tmp_path / 'moved')
+    old_path = checkout.path
+    os.rename(old_path, new_path)
+    checkout.path = new_path
+    code, out = checkout.run(cfg, old=old_path)
+    assert code == 0 and out.count('remake') == 2, out
+    assert install.classify(link_of(cfg, 'trio'), os.path.join(new_path, 'skills', 'trio')) == 'ours'
+
+
+def test_old_checkout_option_leaves_a_link_into_a_third_place(checkout, cfg, tmp_path):
+    os.makedirs(os.path.join(cfg, 'skills'))
+    third = tmp_path / 'third'
+    third.mkdir()
+    install.make_link(link_of(cfg, 'trio'), str(third))
+    code, out = checkout.run(cfg, old=str(tmp_path / 'nowhere'))
+    assert code == 1 and 'somewhere else' in out
+    assert os.path.realpath(link_of(cfg, 'trio')) == os.path.realpath(str(third))
+
+
+def test_uninstall_of_the_new_generation_keeps_its_meaning(checkout, cfg):
+    checkout.put(NEW)
+    checkout.run(cfg)
+    lines = []
+    assert install.uninstall(checkout.path, cfg, out=lines.append) == 0
+    assert not os.path.lexists(link_of(cfg, 'atrio')) and not os.path.lexists(link_of(cfg, install.COMPACTION))
+    assert os.path.isfile(profile_of(cfg, NEW))
+    assert os.path.join(cfg, 'atrio') in '\n'.join(lines)
+
+
+def test_cli_old_checkout_flag(checkout, cfg, tmp_path, capsys):
+    assert install.main(['--config-dir', cfg, '--dry-run', '--old-checkout', str(tmp_path / 'x')]) == 0
+    assert 'Dry run' in capsys.readouterr().out

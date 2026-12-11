@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
 """Install, update-check or remove CEO Trio's two entry-point skills in a Claude Code config folder.
 
-Usage:  <python> install.py [--replace] [--dry-run] [--config-dir DIR]
+Usage:  <python> install.py [--replace] [--dry-run] [--config-dir DIR] [--old-checkout PATH]
         <python> install.py --uninstall [--config-dir DIR]
 
-It links skills/trio and skills/compaction-roleopt of this checkout into <config>/skills (a directory junction on
-Windows, a symbolic link elsewhere), and creates <config>/ceo-trio/LOCAL.md from skills/trio/LOCAL.example.md when
-no profile exists. It checks everything and prints the plan before it changes anything; a failed check changes
-nothing. It never edits an existing profile, settings or hooks, and it never deletes what it did not make.
-Standard library only.
+It links the checkout's entry skill (skills/trio or skills/atrio, see GENERATIONS) and skills/compaction-roleopt
+into <config>/skills (a directory junction on Windows, a symbolic link elsewhere), and creates the profile
+<config>/<profile folder>/LOCAL.md from the skill's LOCAL.example.md when no profile exists.
+
+It knows two generations of names and converges the machine on the generation of the checkout it is run from:
+the other generation's skill link is removed when it is ours, and the other generation's profile folder is
+renamed to this generation's name as one rename. Run in the old checkout again, it migrates back.
+--old-checkout PATH names a checkout folder that was renamed: links that point into it count as ours and are remade.
+
+It checks everything and prints the plan before it changes anything; a failed check changes nothing. It never
+edits an existing profile, settings or hooks, and it never deletes what it did not make. Standard library only.
 """
 import argparse
 import datetime
@@ -19,7 +25,10 @@ import shutil
 import subprocess
 import sys
 
-SKILLS = ('trio', 'compaction-roleopt')
+# The two generations of names: (entry skill, profile folder in the config folder). The old row goes when the
+# first release after the rename is out.
+GENERATIONS = (('trio', 'ceo-trio'), ('atrio', 'atrio'))
+COMPACTION = 'compaction-roleopt'
 MIN_PYTHON = (3, 13)
 MIN_CLAUDE = (2, 1, 340)  # the lowest version the harness facts were verified on
 PROFILE_HEADING = '## Values the tools read'
@@ -53,6 +62,46 @@ def _inside(path, root):
         return os.path.commonpath([p, r]) == r
     except ValueError:  # different drives
         return False
+
+
+def detect_generation(repo):
+    """(this, other): the generation whose entry skill this checkout holds, and the other one.
+
+    Raises ValueError when the checkout holds both entry skills or neither: it cannot say which to converge on."""
+    have = [g for g in GENERATIONS if os.path.isdir(os.path.join(repo, 'skills', g[0]))]
+    if len(have) != 1:
+        raise ValueError('this checkout holds %s of skills/%s: cannot tell which generation of names it is'
+                         % ('both' if have else 'neither', ' and skills/'.join(g[0] for g in GENERATIONS)))
+    this = have[0]
+    return this, [g for g in GENERATIONS if g is not this][0]
+
+
+def skills_of(repo):
+    """The names of the skills this checkout installs: its entry skill, then compaction-roleopt."""
+    return (detect_generation(repo)[0][0], COMPACTION)
+
+
+def _norm(p):
+    return os.path.normcase(os.path.abspath(p))
+
+
+def link_target(link):
+    """The target stored in a link or junction, readable even when it dangles; None if it cannot be read."""
+    try:
+        t = os.readlink(link)
+    except OSError:
+        return None
+    if t.startswith('\\\\?\\'):
+        t = t[4:]
+    return os.path.join(os.path.dirname(link), t)  # join keeps an absolute `t` as it is
+
+
+def points_to(link, target):
+    """True when `link` is a link whose stored target is `target` (a path, which need not exist)."""
+    if not is_link(link):
+        return False
+    t = link_target(link)
+    return (t is not None and _norm(t) == _norm(target)) or _same(link, target)
 
 
 def classify(link, target, repo=None):
@@ -181,10 +230,15 @@ def check_prerequisites(repo):
             notes.append('claude at %s' % claude)
         else:
             notes.append('claude %s at %s' % ('.'.join(map(str, ver)), claude))
-    for name in SKILLS:
+    try:
+        names = skills_of(repo)
+    except ValueError as e:
+        fails.append(str(e))
+        return fails, warns, notes
+    for name in names:
         if not os.path.isfile(os.path.join(repo, 'skills', name, 'SKILL.md')):
             fails.append('This checkout has no skills/%s/SKILL.md.' % name)
-    ex = os.path.join(repo, 'skills', 'trio', 'LOCAL.example.md')
+    ex = os.path.join(repo, 'skills', names[0], 'LOCAL.example.md')
     try:
         with open(ex, encoding='utf-8') as f:
             render_profile(f.read(), sys.executable)
@@ -193,13 +247,42 @@ def check_prerequisites(repo):
     return fails, warns, notes
 
 
-def plan_install(repo, cfg, replace):
-    """Returns (actions, conflicts). An action is (kind, name, detail). Reads only."""
-    actions, conflicts = [], []
-    for name in SKILLS:
+def plan_install(repo, cfg, replace, old_checkout=None):
+    """Returns (actions, conflicts, notes). An action is (kind, name, detail). Reads only.
+
+    Order matters: the other generation's link goes first, then the profile folder's rename, so that a backup
+    made by --replace lands in the renamed folder, then this generation's links."""
+    (this_skill, this_prof), (other_skill, other_prof) = detect_generation(repo)
+    actions, conflicts, notes = [], [], []
+    old_roots = [old_checkout] if old_checkout else []
+
+    # 2. the other generation's skill link: removed when it is ours, otherwise reported and left
+    olink = os.path.join(cfg, 'skills', other_skill)
+    if os.path.lexists(olink):
+        ours = [os.path.join(r, 'skills', other_skill) for r in [repo] + old_roots]
+        if is_link(olink) and any(points_to(olink, t) for t in ours):
+            actions.append(('unlink-old', other_skill, olink))
+        else:
+            notes.append('%s is not a link to this checkout, so it is not ours. Reported and left.' % olink)
+
+    # 3. the other generation's profile folder: one rename; both present changes nothing
+    oprof, nprof = os.path.join(cfg, other_prof), os.path.join(cfg, this_prof)
+    if os.path.lexists(oprof) and other_prof != this_prof:
+        if os.path.lexists(nprof):
+            conflicts.append('Both profile folders exist (%s and %s). Nothing is renamed or merged; move or remove '
+                             'one by hand, then run again.' % (oprof, nprof))
+        elif is_link(oprof) or not os.path.isdir(oprof):
+            conflicts.append('%s is not a plain folder. Left untouched; it cannot be renamed safely.' % oprof)
+        else:
+            actions.append(('profile-rename', oprof, nprof))
+
+    # 4. this generation's links
+    for name in (this_skill, COMPACTION):
         link = os.path.join(cfg, 'skills', name)
         target = os.path.join(repo, 'skills', name)
         state = classify(link, target, repo)
+        if state == 'other-link' and any(points_to(link, os.path.join(r, 'skills', name)) for r in old_roots):
+            state = 'old-path'
         if state == 'in-checkout':
             conflicts.append('%s resolves to %s, inside this checkout (a linked parent folder?). It is the checkout\'s '
                              'own folder: never moved, not even with --replace. Point --config-dir or CLAUDE_CONFIG_DIR '
@@ -209,24 +292,32 @@ def plan_install(repo, cfg, replace):
             actions.append(('link', name, link))
         elif state == 'ours':
             actions.append(('keep', name, link))
+        elif state == 'old-path':
+            actions.append(('relink', name, link))
         elif replace:
             actions.append(('backup+link', name, link))
         else:
             what = 'a link to somewhere else' if state == 'other-link' else 'a real folder or file'
             conflicts.append('%s is %s. Left untouched. Run with --replace to move it to a dated backup first.'
                              % (link, what))
-    prof = os.path.join(cfg, 'ceo-trio', 'LOCAL.md')
-    if os.path.lexists(prof):
+    prof = os.path.join(nprof, 'LOCAL.md')
+    if os.path.lexists(prof) or any(a[0] == 'profile-rename' for a in actions):
         actions.append(('profile-keep', 'LOCAL.md', prof))
     else:
         actions.append(('profile-create', 'LOCAL.md', prof))
-    return actions, conflicts
+    return actions, conflicts, notes
 
 
 def describe(action, repo, backup_root):
     kind, name, detail = action
     return {
+        'unlink-old': 'remove the old-generation link %s (it points to this checkout\'s skills/%s; only the link goes)'
+                      % (detail, name),
+        'profile-rename': 'rename the profile folder %s to %s (one rename; its files are not copied or edited)'
+                          % (name, detail),
         'link': 'link %s -> %s' % (detail, os.path.join(repo, 'skills', name)),
+        'relink': 'remake %s -> %s (it pointed into the renamed checkout)'
+                  % (detail, os.path.join(repo, 'skills', name)),
         'keep': '%s already linked, no change' % detail,
         'backup+link': 'move %s%s to %s, then link it to %s'
                        % (detail, (' (a link to %s; only the link moves)' % os.path.realpath(detail))
@@ -237,9 +328,9 @@ def describe(action, repo, backup_root):
     }[kind]
 
 
-def backup_root_for(cfg, now=None):
+def backup_root_for(cfg, profile_dir, now=None):
     stamp = (now or datetime.datetime.now()).strftime('%Y%m%d-%H%M%S')
-    return os.path.join(cfg, 'ceo-trio', 'backup-' + stamp)
+    return os.path.join(cfg, profile_dir, 'backup-' + stamp)
 
 
 def _makedirs(path, changed):
@@ -262,7 +353,17 @@ def apply_install(repo, cfg, actions, backup_root, changed, current):
     for kind, name, detail in actions:
         current[:] = [describe((kind, name, detail), repo, backup_root)]
         target = os.path.join(repo, 'skills', name)
-        if kind in ('link', 'backup+link'):
+        if kind == 'unlink-old':
+            remove_link(detail)
+            changed.append('removed link %s' % detail)
+        elif kind == 'profile-rename':
+            os.rename(name, detail)
+            changed.append('renamed %s to %s' % (name, detail))
+        elif kind == 'relink':
+            remove_link(detail)
+            make_link(detail, target)
+            changed.append('relinked %s -> %s' % (detail, target))
+        elif kind in ('link', 'backup+link'):
             _makedirs(os.path.dirname(detail), changed)
             if kind == 'backup+link':
                 _makedirs(backup_root, changed)
@@ -276,7 +377,7 @@ def apply_install(repo, cfg, actions, backup_root, changed, current):
             make_link(detail, target)
             changed.append('linked %s -> %s' % (detail, target))
         elif kind == 'profile-create':
-            with open(os.path.join(repo, 'skills', 'trio', 'LOCAL.example.md'), encoding='utf-8') as f:
+            with open(os.path.join(repo, 'skills', skills_of(repo)[0], 'LOCAL.example.md'), encoding='utf-8') as f:
                 text = render_profile(f.read(), sys.executable)
             _makedirs(os.path.dirname(detail), changed)
             with open(detail, 'x', encoding='utf-8', newline='\n') as f:  # 'x': never overwrite
@@ -284,7 +385,7 @@ def apply_install(repo, cfg, actions, backup_root, changed, current):
             changed.append('created %s' % detail)
 
 
-def install(repo, cfg, replace=False, dry_run=False, out=print):
+def install(repo, cfg, replace=False, dry_run=False, out=print, old_checkout=None):
     if _inside(cfg, repo):
         out('The config folder %s is inside this checkout (%s). Nothing was changed. Choose a config folder outside it.'
             % (cfg, repo))
@@ -300,18 +401,21 @@ def install(repo, cfg, replace=False, dry_run=False, out=print):
     if fails:
         out('A check failed. Nothing was changed.')
         return 1
-    backup_root = backup_root_for(cfg)
-    actions, conflicts = plan_install(repo, cfg, replace)
+    (this_skill, this_prof), _ = detect_generation(repo)
+    backup_root = backup_root_for(cfg, this_prof)
+    actions, conflicts, notes = plan_install(repo, cfg, replace, old_checkout)
     out('Config folder: %s' % cfg)
     out('Plan:')
     for a in actions:
         out('  ' + describe(a, repo, backup_root))
+    for n in notes:
+        out('  note  ' + n)
     for c in conflicts:
         out('  CONFLICT  ' + c)
     if conflicts:
         out('Nothing was changed.')
         return 1
-    prof = os.path.join(cfg, 'ceo-trio', 'LOCAL.md')
+    prof = os.path.join(cfg, this_prof, 'LOCAL.md')
     if os.path.isfile(prof):
         try:
             with open(prof, encoding='utf-8') as f:
@@ -320,7 +424,7 @@ def install(repo, cfg, replace=False, dry_run=False, out=print):
             has_values = False
         if not has_values:
             out('  note  your profile has no "%s" block; see %s for its form. It was not touched.'
-                % (PROFILE_HEADING[3:], os.path.join(repo, 'skills', 'trio', 'LOCAL.example.md')))
+                % (PROFILE_HEADING[3:], os.path.join(repo, 'skills', this_skill, 'LOCAL.example.md')))
     if dry_run:
         out('Dry run: nothing was changed.')
         return 0
@@ -341,7 +445,7 @@ def install(repo, cfg, replace=False, dry_run=False, out=print):
     out('Changed:' if changed else 'Nothing changed: everything was already in place.')
     for c in changed:
         out('  ' + c)
-    out('Next: edit the profile (%s): model ids, owner, machine rules. Then run /trio in your project.' % prof)
+    out('Next: edit the profile (%s): model ids, owner, machine rules. Then run /%s in your project.' % (prof, this_skill))
     out('Update: git pull in this checkout, which stays on main. Remove: install.py --uninstall.')
     return 0
 
@@ -354,7 +458,8 @@ def uninstall(repo, cfg, out=print):
     removed, left = [], []
     current = []
     try:
-        for name in SKILLS:
+        (_, this_prof), _o = detect_generation(repo)
+        for name in skills_of(repo):
             link = os.path.join(cfg, 'skills', name)
             state = classify(link, os.path.join(repo, 'skills', name), repo)
             if state == 'ours':
@@ -378,7 +483,7 @@ def uninstall(repo, cfg, out=print):
     for l in left:
         out('  Left %s: it is not a link to this checkout.' % l)
     out('Stays, remove by hand if you want it gone:')
-    out('  the profile and any backups: %s' % os.path.join(cfg, 'ceo-trio'))
+    out('  the profile and any backups: %s' % os.path.join(cfg, this_prof))
     out("  the gauge's state folder: ROLEOPT_STATE_DIR, else ~/.claude/roleopt-state")
     out('  in each project that uses CEO Trio: the four hook entries in .claude/settings.local.json,')
     out('  .claude/roleopt.json, the role skills in .claude/skills and the board.')
@@ -392,11 +497,14 @@ def main(argv=None):
     p.add_argument('--replace', action='store_true', help='move a conflicting folder or link to a dated backup')
     p.add_argument('--dry-run', action='store_true', help='check and print the plan, change nothing')
     p.add_argument('--config-dir', help='the Claude Code config folder (default: CLAUDE_CONFIG_DIR, else ~/.claude)')
+    p.add_argument('--old-checkout', help='the path this checkout had before it was renamed: links into it count '
+                   'as ours and are remade')
     a = p.parse_args(argv)
     repo, cfg = repo_root(), config_dir(a.config_dir)
     if a.uninstall:
         return uninstall(repo, cfg)
-    return install(repo, cfg, replace=a.replace, dry_run=a.dry_run)
+    return install(repo, cfg, replace=a.replace, dry_run=a.dry_run,
+                   old_checkout=os.path.abspath(a.old_checkout) if a.old_checkout else None)
 
 
 if __name__ == '__main__':
