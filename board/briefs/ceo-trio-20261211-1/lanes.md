@@ -179,3 +179,27 @@ and code spans the way Markdown does and gets it wrong in at least seven ways
 2. Keep parsing and fix the seven cases: the next reviewer will likely find an eighth; not recommended.
 3. The CEO waives the import check and lane D arms without it: the ruling's import ban is then unenforced; not
    recommended.
+
+## C after its fourth failed round (TL, for the CTO and the CEO)
+Lane C holds at 8c33097f (`/cto/11`: a fourth FAIL holds the lane for the CEO). The blunt rule works on the stored
+bytes. The new route changes the bytes at checkout through `.gitattributes` (`working-tree-encoding`, `filter=lfs`).
+It needs a reviewer to pass the attribute line and the CEO's go on a file whose stored text is unreadable
+(`board/reviews/issue-ceo-trio-20261211-1-merge-tool-8c33097f.md`).
+
+Spend: brief 1 is at about $191 now, so the $195 alarm is near.
+
+Options:
+1. **Recommended: one narrow fold, then one fresh review.**
+   - The tool refuses any instruction file whose `filter` or `working-tree-encoding` attribute is set
+     (`git check-attr --cached` on the merge result).
+   - It also takes the reviewer's two Nice-to-haves (fail closed on an entry that is not a blob; commit the tree that
+     was checked) and the stale docs line.
+   - This closes the route mechanically, with no new ruling. About $13, so brief 1 reaches about $204 before lane D.
+     D (about $15) then needs about $10 more than the $210 grant: either a raise to about $225, or D charged to brief
+     4's grant, since brief 4 needs the guards armed first anyway.
+2. **The CEO waives Must-fix 1 as a named limit** and C merges at 8c33097f.
+   - The route needs both a reviewer's pass and the CEO's own go on crafted content.
+   - The stale line and the Nice-to-haves go to brief 4, lane N2 (the merge tool's guard check).
+   - D proceeds within $210. Not recommended: the ruling says the tool refuses such a branch.
+3. **Option 1, plus a ruling that `**/.gitattributes` is governing** (a seventh required pattern in lane D's patch).
+   It is broader and needs a CEO ruling. The narrow check already closes this route.
