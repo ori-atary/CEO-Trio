@@ -10,9 +10,12 @@ name a file outside the repository by a placeholder, never a machine path.
 Brief `ceo-trio-20261211-1` (grant $180; alarm the CTO if the projection passes $160):
 - A1 merged at `1b0d3e0` (PASS-WITH-MINORS at d56b5586, round 7). Config gap for the CEO (nested `CLAUDE.md` and
   `.claude/`) carried in `lanes.md` for lane D.
-- A2 (guards): worker running in `.worktrees/ceo-trio-20261211-1-guards` (A1's worker, Sonnet), live tests in a
-  fixture, up to $3.
-- C (merge tool): worker running in `.worktrees/ceo-trio-20261211-1-merge-tool`; its reviewer judges strictly.
+- A2 merged at `5f95295` (PASS-WITH-MINORS at 72472c64, round 2); product acceptance after lane D arms it.
+- A3 (guard fixes: `merge.py` pattern; implicit-target push, fixed not named): A2's worker, in
+  `.worktrees/ceo-trio-20261211-1-guard-fixes`. About $8.
+- C (merge tool): FAIL at 2eccc819 (security: merge commits); round 2 folding (CTO's go). Refuses to run until
+  lane D's nested patterns are on main.
+- Brief 1 projects to about $153 (the CTO's read); alarm at $160.
 - B merged `a16b644`; F merged `bd057c9`; both accepted.
 - E (CLAUDE.md): PASS at 33df433a, go bound; merges after D.
 - D waits for A2 (and C for the merge road) (notes in `lanes.md`, plus brief 3's `/trio`-window changes).
