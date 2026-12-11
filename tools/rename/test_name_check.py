@@ -138,7 +138,9 @@ def test_check_repo_on_a_fixture(tmp_path):
     })
     assert lib.name_check_is_live(lib.tracked_files(r), NM)
     bad = lib.check_repo(r, NM)
-    joined = "\n".join(bad)
+    # the fixture holds none of the map's anchor files, so the check also reports those entries; this test reads the rest
+    assert any(b.startswith("map: ") and "none of its listed paths is tracked" in b for b in bad)
+    joined = "\n".join(b for b in bad if not b.startswith("map: "))
     assert "docs/trio-guard.md: path" in joined
     assert "docs/b.md:1: old name" in joined and "docs/b.md:2: mixed-case" in joined
     assert "board/" not in joined and "tools/rename" not in joined and ".claude" not in joined  # exempt: history, tools, pending .claude
