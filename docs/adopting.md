@@ -61,9 +61,28 @@ the way to upgrade a copied install made by the old script. Running the installe
 - **Another config folder:** set `CLAUDE_CONFIG_DIR`, or pass `--config-dir`. Whether Claude Code then loads skills
   from that folder is not yet shown (`docs/harness-facts.md`).
 
-**Supported today.** Windows 11 with Git for Windows: built and tested. Linux in WSL: not claimed until the installer
-and a headless Claude Code run have been run there. macOS: untested; the installer's symbolic-link branch is the
-one a Linux or macOS run would use, and the seat lock has never run there either.
+**Supported today.**
+- **Windows 11 with Git for Windows:** built and tested.
+- **Linux in WSL:** the installer and its tests ran there once, on 2026-12-11 (below). What was *not* shown: that Claude
+  Code loads a skill through a symbolic link, and any use of a hook or role on Linux. Both need a signed-in `claude`.
+  Treat Linux as "installs and tests pass", not "supported end to end".
+- **macOS:** untested. It would use the same symbolic-link branch as Linux.
+
+**What ran in WSL.** A fresh Ubuntu 26.04.1 LTS distribution (WSL 2), created for the purpose; Python 3.14.4 and git
+2.53.0 from the distribution's packages (`python3-pytest` for the tests); the `claude` CLI from Anthropic's native
+installer, version 2.1.345, never signed in. As an ordinary user, in a clone of the branch, with a temporary config
+folder and a clean `PATH` (WSL otherwise appends the Windows `PATH`, where a Windows `git` could be found):
+
+```
+python3 install.py --config-dir <tmp>              # prerequisites ok; two symlinks and a profile created; exit 0
+python3 install.py --config-dir <tmp>              # "Nothing changed: everything was already in place."
+python3 install.py --uninstall --config-dir <tmp>  # both links removed; profile and folders stay
+python3 -m pytest skills tools -q -p no:cacheprovider
+51 passed in 21.20s
+```
+
+The links read `skills/trio -> <checkout>/skills/trio` (`ls -l`), and the profile held `/usr/bin/python3`. Nothing in the
+installer needed a change for Linux.
 
 **One rule for the windows.** Launch the three role windows in the same permission mode. A window in another mode
 holds messages from the others for its user's approval (`docs/harness-facts.md`).
@@ -86,7 +105,7 @@ Nothing here is called built before it is merged and its tests pass.
 **Tests:** 32 pass on `main`, run on the reference machine on 2026-12-11. There is no CI.
 
 **Platforms:** Windows 11 only today. The seat lock's macOS and Linux branch has never run (`docs/seat-files.md`,
-"Limits"). The installer (`install.py`) is built and tested on Windows; Linux in WSL is decided but not claimed until it has been run there; macOS stays documented as untested.
+"Limits"). The installer (`install.py`) is built and tested on Windows, and its tests pass in WSL (Ubuntu 26.04); no Claude Code run has been made on Linux, and macOS stays documented as untested.
 
 **Enforcement, said plainly.** The standard's invariants I1 to I8 are meant to be held by the guards. No guard exists
 yet, so none of them is enforced today. And once the guards are live, they stop drift and accidents; they are not a
