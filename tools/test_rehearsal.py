@@ -71,6 +71,8 @@ PATCH = ('diff --git a/NEWFILE.txt b/NEWFILE.txt\nnew file mode 100644\n--- /dev
 RENAME = textwrap.dedent('''
     import subprocess, sys
     r = subprocess.run(['git', 'mv', 'skills/trio', 'skills/atrio'])
+    t = open('.gitignore').read().replace('.claude/trio/seats/', '.claude/atrio/seats/')
+    open('.gitignore', 'w').write(t)
     sys.exit(r.returncode)
 ''')
 
@@ -280,3 +282,12 @@ def test_seeded_untracked_state_is_synthetic_and_survives_the_undo(tmp_path, src
     repo = tmp_path / 'work' / 'local' / 'repo'
     assert (repo / '.claude' / 'trio' / 'seats' / 'synthetic-seat').read_text().startswith('synthetic')
     assert 'synthetic' in (repo / '.claude' / 'settings.local.json').read_text()
+
+
+def test_seats_left_unignored_by_the_rename_are_warned_about_and_never_committed(tmp_path, src, files):
+    code, log = go(tmp_path, src, files, '--seed-untracked')
+    assert code == 0, log
+    assert 'WARN local:untracked-after-rename' in log and 'synthetic-seat' in log
+    repo = tmp_path / 'work' / 'local' / 'repo'
+    tracked = subprocess.run(['git', 'ls-files'], cwd=repo, capture_output=True, text=True).stdout
+    assert 'synthetic-seat' not in tracked and 'PASS local:undo-check-untracked' in log

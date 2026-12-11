@@ -340,7 +340,8 @@ def rehearse(t, a, log):
     def commit_if_dirty(message):
         _, st = t.git('status', '--porcelain')
         if st.strip():
-            t.git('add', '-A')
+            # `add -u`, never `add -A`: an untracked file (a private seat file) must not be swept into the commit
+            t.git('add', '-u')
             return t.git('commit', '-q', '-m', message)
         return 0, ''
 
@@ -348,9 +349,15 @@ def rehearse(t, a, log):
     rc, out = t.run([py, t.to_target(a.rename_script)] + list(a.rename_arg), cwd=t.repo)
     if rc == 0:
         commit_if_dirty('rehearsal: rename script output')
+        _, st = t.git('status', '--porcelain', '--untracked-files=all')
+        stray = [l[3:] for l in st.splitlines() if l.startswith('?? ')]
     if rc != 0:
         return w('FAIL', 'rename', 'rc=%s: %s' % (rc, _last(out)), out) and False
     w('PASS', 'rename', 'script ran, rc=0', out)
+    if stray:
+        # Found by the first rehearsal: the rename changes .gitignore, so an old ignored path (the seat folder) stops
+        # being ignored and shows as untracked in the main checkout, one `git add -A` from a public commit.
+        w('WARN', 'untracked-after-rename', '%d untracked path(s) no longer ignored: %s' % (len(stray), ', '.join(stray[:4])))
 
     # 4. the installer migrates, right after the rename merge and before the CEO's window opens: the new role
     # skill exists in the config folder only once the installer has made its link, so the window needs it first
