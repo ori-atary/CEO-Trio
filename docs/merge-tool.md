@@ -4,8 +4,9 @@
 exact head. It is the standard-library implementation of §6's "merge tool", for a repository with no pull-request
 host and no CI.
 
-**Status: not in use yet.** Until lane D's patch is applied to `.claude/trio.json`, merges stay on the interim road
-in `.claude/trio/PROFILE.md`. The reason: the CEO has ruled that a `CLAUDE.md` or a `.claude` folder at any depth is
+**Status: not in use yet, and the tool enforces it.** Until lane D's patch is applied to `.claude/trio.json`, merges
+stay on the interim road in `.claude/trio/PROFILE.md`, and the tool refuses to run unless the config on `origin/main`
+lists `**/.claude/**` as governing and `**/CLAUDE.md` as CEO-gated. The reason: the CEO has ruled that a `CLAUDE.md` or a `.claude` folder at any depth is
 protected, because Claude Code reads them below the top level. Today's config lists only the top-level ones, so
 `docs/CLAUDE.md` or `docs/.claude/x` would class as docs and merge with no review. The patch adds `**/.claude/**` to
 governing and `**/CLAUDE.md` to CEO-gated. The tool's tests run against a config with those two patterns and show
@@ -107,13 +108,19 @@ matches on the front matter; the file name is for people. Two files for one bran
    touched a CEO-gated path, and its `paths` cover every CEO-gated path the branch touches. A later commit on such a
    path needs a new go.
 
-A rebase, or `main` merged into the branch, changes or adds commits and so asks for a fresh review. The tool does
-the merge itself, so a branch never needs `main` merged in.
+A rebase changes the commits and so asks for a fresh review.
+
+**Branches stay linear.** The tool refuses any commit in `origin/main..<head>` with more than one parent. The
+first-parent walk above cannot see what a merge commit hides: `git merge -s ours` brings a commit's changes in
+under a merge whose first-parent diff is empty, so unreviewed code, or CEO-gated text the CEO never saw, would pass
+under a verdict or go bound to an earlier head. The cost to honest work is small: never update a branch by merging
+`main` into it. The tool merges the reviewed head onto the current `main` itself, so no update is ever needed.
 
 ## Every refusal
 
 Each prints `REFUSED: <reason>` and exits 2. The only thing a refusal changes is the fetched remote-tracking refs.
-The scratch worktree is always removed.
+The tool's own scratch worktree is always removed; it never prunes other worktrees' entries, and a failed
+clean-up is a warning, never a failure after a push.
 
 - The branch is not `issue/<slug>`, the head is not a full lower-case sha, or the brief id is malformed.
 - `origin` has no such branch, or the branch is not at the head named.
@@ -129,6 +136,8 @@ The scratch worktree is always removed.
   head; the commits that need review do not form one line.
 - A FAIL whose Must-fix has no waiver, or whose `ceo_only` finding has no CEO waiver.
 - A CEO-gated path without a go that matches the branch, the last gated head and every gated path.
+- **A merge commit** in `origin/main..<head>`: any commit with more than one parent.
+- The config on `origin/main` lacks `**/.claude/**` as governing or `**/CLAUDE.md` as CEO-gated.
 - The branch does not merge cleanly into the current `origin/main`.
 - The merge result changes a name the branch's own diffs do not show, or fails the same path checks.
 - The required check fails, times out, or changes a tracked file.

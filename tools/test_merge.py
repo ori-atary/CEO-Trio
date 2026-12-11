@@ -15,7 +15,12 @@ TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))
 import merge as mt  # noqa: E402
 
-REAL_CONFIG = json.loads((TOOLS.parent / ".claude" / "trio.json").read_text(encoding="utf-8"))
+TODAYS_CONFIG = json.loads((TOOLS.parent / ".claude" / "trio.json").read_text(encoding="utf-8"))
+# the config the tool needs: today's, plus the CEO's ruling on nested instruction files (lane D's patch)
+REAL_CONFIG = json.loads(json.dumps(TODAYS_CONFIG))
+for _klass, _pattern in (("governing", "**/.claude/**"), ("ceo_gated", "**/CLAUDE.md")):
+    if _pattern not in REAL_CONFIG["paths"][_klass]:
+        REAL_CONFIG["paths"][_klass].append(_pattern)
 BRIEF = "brief-1"
 IDENT = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
          "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
@@ -345,11 +350,8 @@ def test_a_governing_path_is_refused_even_with_verdict_and_go(fx):
     refused(fx.run("issue/gov", head), fx, fx.origin_main(), "governing path")
 
 
-def test_nested_instruction_files_under_the_ruled_config(tmp_path):
-    config = json.loads(json.dumps(REAL_CONFIG))
-    config["paths"]["governing"].append("**/.claude/**")
-    config["paths"]["ceo_gated"].append("**/CLAUDE.md")
-    fx = Fixture(tmp_path, config)
+def test_nested_instruction_files_under_the_ruled_config(tmp_path):  # the config of the CEO's ruling
+    fx = Fixture(tmp_path)
     head = fx.branch("issue/nested", {"docs/CLAUDE.md": "x\n"})
     fx.records({"board/reviews/v.md": verdict_text("issue/nested", head)})
     refused(fx.run("issue/nested", head), fx, fx.origin_main(), "CEO-gated", "docs/CLAUDE.md")
@@ -493,8 +495,7 @@ def test_a_branch_that_merged_main_in_needs_a_fresh_review(fx):
     git(fx.work, "merge", "-q", "--no-edit", "origin/main")
     git(fx.work, "push", "-q", "-f", "origin", "HEAD:refs/heads/issue/code")
     head = git(fx.work, "rev-parse", "HEAD")
-    # main's records and files come in through the first-parent diff of the merge commit: refused either way
-    refused(fx.run("issue/code", head), fx, fx.origin_main())
+    refused(fx.run("issue/code", head), fx, fx.origin_main(), "is a merge commit")
 
 
 # ---------------------------------------------------------------------- push, re-runs, main checkout
@@ -564,3 +565,68 @@ def test_the_main_checkout_off_main_is_not_advanced(fx):
     proc = fx.run("issue/docs", head)
     assert proc.returncode == mt.EXIT_NOT_ADVANCED and "elsewhere" in proc.stdout
     assert git(fx.main, "branch", "--show-current") == "elsewhere"
+
+
+def test_the_tool_is_not_in_use_until_the_config_protects_nested_instruction_files(tmp_path):
+    fx = Fixture(tmp_path, TODAYS_CONFIG)
+    head = fx.branch("issue/docs", {"docs/.claude/settings.json": "{}\n"})
+    refused(fx.run("issue/docs", head), fx, fx.origin_main(), "not in use", "**/.claude/** as governing")
+    only_one = json.loads(json.dumps(TODAYS_CONFIG))
+    only_one["paths"]["governing"].append("**/.claude/**")
+    fx.records({".claude/trio.json": json.dumps(only_one)})
+    refused(fx.run("issue/docs", head), fx, fx.origin_main(), "**/CLAUDE.md as ceo_gated")
+
+
+def make_hidden_merge(fx, path, approved_text, sneaked_text):
+    """A branch whose reviewed head c1 is followed by a `-s ours` merge that hides a commit with `sneaked_text`."""
+    c1 = fx.branch("issue/hide", {path: approved_text})
+    git(fx.work, "checkout", "-q", "-b", "side", c1)
+    fx.commit({path: sneaked_text}, "sneaked", push=False)
+    git(fx.work, "checkout", "-q", "issue/hide")
+    git(fx.work, "merge", "-q", "-s", "ours", "--no-edit", "side")
+    git(fx.work, "push", "-q", "-f", "origin", "HEAD:refs/heads/issue/hide")
+    return c1, git(fx.work, "rev-parse", "HEAD")
+
+
+def test_a_merge_commit_in_the_branch_is_refused_for_code(fx):
+    c1, head = make_hidden_merge(fx, "tools/thing.py", "X = 1\n", "import os  # unreviewed\n")
+    fx.records({"board/reviews/v.md": verdict_text("issue/hide", c1)})
+    refused(fx.run("issue/hide", head), fx, fx.origin_main(), "is a merge commit")
+
+
+def test_a_merge_commit_in_the_branch_is_refused_for_ceo_gated_text(fx):
+    c1, head = make_hidden_merge(fx, "skills/trio/STANDARD.md", "approved\n", "never approved\n")
+    fx.records({"board/reviews/v.md": verdict_text("issue/hide", c1),
+                "board/decisions/go.md": go_text("issue/hide", c1, ["skills/trio/STANDARD.md"])})
+    refused(fx.run("issue/hide", head), fx, fx.origin_main(), "is a merge commit")
+
+
+def test_a_refusal_leaves_another_worktrees_admin_entry_alone(fx, tmp_path):
+    foreign = tmp_path / "foreign-wt"
+    git(fx.main, "worktree", "add", "-q", "--detach", str(foreign), "HEAD")
+    import shutil
+    shutil.rmtree(foreign)  # its admin entry is now stale, as if its folder were on a lost drive
+    head = fx.branch("issue/code", {"tools/thing.py": "X = 1\n"})
+    assert fx.run("issue/code", head).returncode == mt.EXIT_REFUSED
+    assert str(foreign.name) in git(fx.main, "worktree", "list", "--porcelain")
+
+
+def test_the_merge_commit_refusal_comes_before_any_condition_reads_a_commit(fx):
+    # no verdict and no go exist, and the merge commit itself carries a CEO-gated and a code change: were the
+    # conditions to run first, they would name a missing verdict or go. Only the merge-commit reason may appear.
+    git(fx.work, "fetch", "-q", "origin")
+    git(fx.work, "checkout", "-q", "-B", "issue/order", "origin/main")
+    fx.commit({"docs/one.md": "one\n"}, "one")
+    git(fx.work, "checkout", "-q", "-b", "side2")
+    fx.commit({"docs/two.md": "two\n"}, "two", push=False)
+    git(fx.work, "checkout", "-q", "issue/order")
+    git(fx.work, "merge", "-q", "--no-ff", "--no-edit", "side2")
+    fx.put(fx.work, "tools/late.py", "X = 1\n")
+    fx.put(fx.work, "CLAUDE.md", "late\n")
+    git(fx.work, "add", "-A")
+    git(fx.work, "commit", "-q", "--amend", "--no-edit")  # the merge commit now carries code and gated text
+    git(fx.work, "push", "-q", "-f", "origin", "HEAD:refs/heads/issue/order")
+    head = git(fx.work, "rev-parse", "HEAD")
+    out = refused(fx.run("issue/order", head), fx, fx.origin_main(), "is a merge commit")
+    assert "no verdict" not in out and "recorded go" not in out
+    assert out.count("REFUSED:") == 1

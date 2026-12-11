@@ -48,6 +48,8 @@ _RESULT_LINE = re.compile(r"\d+ passed\b")
 _BAD_RESULT = re.compile(r"\b(failed|errors?)\b")
 _VERDICTS = ("PASS", "PASS-WITH-MINORS", "FAIL")
 _OWNERS = ("CTO", "CEO")
+NESTED_GOVERNING = "**/.claude/**"
+NESTED_CEO_GATED = "**/CLAUDE.md"
 
 
 class Refusal(Exception):
@@ -419,9 +421,13 @@ class Scratch:
     def close(self):
         if self.added:
             git(["worktree", "remove", "--force", self.path], self.repo, check=False)
-        shutil.rmtree(self.root, onexc=_force_rm) if sys.version_info >= (3, 12) else shutil.rmtree(
-            self.root, onerror=_force_rm)
-        git(["worktree", "prune"], self.repo, check=False)
+        try:  # a failed clean-up must never turn a pushed merge into "nothing pushed"
+            if sys.version_info >= (3, 12):
+                shutil.rmtree(self.root, onexc=_force_rm)
+            else:
+                shutil.rmtree(self.root, onerror=_force_rm)
+        except OSError as exc:
+            print("warning: could not remove the scratch folder %s: %s" % (self.root, exc), file=sys.stderr)
 
 
 def say(text):
@@ -501,6 +507,12 @@ def merge(repo, branch, head, brief):
             config = trio_paths.parse_config(cfg.stdout.decode("utf-8-sig"))
         except (trio_paths.ConfigError, UnicodeError) as exc:
             raise Refusal("the path classes on %s/%s are unreadable: %s" % (REMOTE, BASE, exc)) from None
+        missing = [("governing", p) for p in (NESTED_GOVERNING,) if p not in config["paths"]["governing"]] + [
+            ("ceo_gated", p) for p in (NESTED_CEO_GATED,) if p not in config["paths"]["ceo_gated"]]
+        if missing:
+            raise Refusal("the tool is not in use until the config on %s/%s lists %s (the CEO's ruling on nested "
+                          "instruction files; lane D's patch)" % (REMOTE, BASE, ", ".join(
+                              "%s as %s" % (p, k) for k, p in missing)))
         if config.get("integration_branch", BASE) != BASE:
             raise Refusal("trio.json names the integration branch %r; this tool merges into %s" % (
                 config.get("integration_branch"), BASE))
@@ -518,6 +530,10 @@ def merge(repo, branch, head, brief):
             commit, *parents = line.split()
             if not parents:
                 raise Refusal("commit %s has no parent" % commit)
+            if len(parents) > 1:
+                raise Refusal("commit %s is a merge commit: a crafted merge can hide earlier commits from the "
+                              "first-parent walk, so the branch must be linear (rebase it, and have it "
+                              "reviewed again)" % commit)
             diff = raw_diff(repo, [parents[0], commit])
             entries.extend(diff)
             per_commit[commit] = {}
