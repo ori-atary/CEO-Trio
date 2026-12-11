@@ -1,4 +1,4 @@
-# The CEO trio standard (v2.1, in force since 2026-12-11)
+# The CEO trio standard (v2.2, in force since 2026-12-11)
 
 An operating model for a persistent AI engineering organisation: one human CEO, three persistent role windows
 (CTO, Architect, Team lead) and the Team lead's sub-agents (worker, reviewer). `/trio` sets a project up to this
