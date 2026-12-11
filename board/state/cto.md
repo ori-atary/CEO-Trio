@@ -3,8 +3,9 @@
 Written only by the CTO, rewritten in place at each hand-over (STANDARD §8); history is in git. This file is public:
 name a file outside the repository by a placeholder, never a machine path, and never another project's internals.
 
-Last event covered: 2026-12-11, about 04:30 local. Lane S merged and was accepted (9115af6); lane V2 (v2.2 label) is
-building.
+Last event covered: 2026-12-11, about 07:30 local, the CEO's return. Nothing landed after 97ac10d. The three role
+windows were compacted while idle and waited for a prompt (backlog item 16); the lane G and I reviewers hung
+without a verdict (item 17). Spend has not moved since the hold.
 
 ## Decisions and where each is recorded (all in `board/decisions/`, 2026-12-11)
 - v2.1 published and installed (`...-publish-and-install-v2.1.md`); the CEO's additions merged (lane 0).
