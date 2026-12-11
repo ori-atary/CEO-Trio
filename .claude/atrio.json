@@ -34,6 +34,11 @@
   "main_only": [
     "board/**"
   ],
+  "allowed_text": {
+    "ranges": [["0020", "007E"]],
+    "chars": ["0009", "000A", "00A7", "2026", "2260", "2192"],
+    "cr_before_lf": true
+  },
   "write_allowlist": {
     "atrio-cto": [
       "board/BACKLOG.md",
