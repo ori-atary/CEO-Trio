@@ -61,8 +61,8 @@ This repository is itself being developed using ATRIO.
 
 Created by [Ori Atary](https://github.com/ori-atary).
 
-ATRIO was formerly named CEO-Trio. If you installed it under that name, see
-[Moving from CEO Trio to ATRIO](docs/migrating-to-atrio.md).
+ATRIO was formerly named ATRIO. If you installed it under that name, see
+[Moving from ATRIO to ATRIO](docs/migrating-to-atrio.md).
 
 ## Why I built this
 
@@ -795,7 +795,7 @@ The organisational philosophy is established. My intention is to evolve it based
 - [x] Context gauge implementation and tests.
 - [x] Tool-call guards for roles and sub-agents, with their tests.
 - [x] Installer for Windows and Linux: links the skills, creates the installation profile and uninstalls.
-- [x] Migration from a CEO-Trio installation.
+- [x] Migration from a ATRIO installation.
 - [x] Harness behaviour documentation.
 - [x] Session ownership and seat documentation.
 - [x] Adoption, migration and architecture documentation.

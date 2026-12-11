@@ -1,4 +1,4 @@
-"""Tests for tools/trio_guard.py (brief ceo-trio-20261211-1, lane A2)."""
+"""Tests for tools/atrio_guard.py (brief ceo-trio-20261211-1, lane A2)."""
 import io
 import json
 import os
@@ -10,48 +10,48 @@ import pytest
 
 TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))
-import trio_guard as tg  # noqa: E402
+import atrio_guard as tg  # noqa: E402
 
 CONFIG = {
     "integration_branch": "main",
     "paths": {
         "code": ["skills/**/*.py", "install.ps1", "tools/**"],
         "docs": ["README.md", "NOTICE", "docs/**", "board/**"],
-        "ceo_gated": ["skills/trio/STANDARD.md", "skills/*/SKILL.md", "CLAUDE.md", "LICENSE"],
+        "ceo_gated": ["skills/atrio/STANDARD.md", "skills/*/SKILL.md", "CLAUDE.md", "LICENSE"],
         "governing": [".claude/**"],
     },
     "write_allowlist": {
-        "ceo-trio-cto": ["board/BACKLOG.md", "board/briefs/**", "board/decisions/**", "board/state/cto.md", "docs/**"],
-        "ceo-trio-architect": ["board/BACKLOG.md", "board/state/architect.md", "docs/**"],
-        "ceo-trio-tl": ["board/BACKLOG.md", "board/briefs/**", "board/reviews/**", "board/state/tl.md", "docs/**"],
+        "atrio-cto": ["board/BACKLOG.md", "board/briefs/**", "board/decisions/**", "board/state/cto.md", "docs/**"],
+        "atrio-architect": ["board/BACKLOG.md", "board/state/architect.md", "docs/**"],
+        "atrio-tl": ["board/BACKLOG.md", "board/briefs/**", "board/reviews/**", "board/state/tl.md", "docs/**"],
     },
     "readonly_agent_types": ["Explore", "Plan", "claude-code-guide", "web-fetch"],
     "sub_agents": {
-        "ceo-trio-worker": {"no_merge": True, "no_push_to": ["main"], "no_write": "governing"},
-        "ceo-trio-reviewer": {"write_only_outside_repo": True, "no_commit_or_push": True},
+        "atrio-worker": {"no_merge": True, "no_push_to": ["main"], "no_write": "governing"},
+        "atrio-reviewer": {"write_only_outside_repo": True, "no_commit_or_push": True},
     },
 }
-W, R = "ceo-trio-worker", "ceo-trio-reviewer"
+W, R = "atrio-worker", "atrio-reviewer"
 
 
 @pytest.fixture
 def root(tmp_path):
     r = tmp_path / "repo"
     (r / ".git").mkdir(parents=True)
-    (r / ".claude" / "trio" / "seats").mkdir(parents=True)
-    (r / ".claude" / "trio.json").write_text(json.dumps(CONFIG), encoding="utf-8")
+    (r / ".claude" / "atrio" / "seats").mkdir(parents=True)
+    (r / ".claude" / "atrio.json").write_text(json.dumps(CONFIG), encoding="utf-8")
     (tmp_path / "outside").mkdir()
     return r
 
 
 def seat(root, name, session="s1"):
-    rec = {"role": name, "skill": "ceo-trio-" + name, "session_id": session, "generation": 1,
+    rec = {"role": name, "skill": "atrio-" + name, "session_id": session, "generation": 1,
            "claimed_at": "2026-12-11T09:30:00Z"}
-    (root / ".claude" / "trio" / "seats" / (name + ".json")).write_text(json.dumps(rec), encoding="utf-8")
+    (root / ".claude" / "atrio" / "seats" / (name + ".json")).write_text(json.dumps(rec), encoding="utf-8")
 
 
 def put_config(root, cfg):
-    (root / ".claude" / "trio.json").write_text(json.dumps(cfg), encoding="utf-8")
+    (root / ".claude" / "atrio.json").write_text(json.dumps(cfg), encoding="utf-8")
 
 
 def call(tool, session="s1", agent=None, cwd=None, **tool_input):
@@ -77,9 +77,9 @@ def p(root, tail):
 # -- role guard: writes ----------------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("role,seatname,tail", [
-    ("ceo-trio-cto", "cto", "board/BACKLOG.md"), ("ceo-trio-cto", "cto", "board/briefs/x/y.md"),
-    ("ceo-trio-cto", "cto", "docs/a.md"), ("ceo-trio-architect", "architect", "board/state/architect.md"),
-    ("ceo-trio-tl", "tl", "board/reviews/r.md"), ("ceo-trio-tl", "tl", "board/state/tl.md"),
+    ("atrio-cto", "cto", "board/BACKLOG.md"), ("atrio-cto", "cto", "board/briefs/x/y.md"),
+    ("atrio-cto", "cto", "docs/a.md"), ("atrio-architect", "architect", "board/state/architect.md"),
+    ("atrio-tl", "tl", "board/reviews/r.md"), ("atrio-tl", "tl", "board/state/tl.md"),
 ])
 def test_role_allowed_writes(root, role, seatname, tail):
     seat(root, seatname)
@@ -88,25 +88,25 @@ def test_role_allowed_writes(root, role, seatname, tail):
 
 
 @pytest.mark.parametrize("role,seatname,tail,why", [
-    ("ceo-trio-cto", "cto", "tools/trio_guard.py", "allowlist"),
-    ("ceo-trio-cto", "cto", "skills/x/y.py", "allowlist"),
-    ("ceo-trio-cto", "cto", "board/state/tl.md", "allowlist"),          # another role's state file
-    ("ceo-trio-cto", "cto", "board/reviews/r.md", "allowlist"),
-    ("ceo-trio-architect", "architect", "board/decisions/d.md", "allowlist"),
-    ("ceo-trio-architect", "architect", "board/state/cto.md", "allowlist"),
-    ("ceo-trio-tl", "tl", "tools/x.py", "allowlist"),
-    ("ceo-trio-tl", "tl", "board/decisions/d.md", "allowlist"),
-    ("ceo-trio-tl", "tl", "board/state/cto.md", "allowlist"),
-    ("ceo-trio-tl", "tl", "README.md", "allowlist"),
-    ("ceo-trio-cto", "cto", "Board/BACKLOG.md", "allowlist"),           # exact case grants
-    ("ceo-trio-cto", "cto", "DOCS/a.md", "allowlist"),
-    ("ceo-trio-cto", "cto", ".claude/trio.json", "governing"),
-    ("ceo-trio-cto", "cto", ".CLAUDE/settings.json", "governing"),
-    ("ceo-trio-tl", "tl", ".claude/skills/ceo-trio-tl/SKILL.md", "governing"),
-    ("ceo-trio-tl", "tl", "skills/trio/STANDARD.md", "CEO-gated"),
-    ("ceo-trio-cto", "cto", "CLAUDE.md", "CEO-gated"),
-    ("ceo-trio-cto", "cto", "docs/.git/config", "governing"),
-    ("ceo-trio-cto", "cto", "docs/x~y.md", "governing"),
+    ("atrio-cto", "cto", "tools/atrio_guard.py", "allowlist"),
+    ("atrio-cto", "cto", "skills/x/y.py", "allowlist"),
+    ("atrio-cto", "cto", "board/state/tl.md", "allowlist"),          # another role's state file
+    ("atrio-cto", "cto", "board/reviews/r.md", "allowlist"),
+    ("atrio-architect", "architect", "board/decisions/d.md", "allowlist"),
+    ("atrio-architect", "architect", "board/state/cto.md", "allowlist"),
+    ("atrio-tl", "tl", "tools/x.py", "allowlist"),
+    ("atrio-tl", "tl", "board/decisions/d.md", "allowlist"),
+    ("atrio-tl", "tl", "board/state/cto.md", "allowlist"),
+    ("atrio-tl", "tl", "README.md", "allowlist"),
+    ("atrio-cto", "cto", "Board/BACKLOG.md", "allowlist"),           # exact case grants
+    ("atrio-cto", "cto", "DOCS/a.md", "allowlist"),
+    ("atrio-cto", "cto", ".claude/atrio.json", "governing"),
+    ("atrio-cto", "cto", ".CLAUDE/settings.json", "governing"),
+    ("atrio-tl", "tl", ".claude/skills/atrio-tl/SKILL.md", "governing"),
+    ("atrio-tl", "tl", "skills/atrio/STANDARD.md", "CEO-gated"),
+    ("atrio-cto", "cto", "CLAUDE.md", "CEO-gated"),
+    ("atrio-cto", "cto", "docs/.git/config", "governing"),
+    ("atrio-cto", "cto", "docs/x~y.md", "governing"),
 ])
 def test_role_refused_writes(root, role, seatname, tail, why):
     seat(root, seatname)
@@ -115,52 +115,52 @@ def test_role_refused_writes(root, role, seatname, tail, why):
 
 def test_role_worktree_paths_are_judged_by_their_name_inside(root):
     seat(root, "tl")
-    tg.role_decide("ceo-trio-tl", call("Write", file_path=p(root, ".worktrees/x/docs/a.md")), str(root))
-    assert "governing" in refused(tg.role_decide, "ceo-trio-tl",
-                                  call("Write", file_path=p(root, ".worktrees/x/.claude/trio.json")), str(root))
-    assert "allowlist" in refused(tg.role_decide, "ceo-trio-tl",
+    tg.role_decide("atrio-tl", call("Write", file_path=p(root, ".worktrees/x/docs/a.md")), str(root))
+    assert "governing" in refused(tg.role_decide, "atrio-tl",
+                                  call("Write", file_path=p(root, ".worktrees/x/.claude/atrio.json")), str(root))
+    assert "allowlist" in refused(tg.role_decide, "atrio-tl",
                                   call("Write", file_path=p(root, ".worktrees/x/tools/a.py")), str(root))
 
 
 def test_role_outside_repo_write_passes(root, tmp_path):
     seat(root, "cto")
-    tg.role_decide("ceo-trio-cto", call("Write", file_path=str(tmp_path / "outside" / "m.md")), str(root))
+    tg.role_decide("atrio-cto", call("Write", file_path=str(tmp_path / "outside" / "m.md")), str(root))
 
 
 @pytest.mark.parametrize("path", ["docs/a.md", "~/x", "", None, 5, "..\\docs\\a.md"])
 def test_role_bad_paths_refused(root, path):
     seat(root, "cto")
-    assert "full drive path" in refused(tg.role_decide, "ceo-trio-cto", call("Write", file_path=path), str(root))
+    assert "full drive path" in refused(tg.role_decide, "atrio-cto", call("Write", file_path=path), str(root))
 
 
 def test_role_refuses_missing_or_double_path(root):
     seat(root, "cto")
-    assert "path" in refused(tg.role_decide, "ceo-trio-cto", call("Write"), str(root))
+    assert "path" in refused(tg.role_decide, "atrio-cto", call("Write"), str(root))
     both = call("Write", file_path=p(root, "docs/a.md"), notebook_path=p(root, "docs/b.md"))
-    assert "path" in refused(tg.role_decide, "ceo-trio-cto", both, str(root))
+    assert "path" in refused(tg.role_decide, "atrio-cto", both, str(root))
 
 
 def test_notebook_edit_uses_notebook_path(root):
     seat(root, "cto")
-    tg.role_decide("ceo-trio-cto", call("NotebookEdit", notebook_path=p(root, "docs/n.ipynb")), str(root))
-    refused(tg.role_decide, "ceo-trio-cto", call("NotebookEdit", notebook_path=p(root, "tools/n.ipynb")), str(root))
+    tg.role_decide("atrio-cto", call("NotebookEdit", notebook_path=p(root, "docs/n.ipynb")), str(root))
+    refused(tg.role_decide, "atrio-cto", call("NotebookEdit", notebook_path=p(root, "tools/n.ipynb")), str(root))
 
 
 def test_unknown_role_and_unguarded_tools(root):
     seat(root, "cto")
-    refused(tg.role_decide, "ceo-trio-other", call("Write", file_path=p(root, "docs/a")), str(root))
-    tg.role_decide("ceo-trio-cto", call("Read", file_path=p(root, "tools/x.py")), str(root))
-    tg.role_decide("ceo-trio-cto", call("Grep", pattern="x"), str(root))
+    refused(tg.role_decide, "atrio-other", call("Write", file_path=p(root, "docs/a")), str(root))
+    tg.role_decide("atrio-cto", call("Read", file_path=p(root, "tools/x.py")), str(root))
+    tg.role_decide("atrio-cto", call("Grep", pattern="x"), str(root))
 
 
 # -- role guard: agents ----------------------------------------------------------------------------------------------
 
-@pytest.mark.parametrize("seatname,role", [("cto", "ceo-trio-cto"), ("architect", "ceo-trio-architect")])
+@pytest.mark.parametrize("seatname,role", [("cto", "atrio-cto"), ("architect", "atrio-architect")])
 def test_cto_and_architect_spawn_only_readonly_types(root, seatname, role):
     seat(root, seatname)
     for ok in ("Explore", "Plan", "claude-code-guide", "web-fetch"):
         tg.role_decide(role, call("Agent", subagent_type=ok, prompt="x"), str(root))
-    for bad in ("ceo-trio-worker", "general-purpose", "fork", "explore", "", None):
+    for bad in ("atrio-worker", "general-purpose", "fork", "explore", "", None):
         assert "read-only" in refused(tg.role_decide, role, call("Agent", subagent_type=bad), str(root))
     assert "read-only" in refused(tg.role_decide, role, call("Agent", prompt="no type"), str(root))
     assert "read-only" in refused(tg.role_decide, role, call("Task", subagent_type="general-purpose"), str(root))
@@ -168,8 +168,8 @@ def test_cto_and_architect_spawn_only_readonly_types(root, seatname, role):
 
 def test_tl_may_spawn_workers_and_reviewers(root):
     seat(root, "tl")
-    for t in ("ceo-trio-worker", "ceo-trio-reviewer", "general-purpose"):
-        tg.role_decide("ceo-trio-tl", call("Agent", subagent_type=t), str(root))
+    for t in ("atrio-worker", "atrio-reviewer", "general-purpose"):
+        tg.role_decide("atrio-tl", call("Agent", subagent_type=t), str(root))
 
 
 @pytest.mark.parametrize("bad", [None, "Explore", [1], ["a/../b"]])
@@ -179,37 +179,37 @@ def test_agent_refused_when_readonly_list_missing_or_bad(root, bad):
     if bad is not None:
         cfg["readonly_agent_types"] = bad
     put_config(root, cfg)
-    refused(tg.role_decide, "ceo-trio-cto", call("Agent", subagent_type="Explore"), str(root))
+    refused(tg.role_decide, "atrio-cto", call("Agent", subagent_type="Explore"), str(root))
 
 
 # -- I8: the seat ----------------------------------------------------------------------------------------------------
 
 def test_seat_missing_tells_the_window_to_type_its_command(root):
-    reason = refused(tg.role_decide, "ceo-trio-cto", call("Write", file_path=p(root, "docs/a.md")), str(root))
-    assert "/ceo-trio-cto" in reason and "seat" in reason
+    reason = refused(tg.role_decide, "atrio-cto", call("Write", file_path=p(root, "docs/a.md")), str(root))
+    assert "/atrio-cto" in reason and "seat" in reason
 
 
 def test_replaced_holder_is_refused_and_current_holder_passes(root):
     seat(root, "tl", session="new")
-    tg.role_decide("ceo-trio-tl", call("Write", session="new", file_path=p(root, "docs/a.md")), str(root))
+    tg.role_decide("atrio-tl", call("Write", session="new", file_path=p(root, "docs/a.md")), str(root))
     old = call("Write", session="old", file_path=p(root, "docs/a.md"))
-    assert "no longer holds" in refused(tg.role_decide, "ceo-trio-tl", old, str(root))
+    assert "no longer holds" in refused(tg.role_decide, "atrio-tl", old, str(root))
     for hook in (call("Agent", session="old", subagent_type="x"), call("SendMessage", session="old", to="x"),
                  call("Bash", session="old", command="git merge x"),
                  call("PowerShell", session="old", command="git push origin main")):
-        assert "no longer holds" in refused(tg.role_decide, "ceo-trio-tl", hook, str(root))
+        assert "no longer holds" in refused(tg.role_decide, "atrio-tl", hook, str(root))
 
 
 def test_plain_commands_need_no_seat_or_config(root):
-    tg.role_decide("ceo-trio-tl", call("Bash", session="old", command="git status"), str(root))
-    (root / ".claude" / "trio.json").unlink()
-    tg.role_decide("ceo-trio-tl", call("Bash", session="old", command="ls"), str(root))
+    tg.role_decide("atrio-tl", call("Bash", session="old", command="git status"), str(root))
+    (root / ".claude" / "atrio.json").unlink()
+    tg.role_decide("atrio-tl", call("Bash", session="old", command="ls"), str(root))
 
 
 @pytest.mark.parametrize("content", ["", "not json", "[]", "null", '{"session_id": ""}', '{"session_id": 5}', "{}"])
 def test_invalid_seat_files_are_refused(root, content):
-    (root / ".claude" / "trio" / "seats" / "cto.json").write_text(content, encoding="utf-8")
-    assert "seat" in refused(tg.role_decide, "ceo-trio-cto", call("Write", file_path=p(root, "docs/a.md")), str(root))
+    (root / ".claude" / "atrio" / "seats" / "cto.json").write_text(content, encoding="utf-8")
+    assert "seat" in refused(tg.role_decide, "atrio-cto", call("Write", file_path=p(root, "docs/a.md")), str(root))
 
 
 @pytest.mark.parametrize("sid", [None, 5, ""])
@@ -217,7 +217,7 @@ def test_session_id_missing_or_wrong_type_is_refused(root, sid):
     seat(root, "cto")
     hook = call("Write", file_path=p(root, "docs/a.md"))
     hook["session_id"] = sid
-    refused(tg.role_decide, "ceo-trio-cto", hook, str(root))
+    refused(tg.role_decide, "atrio-cto", hook, str(root))
 
 
 def test_role_without_a_seat_name_is_refused(root):
@@ -243,19 +243,19 @@ def _lock_seat_reads(monkeypatch, failures):
 def test_seat_read_retries_a_sharing_error(root, monkeypatch):
     seat(root, "cto")
     calls = _lock_seat_reads(monkeypatch, 2)
-    tg.role_decide("ceo-trio-cto", call("Write", file_path=p(root, "docs/a.md")), str(root))
+    tg.role_decide("atrio-cto", call("Write", file_path=p(root, "docs/a.md")), str(root))
     assert len(calls) == 2
 
 
 def test_seat_read_gives_up_after_the_tries(root, monkeypatch):
     seat(root, "cto")
     _lock_seat_reads(monkeypatch, 99)
-    assert "locked" in refused(tg.role_decide, "ceo-trio-cto", call("Write", file_path=p(root, "docs/a.md")), str(root))
+    assert "locked" in refused(tg.role_decide, "atrio-cto", call("Write", file_path=p(root, "docs/a.md")), str(root))
 
 
 def test_seat_of_matches_the_gauge_examples():
-    assert tg.seat_of("ceo-trio-tl") == "tl"
-    assert tg.seat_of("ceo-trio-tl-oldtonew") is None
+    assert tg.seat_of("atrio-tl") == "tl"
+    assert tg.seat_of("atrio-tl-oldtonew") is None
     assert tg.seat_of("x-lead") is None
     assert tg.seat_of("tl") is None
 
@@ -265,31 +265,31 @@ def test_seat_of_matches_the_gauge_examples():
 @pytest.mark.parametrize("content", [None, "", "not json", "[]", "{}", '{"paths": {}}'])
 def test_bad_config_refuses_file_writes(root, content):
     seat(root, "cto")
-    cfg = root / ".claude" / "trio.json"
+    cfg = root / ".claude" / "atrio.json"
     if content is None:
         cfg.unlink()
     else:
         cfg.write_text(content, encoding="utf-8")
-    assert "trio.json" in refused(tg.role_decide, "ceo-trio-cto", call("Write", file_path=p(root, "docs/a.md")),
+    assert "atrio.json" in refused(tg.role_decide, "atrio-cto", call("Write", file_path=p(root, "docs/a.md")),
                                   str(root))
-    assert "trio.json" in refused(tg.subagent_decide, call("Write", agent=W, file_path=p(root, "docs/a.md")),
+    assert "atrio.json" in refused(tg.subagent_decide, call("Write", agent=W, file_path=p(root, "docs/a.md")),
                                   str(root))
 
 
 @pytest.mark.parametrize("mutate", [
     lambda c: c.pop("write_allowlist"),
     lambda c: c.update(write_allowlist=[]),
-    lambda c: c["write_allowlist"].pop("ceo-trio-cto"),
-    lambda c: c["write_allowlist"].update({"ceo-trio-cto": "docs/**"}),
-    lambda c: c["write_allowlist"].update({"ceo-trio-cto": ["docs/"]}),
-    lambda c: c["write_allowlist"].update({"ceo-trio-cto": ["d\u00f6cs/**"]}),
+    lambda c: c["write_allowlist"].pop("atrio-cto"),
+    lambda c: c["write_allowlist"].update({"atrio-cto": "docs/**"}),
+    lambda c: c["write_allowlist"].update({"atrio-cto": ["docs/"]}),
+    lambda c: c["write_allowlist"].update({"atrio-cto": ["d\u00f6cs/**"]}),
 ])
 def test_bad_allowlist_refuses(root, mutate):
     seat(root, "cto")
     cfg = json.loads(json.dumps(CONFIG))
     mutate(cfg)
     put_config(root, cfg)
-    refused(tg.role_decide, "ceo-trio-cto", call("Write", file_path=p(root, "docs/a.md")), str(root))
+    refused(tg.role_decide, "atrio-cto", call("Write", file_path=p(root, "docs/a.md")), str(root))
 
 
 # -- commands --------------------------------------------------------------------------------------------------------
@@ -358,10 +358,10 @@ def test_command_scanner_sees_through_shell_keywords(command):
 
 def test_ceo_gated_and_governing_reasons_differ(root):
     seat(root, "tl")
-    gated = refused(tg.role_decide, "ceo-trio-tl", call("Write", file_path=p(root, "CLAUDE.md")), str(root))
-    governing = refused(tg.role_decide, "ceo-trio-tl", call("Write", file_path=p(root, ".claude/x")), str(root))
-    assert "recorded go" in gated and "/trio" not in gated
-    assert "/trio" in governing
+    gated = refused(tg.role_decide, "atrio-tl", call("Write", file_path=p(root, "CLAUDE.md")), str(root))
+    governing = refused(tg.role_decide, "atrio-tl", call("Write", file_path=p(root, ".claude/x")), str(root))
+    assert "recorded go" in gated and "/atrio" not in gated
+    assert "/atrio" in governing
 
 
 @pytest.mark.parametrize("command", [
@@ -449,16 +449,16 @@ def test_the_scanner_keeps_only_the_push_arguments():
 
 # -- the sub-agent guard ---------------------------------------------------------------------------------------------
 
-@pytest.mark.parametrize("tail", [".claude/trio.json", ".claude/agents/x.md", ".worktrees/x/.claude/settings.json",
-                                  ".worktrees/x/.CLAUDE/trio.json", "board/reviews/r.md", "board/decisions/d.md",
+@pytest.mark.parametrize("tail", [".claude/atrio.json", ".claude/agents/x.md", ".worktrees/x/.claude/settings.json",
+                                  ".worktrees/x/.CLAUDE/atrio.json", "board/reviews/r.md", "board/decisions/d.md",
                                   ".worktrees/x/board/reviews/r.md", "BOARD/DECISIONS/d.md", ".git/config"])
 def test_worker_refused_writes(root, tail):
     refused(tg.subagent_decide, call("Write", agent=W, file_path=p(root, tail)), str(root))
 
 
 @pytest.mark.parametrize("tail", [".worktrees/x/tools/a.py", ".worktrees/x/docs/a.md", "tools/a.py",
-                                  "board/state/tl.md", ".worktrees/x/skills/trio/SKILL.md",
-                                  "skills/trio/STANDARD.md", "board/briefs/b.md"])
+                                  "board/state/tl.md", ".worktrees/x/skills/atrio/SKILL.md",
+                                  "skills/atrio/STANDARD.md", "board/briefs/b.md"])
 def test_worker_allowed_writes(root, tail):
     tg.subagent_decide(call("Write", agent=W, file_path=p(root, tail)), str(root))
     tg.subagent_decide(call("Edit", agent=W, file_path=p(root, tail)), str(root))
@@ -519,8 +519,8 @@ def test_reviewer_allowed_commands(root, command):
 
 
 def test_main_window_and_other_tools_pass(root):
-    tg.subagent_decide(call("Write", file_path=p(root, ".claude/trio.json")), str(root))      # no agent_type
-    tg.subagent_decide(call("Read", agent=W, file_path=p(root, ".claude/trio.json")), str(root))
+    tg.subagent_decide(call("Write", file_path=p(root, ".claude/atrio.json")), str(root))      # no agent_type
+    tg.subagent_decide(call("Read", agent=W, file_path=p(root, ".claude/atrio.json")), str(root))
     tg.subagent_decide(call("Agent", agent=W, subagent_type="x"), str(root))
     tg.subagent_decide(call("Grep", agent="general-purpose", pattern="x"), str(root))
 
@@ -529,8 +529,8 @@ UNNAMED = ["general-purpose", "made-up-type", "Explore", "x"]
 
 
 @pytest.mark.parametrize("agent", UNNAMED)
-@pytest.mark.parametrize("tail", [".claude/trio.json", ".claude/agents/x.md", ".worktrees/x/.claude/settings.json",
-                                  "skills/trio/STANDARD.md", "CLAUDE.md", "skills/a/SKILL.md", "board/reviews/r.md",
+@pytest.mark.parametrize("tail", [".claude/atrio.json", ".claude/agents/x.md", ".worktrees/x/.claude/settings.json",
+                                  "skills/atrio/STANDARD.md", "CLAUDE.md", "skills/a/SKILL.md", "board/reviews/r.md",
                                   "board/decisions/d.md", ".worktrees/x/board/reviews/r.md", ".git/config"])
 def test_unnamed_agent_types_get_the_strictest_file_rules(root, agent, tail):
     refused(tg.subagent_decide, call("Write", agent=agent, file_path=p(root, tail)), str(root))
@@ -599,12 +599,12 @@ def test_subagent_entry_ignores_the_main_window_before_the_root_check(root, tmp_
 def test_main_allow_deny_and_crash(root):
     seat(root, "cto")
     env = {"CLAUDE_PROJECT_DIR": str(root)}
-    assert run(["role", "ceo-trio-cto"], call("Write", file_path=p(root, "docs/a.md")), env) == (0, "", "")
-    code, out, _ = run(["role", "ceo-trio-cto"], call("Write", file_path=p(root, "tools/a.py")), env)
+    assert run(["role", "atrio-cto"], call("Write", file_path=p(root, "docs/a.md")), env) == (0, "", "")
+    code, out, _ = run(["role", "atrio-cto"], call("Write", file_path=p(root, "tools/a.py")), env)
     decision = json.loads(out)["hookSpecificOutput"]
     assert code == 0 and decision["permissionDecision"] == "deny" and decision["hookEventName"] == "PreToolUse"
     assert "allowlist" in decision["permissionDecisionReason"]
-    for argv, hook in ((["role", "ceo-trio-cto"], "not json"), (["role", "ceo-trio-cto"], "[]"),
+    for argv, hook in ((["role", "atrio-cto"], "not json"), (["role", "atrio-cto"], "[]"),
                        (["role"], call("Write")), (["bogus"], call("Write")), ([], call("Write")),
                        (["subagent", "x"], call("Write"))):
         code, out, err = run(argv, hook, env)
@@ -613,7 +613,7 @@ def test_main_allow_deny_and_crash(root):
 
 def test_main_without_project_dir_denies(root):
     seat(root, "cto")
-    code, out, _ = run(["role", "ceo-trio-cto"], call("Write", file_path=p(root, "docs/a.md")), {})
+    code, out, _ = run(["role", "atrio-cto"], call("Write", file_path=p(root, "docs/a.md")), {})
     assert code == 0 and "CLAUDE_PROJECT_DIR" in json.loads(out)["hookSpecificOutput"]["permissionDecisionReason"]
 
 
@@ -626,7 +626,7 @@ def test_main_root_is_not_a_checkout_denies(root, tmp_path):
 def test_run_as_a_script_under_isolated_mode(root):
     seat(root, "cto")
     env = {**os.environ, "CLAUDE_PROJECT_DIR": str(root)}
-    cmd = [sys.executable, "-I", str(TOOLS / "trio_guard.py"), "role", "ceo-trio-cto"]
+    cmd = [sys.executable, "-I", str(TOOLS / "atrio_guard.py"), "role", "atrio-cto"]
 
     def go(stdin):
         return subprocess.run(cmd, input=stdin, capture_output=True, text=True, env=env, timeout=60)

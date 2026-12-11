@@ -56,8 +56,8 @@ class Side:
         (self.root / 'proj' / '.claude' / 'roleopt.json').write_text(json.dumps(cfg), 'utf-8')
         cfgdir = self.root / 'cfg'
         if prose:  # the machine today: prose notes with no values block
-            (cfgdir / 'ceo-trio').mkdir(parents=True)
-            (cfgdir / 'ceo-trio' / 'LOCAL.md').write_text('# Local\n\nPrivate notes. No block.\n', 'utf-8')
+            (cfgdir / 'atrio').mkdir(parents=True)
+            (cfgdir / 'atrio' / 'LOCAL.md').write_text('# Local\n\nPrivate notes. No block.\n', 'utf-8')
         self.script = script
         self.transcript = self.root / 't.jsonl'
         self.env = dict(os.environ, CLAUDE_PROJECT_DIR=str(self.root / 'proj'),

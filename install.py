@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install, update-check or remove CEO Trio's two entry-point skills in a Claude Code config folder.
+"""Install, update-check or remove ATRIO's two entry-point skills in a Claude Code config folder.
 
 Usage:  <python> install.py [--replace] [--dry-run] [--config-dir DIR] [--old-checkout PATH]
         <python> install.py --uninstall [--config-dir DIR]
@@ -506,14 +506,14 @@ def uninstall(repo, cfg, out=print):
     out('Stays, remove by hand if you want it gone:')
     out('  the profile and any backups: %s' % os.path.join(cfg, this_prof))
     out("  the gauge's state folder: ROLEOPT_STATE_DIR, else ~/.claude/roleopt-state")
-    out('  in each project that uses CEO Trio: the four hook entries in .claude/settings.local.json,')
+    out('  in each project that uses ATRIO: the four hook entries in .claude/settings.local.json,')
     out('  .claude/roleopt.json, the role skills in .claude/skills and the board.')
     out('Until those hook entries are removed, those projects show a failed-hook notice on every prompt.')
     return 0
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(description="Install CEO Trio's two entry-point skills into Claude Code.")
+    p = argparse.ArgumentParser(description="Install ATRIO's two entry-point skills into Claude Code.")
     p.add_argument('--uninstall', action='store_true', help='remove our links only, and say what stays')
     p.add_argument('--replace', action='store_true', help='move a conflicting folder or link to a dated backup')
     p.add_argument('--dry-run', action='store_true', help='check and print the plan, change nothing')

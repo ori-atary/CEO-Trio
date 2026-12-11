@@ -29,7 +29,7 @@ Brief `ceo-trio-20261211-2` (grant $200, ~$75 spent). Lane state: `board/briefs/
   for brief 4's cut-over (the ATRIO rename). T's brief takes scopes `ceo-trio-20261211-2/3`, `2/4` and
   `ceo-trio-20261211-3/5`.
 Brief `ceo-trio-20261211-4` (ATRIO rename, $120): plan its lanes only after brief 1's lane D is applied (the one
-  exception: the lock-out live test); all land in one cut-over in the CEO's `/trio` window.
+  exception: the lock-out live test); all land in one cut-over in the CEO's `/atrio` window.
 Brief `ceo-trio-20261211-3` (the board contract, $80): S merged 9115af6, V2 merged 6763a3f. K folds into lane T.
   README v2.1 lines 12 and 777 go to lane R.
 
@@ -68,7 +68,7 @@ Brief `ceo-trio-20261211-3` (the board contract, $80): S merged 9115af6, V2 merg
 
 ## Local procedures
 - CEO away (from 2026-12-11, 5+ hours): keep building within the three grants; anything only the CEO gives (the
-  `/trio` window, SKILL.md and README gos, a brief-1 grant past $250, the WSL sign-in) queues: hold that lane at its
+  `/atrio` window, SKILL.md and README gos, a brief-1 grant past $250, the WSL sign-in) queues: hold that lane at its
   last pushed head and start other work. Never exceed a grant; at a cap, stop and report.
 - STANDARD §13 (merged 9115af6, v2.2 at 6763a3f) governs the board from now: the TL writes each lane's state in the
   brief's lane file (`board/briefs/<id>/lanes.md`); the TL's findings go in that file with a pointer to the CTO, not

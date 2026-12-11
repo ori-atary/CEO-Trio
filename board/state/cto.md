@@ -13,7 +13,7 @@ without a verdict (item 17). Spend has not moved since the hold.
 - `CLAUDE.md`: the test pointer and the vision line (`...-claude-md-test-command.md`), go bound to 33df433a. It
   merges after lane D.
 - The roadmap, with the README as the vision (`...-roadmap-and-vision.md`). M1 is home; M2 and M3 are the flagship
-  projects, after brief 2's `/trio` fixes.
+  projects, after brief 2's `/atrio` fixes.
 - Vision gaps 1 to 3 (`...-vision-gaps-1-to-3.md`). Lane F is merged at bd057c9. Gaps 1 and 2 are the CEO's own README
   wording. Gap 4 waits for item 7.
 - The public adoption milestone (`...-milestone-public-adoption.md`). The CEO's brief is verbatim in
@@ -46,7 +46,7 @@ without a verdict (item 17). Spend has not moved since the hold.
   - C failed round 1 at 2eccc819 (a crafted `-s ours` merge commit). Round 2 is approved: refuse merge commits on
     the branch, and refuse to run until lane D's nested patterns are on main. Brief 1 projects to about $145. C carries the mode, ignored-name and fast-forward checks
     (`docs/consults/ceo-trio-20261211-1-20.md`).
-  - D: one `/trio` patch for the CEO's window. It also holds brief 2's lane T `.claude/` changes and brief 3's
+  - D: one `/atrio` patch for the CEO's window. It also holds brief 2's lane T `.claude/` changes and brief 3's
     allowlist change.
 - **`ceo-trio-20261211-2` (public adoption; $200).**
   - Lanes G and I are in review (I in round 2).
@@ -60,7 +60,7 @@ without a verdict (item 17). Spend has not moved since the hold.
   first second-round FAIL on A2 or C; brief 2 about $32, projected $170 of $200; brief 3 about $8, projected $40 of
   $80.
 - **Taffine:** its CTO's note was read where it lives. Adopted: estimates as ranges with $ derived, light estimates
-  for S, close-time measures (brief 3 `/5`), and eight `/trio` adoption rules (brief 2 `/3`). Taffine was thanked;
+  for S, close-time measures (brief 3 `/5`), and eight `/atrio` adoption rules (brief 2 `/3`). Taffine was thanked;
   nothing is asked of it until M1.
 
 - **The CEO is away** from about 05:15 on 2026-12-11 for 5+ hours. The TL and Architect were told: build within
@@ -68,12 +68,12 @@ without a verdict (item 17). Spend has not moved since the hold.
   landed, what is queued for the CEO (with recommendations), and spend against each grant.
 
 - **The CEO is back** (about 07:30). Ruled: the instruction files as recommended (`...-instruction-files.md`);
-  brief 1's grant raised to $210 (`...-grant-raise-ceo-trio-20261211-1.md`), alarm $195. Next CEO asks: the `/trio`
+  brief 1's grant raised to $210 (`...-grant-raise-ceo-trio-20261211-1.md`), alarm $195. Next CEO asks: the `/atrio`
   window when lane D's patch has passed review; the `SKILL.md` gos (G, T) as one ask; the README text.
 
 - **ATRIO rename, brief `ceo-trio-20261211-4`, $120** (`...-atrio-rebrand.md`): discovery consult to the Architect
-  now (`-4/cto/1`); lanes after brief 1's lane D; one cut-over in the CEO's `/trio` window, where the CEO renames the
-  GitHub repository; then brief 2's public lanes under ATRIO. No alias for `/trio`.
+  now (`-4/cto/1`); lanes after brief 1's lane D; one cut-over in the CEO's `/atrio` window, where the CEO renames the
+  GitHub repository; then brief 2's public lanes under ATRIO. No alias for `/atrio`.
 
 ## Messages received, not yet handled
 
@@ -111,8 +111,8 @@ without a verdict (item 17). Spend has not moved since the hold.
 - A go record carries `branch:` and `head:` in its front matter.
 
 ## Checklist
-- [ ] Ask the CEO for the `/trio` window when lane D's patch is ready (one window for all three briefs).
+- [ ] Ask the CEO for the `/atrio` window when lane D's patch is ready (one window for all three briefs).
 - [ ] One ask for the `SKILL.md` gos (G, T); the README text for the CEO's approval.
 - [ ] Brief 2 ends with the acceptance report in the CEO's format and a publication recommendation.
-- [ ] M1 acceptance is the CEO's: a clean `/trio` audit here and the live guard tests passing.
-- [ ] After M1 and brief 2: `/trio` on the flagships, one at a time.
+- [ ] M1 acceptance is the CEO's: a clean `/atrio` audit here and the live guard tests passing.
+- [ ] After M1 and brief 2: `/atrio` on the flagships, one at a time.

@@ -5,10 +5,10 @@ names the session that holds the seat. The design record is `docs/consults/ceo-t
 
 ## Format
 
-`.claude/trio/seats/<seat>.json`, with `<seat>` one of `cto`, `architect`, `tl`:
+`.claude/atrio/seats/<seat>.json`, with `<seat>` one of `cto`, `architect`, `tl`:
 
 ```json
-{"role": "tl", "skill": "ceo-trio-tl", "session_id": "<id>", "generation": 1, "claimed_at": "2026-12-11T09:30:00Z"}
+{"role": "tl", "skill": "atrio-tl", "session_id": "<id>", "generation": 1, "claimed_at": "2026-12-11T09:30:00Z"}
 ```
 
 `skill` is the role key from `roleopt.json`. `claimed_at` is when this holder took the seat.
@@ -16,8 +16,8 @@ names the session that holds the seat. The design record is `docs/consults/ceo-t
 ## When the gauge writes it
 
 In `prompt` mode, when the first word of the typed prompt is exactly `/<role key>` of the project's `roleopt.json`
-and the part of the key after its last `-` is `cto`, `architect` or `tl`. Examples: `ceo-trio-tl` gives `tl`;
-`ceo-trio-tl-oldtonew` gives no seat; `x-lead` gives no seat. Sub-agent hooks never claim.
+and the part of the key after its last `-` is `cto`, `architect` or `tl`. Examples: `atrio-tl` gives `tl`;
+`atrio-tl-oldtonew` gives no seat; `x-lead` gives no seat. Sub-agent hooks never claim.
 
 - Same session again: nothing is written; the file stays byte for byte.
 - A different session: the generation goes up by one.
@@ -43,7 +43,7 @@ and to type the role command again.
 
 ## Other projects
 
-When the seats folder is made, the gauge writes `.claude/trio/seats/.gitignore` holding `*` unless one exists, so
+When the seats folder is made, the gauge writes `.claude/atrio/seats/.gitignore` holding `*` unless one exists, so
 the folder ignores itself (seat files, lock files, leftover temp files) in any project.
 
 ## Retire
