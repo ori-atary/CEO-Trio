@@ -38,10 +38,12 @@ ALLOWED_DISTRO = 'ceo-trio-test'
 CHANGE_LINE = r'^\s*(link|move|create|rename|remove|migrate)\b'
 DEFAULT_SUITE = '{py} -m pytest skills tools -q -p no:cacheprovider'
 PREFIX = '\\\\?\\'
-# Synthetic stand-ins for a project's untracked state (the seat folder and the settings variable). Made up here,
+# Synthetic stand-ins for a project's untracked state (the seat folder, laid out as the gauge makes it, and the settings
+# variable). Made up here,
 # never copied from a real project; the patch's hand steps for them are rehearsed against these.
 SEED = {
     '.claude/trio/seats/synthetic-seat': 'synthetic seat file\n',
+    '.claude/trio/seats/.gitignore': '*\n',  # the gauge writes this when it makes the folder, so the folder ignores itself
     '.claude/settings.local.json': '{"env": {"TRIO_PY": "/synthetic/interpreter"}}\n',
 }
 

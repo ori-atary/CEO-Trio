@@ -284,7 +284,20 @@ def test_seeded_untracked_state_is_synthetic_and_survives_the_undo(tmp_path, src
     assert 'synthetic' in (repo / '.claude' / 'settings.local.json').read_text()
 
 
-def test_seats_left_unignored_by_the_rename_are_warned_about_and_never_committed(tmp_path, src, files):
+def test_a_seat_folder_with_its_own_ignore_file_stays_ignored_and_is_not_warned_about(tmp_path, src, files):
+    code, log = go(tmp_path, src, files, '--seed-untracked')
+    assert code == 0, log
+    assert 'WARN' not in log
+    repo = tmp_path / 'work' / 'local' / 'repo'
+    assert (repo / '.claude' / 'trio' / 'seats' / '.gitignore').read_text() == '*\n'
+    tracked = subprocess.run(['git', 'ls-files'], cwd=repo, capture_output=True, text=True).stdout
+    assert 'synthetic-seat' not in tracked and 'PASS local:undo-check-untracked' in log
+
+
+def test_a_seat_folder_without_an_ignore_file_is_warned_about_and_never_committed(tmp_path, src, files, monkeypatch):
+    seed = dict(rehearsal.SEED)
+    del seed['.claude/trio/seats/.gitignore']
+    monkeypatch.setattr(rehearsal, 'SEED', seed)
     code, log = go(tmp_path, src, files, '--seed-untracked')
     assert code == 0, log
     assert 'WARN local:untracked-after-rename' in log and 'synthetic-seat' in log
