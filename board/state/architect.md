@@ -62,7 +62,8 @@ name a file outside the repository by a placeholder, never a machine path.
       the facts table with its test and the Claude Code version.
 - [x] Backlog item 9: `docs/adopting.md` (install, status, layout). A7 was accepted by the CTO.
 - [ ] Keep `docs/adopting.md`'s status table true after each merge: the guards, the merge tool, the test count.
-- [ ] When the CEO rules on the gaps of `docs/standard-vs-readme.md`: record each ruling there, and check the docs
-      against any change to the standard.
+- [x] The CEO's rulings on gaps 1 to 3 recorded in `docs/standard-vs-readme.md` ("Rulings").
+- [ ] Close gaps 1 and 2 there once the CEO has edited the README, and gap 3 once lane F merges; then check the
+      docs against the changed standard. Gap 4 waits for item 7's brief.
 - [ ] The live-test rows of `docs/harness-facts.md` re-run on the installed Claude Code version (raise with the CTO
       when the lanes' live tests run, since they can carry it).

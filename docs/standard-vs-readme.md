@@ -22,6 +22,19 @@ execution classes, the three layers and the hand-over cycle. "Getting started" m
 | 7 | What the Team lead may review | wording | the standard stands |
 | 8 | The Team lead's first question | wording | nothing to change |
 
+## Rulings
+
+The CEO ruled on 2026-12-11 (`board/decisions/2026-12-11-vision-gaps-1-to-3.md`). A gap is closed here only once the
+text that settles it is on `main`.
+
+| # | Ruling | State |
+|---|---|---|
+| 1 | "Direction stays mine": the standard stands | open until the CEO changes the README's role table |
+| 2 | "I accept milestones": the standard stands | open until the CEO changes the README's last flow box |
+| 3 | "Big decisions get room": the standard gains one line | open until that line merges (lane F of `ceo-trio-20261211-1`) |
+| 4 | not ruled yet | waits until backlog item 7, the metrics tool, is briefed |
+| 5 to 8 | the standard's text stands, as recommended | closed; nothing changes |
+
 ## 1. Who owns product direction
 
 - **The README,** "The organisation", role table: the CTO's responsibility is "Product direction, priorities, roadmap,
