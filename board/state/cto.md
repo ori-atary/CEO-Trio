@@ -71,9 +71,21 @@ without a verdict (item 17). Spend has not moved since the hold.
   brief 1's grant raised to $210 (`...-grant-raise-ceo-trio-20261211-1.md`), alarm $195. Next CEO asks: the `/trio`
   window when lane D's patch has passed review; the `SKILL.md` gos (G, T) as one ask; the README text.
 
-- **ATRIO rename, brief `ceo-trio-20261211-4`, $120** (`...-atrio-rebrand.md`): discovery consult to the Architect
-  now (`-4/cto/1`); lanes after brief 1's lane D; one cut-over in the CEO's `/trio` window, where the CEO renames the
-  GitHub repository; then brief 2's public lanes under ATRIO. No alias for `/trio`.
+- **ATRIO rename, brief `ceo-trio-20261211-4`, $120** (TL plan $34 P50 / $67 P90). The order was reversed by the
+  CEO: rename before arming (`...-rename-before-arming.md`). The GitHub repository is already `atrio`. Casing
+  (`...-atrio-casing.md`): ATRIO for the brand and titles, atrio for identifiers, `ATRIO_` for environment variables
+  (the CTO's reading). The README draft is approved (`...-readme-atrio.md`); check its six points at the cut-over.
+  The standard is v2.3, "renamed; no rule changed", with the CEO's go on its head at the cut-over. N1 and N1-tail are
+  merged and accepted. N2a is in review. N2b (the merge tool's guard-starts check, the invisible-text rule
+  `...-invisible-text.md`, board/** main-only) follows lane C. N3 plus D is one governing patch, with named checks:
+  settings.local.json refused, and the live-test allow rule can't start an unguarded session. N5's rehearsal includes
+  a lock-out drill; its runbook is `docs/atrio-cutover-runbook.md`. The cut-over is a `/trio` governance window,
+  opened before the merge, which runs the patch, the installer and the arming.
+- **Brief 1:** lane C passed round 5 at 154e611c and is merging. $250 grant (`...-gitattributes-governing.md`),
+  about $205 spent. The "Locked out" section is written and tested (runs 1 to 4, $0.48 on brief 4).
+- **Brief 2:** G and I merged; P is running (rebase onto N1); T, R and V come after the cut-over. About $62 plus P.
+- **Next CEO asks:** the `/trio` window at the cut-over (the go on the STANDARD/SKILL/CLAUDE.md heads, lane E
+  re-bound, three role commands typed). Tell the Taffine and Mayassist CTOs about the rename then.
 
 ## Messages received, not yet handled
 
