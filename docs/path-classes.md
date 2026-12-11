@@ -10,7 +10,7 @@ outside it, such as an editor backup ending in `~` or a name with a non-ASCII le
 tool, which always refuses governing: it needs a rename or the CEO's `/trio` window. The guard behaves the same
 way, so a role's write to such a name is refused. No name in this repository's history falls outside the set.
 
-**Git control files and case.** A name with a `.git` segment anywhere is governing. A name ending in `.gitattributes`,
+**Git control files and case.** A name with a `.git` segment anywhere is governing. A name whose last segment is `.gitattributes`,
 `.gitignore` or `.gitmodules` is never docs; it classes code, so it needs a review. The docs class matches with exact
 case, because on a case-sensitive file system `DOCS/` is another folder: `DOCS/x.py` and `README.MD` class code.
 Governing and CEO-gated stay case-insensitive. Through the guard, a role's write to `README.MD` is therefore code,

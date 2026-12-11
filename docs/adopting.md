@@ -11,7 +11,8 @@ Architect and changes with every merge.
 **What you need:**
 - Claude Code. The reference runs were on versions 2.1.340 to 2.1.345.
 - Git, and on Windows Git Bash: the hooks are registered to run in `bash`.
-- Python, for the context gauge. It uses the standard library only and is tested on Python 3.14.
+- Python 3.13 or later, for the context gauge and the tools. They use the standard library only and are tested on
+  Python 3.14.
 - Windows 11 is the only platform tested so far. See "Status" for macOS and Linux.
 
 **Steps:**
@@ -52,12 +53,13 @@ Nothing here is called built before it is merged and its tests pass.
 | `/trio`: set up or audit a project's trio | Published. Its audit of an older trio has not been run in an adopting project yet. |
 | `/compaction-roleopt` and the context gauge | Built and tested. The hand-over cycle ran end to end on 2026-12-10. |
 | Seat files, written by the gauge | Built and tested; merged on 2026-12-11. See `docs/seat-files.md`. |
+| The path-class module (`tools/trio_paths.py`) | Built and tested; merged on 2026-12-11. It decides whether a path is governing, CEO-gated, code or docs, for the guards and the merge tool. See `docs/path-classes.md`. |
 | The role guard and the sub-agent guard | Not built. Their config exists (`.claude/trio.json`). Until they are armed, the roles' limits are policy the roles keep themselves. |
 | The merge tool | Not built. Merges follow the standard's conditions by hand, as the project profile describes. |
 | Measurement and the spend gate | Not built. |
 | A guide for a project with an older trio | Not written. |
 
-**Tests:** 32 pass on `main`, run on the reference machine on 2026-12-11. There is no CI.
+**Tests:** 230 pass on `main` (`skills` and `tools`), run on the reference machine on 2026-12-11. There is no CI.
 
 **Platforms:** Windows 11 only today. The seat lock's macOS and Linux branch has never run (`docs/seat-files.md`,
 "Limits"). The CEO has decided to support Linux as well, run in WSL with a small shell installer; it is not built,
@@ -82,11 +84,15 @@ skills/                      what install.ps1 links into ~/.claude/skills
     SKILL.md                 /compaction-roleopt: installs the in-place hand-over cycle
     roleopt_gauge.py         the context gauge and the seat claim: one hook script for every project
     test_roleopt_*.py        its tests
+tools/                       the repository's own tools
+  trio_paths.py              path classes, for the guards and the merge tool
+  test_trio_paths.py         its tests
 install.ps1                  links skills/ into ~/.claude/skills
 docs/                        the architecture docs, kept by the Architect
   adopting.md                this page
   harness-facts.md           the Claude Code behaviours the standard rests on, with sources
   seat-files.md              the seat file: format, claim, lock, limits
+  path-classes.md            how a path gets its class, and the named limits
   standard-vs-readme.md      where the standard and the README disagree, for the CEO to decide
   consults/                  the Architect's recorded advice, one file per consult
 board/                       the working record of this repository's own trio
