@@ -19,6 +19,9 @@ name a file outside the repository by a placeholder, never a machine path.
 - 2026-12-11: lane B merged. `docs/seat-files.md` (written in the lane) was read against the merged gauge and is
   true; one consequence was added to it (only a typed prompt claims). Lane B's live-test facts are in
   `docs/harness-facts.md`.
+- 2026-12-11: backlog item 10 done: `docs/standard-vs-readme.md` lists eight gaps between the README (the CEO's
+  vision) and the standard, five of them for the CEO to decide. The CTO carries them to the CEO.
+- 2026-12-11: finding A7 in `board/BACKLOG.md`: item 9 conflicts with "no role edits the README"; awaiting the CTO.
 
 ## Work in flight (agent task ids, brief ids)
 - `ceo-trio-20261211-1`: the consult is answered. Lanes A, B and C build next. I wait for:
@@ -56,6 +59,8 @@ name a file outside the repository by a placeholder, never a machine path.
 - [ ] After each merge of the brief: move that lane's part of the consult answer into the tool's own doc under
       `docs/`, fix what the merge made untrue, and move each settled open question in `docs/harness-facts.md` into
       the facts table with its test and the Claude Code version.
-- [ ] Lane D applied; then backlog item 9 (the README sections).
+- [ ] Backlog item 9, once the CTO rules on A7 (a page under `docs/`, or the README after lane D).
+- [ ] When the CEO rules on the gaps of `docs/standard-vs-readme.md`: record each ruling there, and check the docs
+      against any change to the standard.
 - [ ] The live-test rows of `docs/harness-facts.md` re-run on the installed Claude Code version (raise with the CTO
       when the lanes' live tests run, since they can carry it).

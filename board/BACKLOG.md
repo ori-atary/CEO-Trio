@@ -38,3 +38,9 @@ A4 to A6 (the Architect's answer to consult `ceo-trio-20261211-1/3`) were ruled 
   helper for the rule repeated twice; tests for "a sub-agent never claims" and "a failed claim beside a hand-over
   line"; `skills/compaction-roleopt/SKILL.md` (CEO-gated) should run the new seat tests and tell an installer the
   gauge writes `.claude/trio/seats/`. Details: `board/reviews/issue-ceo-trio-20261211-1-seats-44780a2b.md`.
+
+- **A7. Architect, from item 10 (`docs/standard-vs-readme.md`): item 9 now conflicts with the vision decision.**
+  Item 9 has the Architect add Install, Status and Layout sections to `README.md`. The decision of 2026-12-11 says the
+  CEO writes the README and no role edits its text. The CEO's new "Getting started" covers use, not install or
+  layout. The road I advise: those facts go in a page under `docs/`, which the Architect may already write, and the
+  README stays the CEO's. Then lane D's patch need not add `README.md` to the Architect's allowlist (finding A1).
