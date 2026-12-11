@@ -224,7 +224,8 @@ def _parse(command, depth=0):
 SETTINGS_LOCAL = "settings.local.json"  # outranks the committed settings; it can switch every guard off
 SHELL_CLASSES = ("governing", "ceo_gated")
 # Programs that change or remove every file they are given.
-WRITES_EVERY_ARG = ("tee", "mv", "move", "rm", "rmdir", "del", "erase", "unlink", "touch", "truncate", "shred", "ren", "rename")
+MOVES = ("mv", "move")  # the sources go away, the destination is written
+WRITES_EVERY_ARG = ("tee", "rm", "rmdir", "del", "erase", "unlink", "touch", "truncate", "shred", "ren", "rename")
 # Programs that write only the destination, the last argument (or the one `-t` / `--target-directory` names).
 WRITES_LAST_ARG = ("cp", "install", "ln", "copy", "xcopy", "rsync")
 CMD_PROGRAMS = ("move", "del", "erase", "ren", "rename", "copy", "xcopy")  # `/Y`-style switches are not files
@@ -236,6 +237,7 @@ PS_SLOTS_BOTH = ("move-item", "mi")  # both are written (the source goes away)
 PS_SLOTS_DEST = ("copy-item", "cpi")  # only the destination is written
 PS_PATH_PARAMS = ("-path", "-literalpath", "-filepath", "-pspath", "-lp")
 PS_DEST_PARAMS = ("-destination",)
+PS_NAME_PARAMS = ("-name",)  # New-Item's file name inside -Path
 PS_VALUE_PARAMS = ("-value", "-itemtype", "-encoding", "-width", "-stream", "-filter", "-include", "-exclude",
                    "-newname", "-variable", "-inputobject", "-type", "-credential")
 _SED_IN_PLACE = re.compile(r"^-[A-Za-z]*i")
@@ -263,13 +265,14 @@ def _options_split(args, with_value=()):
 
 
 def _powershell_targets(program, args):
-    named_path, named_dest, positional, i = [], [], [], 0
+    named_path, named_dest, named_name, positional, i = [], [], [], [], 0
     while i < len(args):
         arg = args[i]
         if arg.startswith("-") and len(arg) > 1 and not arg[1].isdigit():
             name, colon, inline = arg.partition(":")
             name = name.lower()
-            takes = name in PS_PATH_PARAMS or name in PS_DEST_PARAMS or name in PS_VALUE_PARAMS
+            takes = (name in PS_PATH_PARAMS or name in PS_DEST_PARAMS or name in PS_VALUE_PARAMS
+                     or name in PS_NAME_PARAMS)
             value = inline if colon else (args[i + 1] if takes and i + 1 < len(args) else None)
             if takes and not colon:
                 i += 1
@@ -278,48 +281,76 @@ def _powershell_targets(program, args):
                     named_path.append(value)
                 elif name in PS_DEST_PARAMS:
                     named_dest.append(value)
+                elif name in PS_NAME_PARAMS:
+                    named_name.append(value)
         else:
             positional.append(arg)
         i += 1
     path = named_path[:1] or positional[:1]
     rest = positional[1:] if not named_path else positional
     dest = named_dest[:1] or rest[:1]
+    if program in ("new-item", "ni") and named_name:
+        return [((path[0] if path else ".") + "/" + named_name[0], False)]  # `-Path . -Name X` is `./X`
     if program in PS_SLOTS_0:
-        return path
+        return [(n, program in ("remove-item", "ri")) for n in path]
     if program in PS_SLOTS_BOTH:
-        return path + dest
-    return dest  # copy-item
+        return [(n, True) for n in path] + [(n, False) for n in dest]  # the source goes away
+    return [(n, False) for n in dest]  # copy-item
+
+
+def _sed_files(args):
+    """The files a `sed -i` command line changes: its plain arguments, less the script (the first one, when no
+    `-e` or `-f` gives it)."""
+    kept, scripted, i = [], False, 0
+    while i < len(args):
+        arg = args[i]
+        if re.fullmatch(r"-[A-Za-z]*[ef]", arg) or arg in ("--expression", "--file"):
+            scripted, i = True, i + 2
+        elif arg.startswith(("--expression=", "--file=")):
+            scripted, i = True, i + 1
+        else:
+            kept.append(arg)
+            i += 1
+    plain = _options_split(kept)[0]
+    return plain if scripted else plain[1:]
 
 
 def _program_targets(program, args):
-    """The files one simple command writes, as the text the command gave them."""
+    """(file, removed) for each file one simple command writes: the text the command gave it, and whether the
+    command removes or moves it away (a `mv` source, an `rm` argument; not a `mv` destination)."""
     if program in PS_SLOTS_0 or program in PS_SLOTS_BOTH or program in PS_SLOTS_DEST:
         return _powershell_targets(program, args)
     if program in CMD_PROGRAMS:
         args = [a for a in args if not re.match(r"^/[A-Za-z?]{1,2}$", a)]
+    if program in MOVES:
+        plain, values = _options_split(args, ("-t", "--target-directory"))
+        if values:
+            return [(n, True) for n in plain] + [(n, False) for n in values]
+        return [(n, True) for n in plain[:-1]] + [(n, False) for n in plain[-1:]]
     if program in WRITES_EVERY_ARG:
         plain, values = _options_split(args, ("-t", "--target-directory"))
-        return plain + values
+        return [(n, program in DESTRUCTIVE) for n in plain + values]
     if program in WRITES_LAST_ARG:
         plain, values = _options_split(args, ("-t", "--target-directory"))
-        return values or plain[-1:]
+        return [(n, False) for n in (values or plain[-1:])]
     if program == "sed":
         if any(a == "--in-place" or a.startswith("--in-place=") or _SED_IN_PLACE.match(a) for a in args):
-            return _options_split(args)[0]
+            return [(n, False) for n in _sed_files(args)]
         return []
     if program == "dd":
-        return [a[3:] for a in args if a.startswith("of=")]
+        return [(a[3:], False) for a in args if a.startswith("of=")]
     return []
 
 
-_HEREDOC = re.compile(r"(?<!<)<<(-?)\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\2")
-DESTRUCTIVE = ("rm", "del", "erase", "unlink", "rmdir", "mv", "move", "remove-item", "ri", "move-item", "mi")
-CD_PROGRAMS = ("cd", "pushd", "chdir", "set-location", "sl")
+_HEREDOC = re.compile(r"(?<!<)<<(-?)\s*(['\"]?)([^\s'\"<>;&|()]+)\2")
+DESTRUCTIVE = ("rm", "del", "erase", "unlink", "rmdir")  # every argument is removed (mv: the sources, see MOVES)
+CD_PROGRAMS = ("cd", "pushd", "chdir", "set-location", "sl", "push-location")
 
 
 def _strip_heredocs(command):
     """The command line without here-document bodies (`<<[-]'WORD'` up to the line that is only WORD): the body is
-    data for the command, such as a note that quotes another command, not a command of this line."""
+    data for the command, such as a note that quotes another command, not a command of this line. A body fed to
+    a shell (`bash <<EOF`, `cat <<EOF | sh`) is kept: that shell runs it."""
     out, end, strip_tabs = [], None, False
     for line in command.split("\n"):
         if end is not None:
@@ -328,8 +359,8 @@ def _strip_heredocs(command):
             continue
         out.append(line)
         match = _HEREDOC.search(line)
-        if match:
-            end, strip_tabs = match.group(3), bool(match.group(1))
+        if match and not any(prog in SHELLS for prog, _ in _simple_commands(line)):
+            end, strip_tabs = match.group(3), bool(match.group(1))  # a body fed to a shell is read as commands
     return "\n".join(out)
 
 
@@ -339,7 +370,7 @@ def written_names(command):
     simple, redirects = _parse(_strip_heredocs(command))
     names = [(n, False) for n in redirects]
     for program, args in simple:
-        names.extend((n, program in DESTRUCTIVE) for n in _program_targets(program, args))
+        names.extend(_program_targets(program, args))
     return [(n, d) for n, d in names if isinstance(n, str) and n.strip()]
 
 
@@ -406,6 +437,11 @@ def _leading_part(rel, patterns):
     return False
 
 
+def _is_relative(name):
+    text = name.replace("\\", "/")
+    return not os.path.isabs(tp.from_git_bash(text)) and not text.startswith("/") and not name.startswith("~")
+
+
 def refuse_shell_writes(command, hook, root, classes):
     """Raise Refuse when a command line writes a settings.local.json (anywhere) or a path of one of `classes`."""
     names = written_names(command)
@@ -425,12 +461,17 @@ def refuse_shell_writes(command, hook, root, classes):
             bases.append(text)
     config = None
     for name, destructive in names:
+        note = ""
+        if _is_relative(name):
+            note = (" [the name is relative, so it was read against the session folder %s and against any `cd` in "
+                    "the line, because a `cd` may not run first; a full path outside the repository, such as in "
+                    "scratch, passes]" % bases[0])
         for rel in _write_rels(name, bases, root):
             config = config or _config(root)
             if rel == ".":
                 if destructive:
                     raise Refuse("a shell command may not remove or move %r: it is the repository root, which "
-                                 "holds governing and CEO-gated paths (I6)" % name)
+                                 "holds governing and CEO-gated paths (I6)%s" % (name, note))
                 continue
             if re.fullmatch(r"\.worktrees/[^/]+", tp.fold(rel)):
                 continue  # a worktree folder: removed with rm, though `git worktree remove` is the clean way
@@ -441,12 +482,12 @@ def refuse_shell_writes(command, hook, root, classes):
                     what = ("a governing path: it changes only in a /trio window the CEO opens (I6)"
                             if cls == "governing" else
                             "a CEO-gated path: it changes only on a branch with the CEO's recorded go (I6)")
-                    raise Refuse("a shell command may not write %s (%r): it is %s" % (rel, name, what))
+                    raise Refuse("a shell command may not write %s (%r): it is %s%s" % (rel, name, what, note))
             if destructive:
                 for cls in classes:
                     if _leading_part(rel, config["paths"][cls]):
-                        raise Refuse("a shell command may not remove or move %s (%r): it holds %s paths (I6)"
-                                     % (rel, name, "governing" if cls == "governing" else "CEO-gated"))
+                        raise Refuse("a shell command may not remove or move %s (%r): it holds %s paths (I6)%s"
+                                     % (rel, name, "governing" if cls == "governing" else "CEO-gated", note))
 
 
 def _git(args):

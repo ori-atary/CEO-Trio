@@ -121,24 +121,27 @@ determined agent.
   (the worker's names `governing`), and for an agent marked `write_only_outside_repo` (the reviewer gets both
   classes). The reason names the path and the rule (I6).
 - **Forms read:** the redirects `>`, `>>`, `1>`, `2>`, `&>`, `>|` (with or without a space before the path); `tee`,
-  `tee -a`; `cp`, `install`, `ln` (the destination, or the `-t` folder); `mv`, `rm`, `rmdir`, `touch`, `truncate`
-  (every argument, because they change a source too); `sed -i`; `dd of=`; the PowerShell `Set-Content`,
-  `Add-Content`, `Out-File`, `Tee-Object`, `New-Item`, `Copy-Item`, `Move-Item`, `Remove-Item` and their short
-  aliases; the same inside `bash -c '...'`. Here-document bodies are skipped (a note that quotes a command is data).
+  `tee -a`; `cp`, `install`, `ln` (the destination, or the `-t` folder); `mv` (the sources, which go away, and the
+  destination); `rm`, `rmdir`, `touch`, `truncate` (every argument); `sed -i` (its files; the script is not one, with
+  or without `-e`/`-f`); `dd of=`; the PowerShell `Set-Content`, `Add-Content`, `Out-File`, `Tee-Object`,
+  `New-Item` (also `-Path . -Name X`), `Copy-Item`, `Move-Item`, `Remove-Item` and their short aliases; the same
+  inside `bash -c '...'`. Here-document bodies are skipped (a note that quotes a command is data), except a body fed
+  to a shell (`bash <<EOF`, `cat <<EOF | sh`), which is read as commands.
   A target may be relative, absolute in Windows form, with forward slashes, or as a Git Bash `/d/...` path. A
   relative target is read against the hook's `cwd` and against every literal `cd` (or `Set-Location`) target in the
-  same line, and refused if any reading is protected; so `cd .claude && echo x > trio.json` is refused, and so is
-  `cd <scratch> && echo x > CLAUDE.md`, because the `cwd` reading is protected too.
+  same line (`cd`, `pushd`, `Set-Location`, `Push-Location`), and refused if any reading is protected; so
+  `cd .claude && echo x > trio.json` is refused, and so is `cd <scratch> && echo x > CLAUDE.md`, because the `cwd`
+  reading is protected too. That is kept on purpose: a `cd` in the line may not run first. The reason for a relative
+  name says it was read against the session folder; a full path outside the repository, such as in scratch, passes.
 - **Folders:** `rm`, `mv`, `Remove-Item` and `Move-Item` are also refused on a folder that holds protected files
-  (`rm -rf skills/trio`, `mv .claude ...`, a folder on the way to a pattern such as `skills/*/SKILL.md`), and on the
+  (`rm -rf skills/trio`, `mv .claude ...`; for a move, the source, not the destination; a folder on the way to a pattern such as `skills/*/SKILL.md`), and on the
   repository root (`rm -rf .`). Removing a worktree folder, `.worktrees/<slug>`, passes; `git worktree remove` is the
   clean way.
 - **Passes:** commands that only read a governing file (`cat`, `grep`, `diff`), and `cp .claude/x /tmp/y`, whose
   target is not protected.
 - **Limits (named, not closed):** a target built by a variable, a glob, `~`, a command substitution or a script
   (`python -c`, a here-document piped to an interpreter, `xargs`, `find -exec`; so `rm -rf *` is not read); a `cd`
-  whose folder is a variable, or taken in a subshell or a branch that the line's text does not show; a here-document
-  body that is fed to a shell is not read as commands by this scan; a path outside the plain name set that cannot be
+  whose folder is a variable, or taken in a subshell or a branch that the line's text does not show; a path outside the plain name set that cannot be
   placed in the repository; .NET file calls from PowerShell (`[IO.File]::WriteAllText`) and other interpreters' file
   calls; and the git forms that rewrite the working tree (`git checkout <ref> -- <path>`, `git restore`, `git rm`,
   `git mv`). `Set-Content` given `-Value` that merely mentions a governing path is not a write. The guard reads
