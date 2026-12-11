@@ -43,3 +43,32 @@ and no role was awake to message another. I did not read the transcripts, so thi
 **For the standard's next revision** (it is frozen, so this is for the CEO through the CTO): §8 says "Compaction fires
 near 65 %". Recommended text: name the second road, an idle compaction at any fill, and say that the boot is the same
 and that the state file may then be older than the window's last work.
+
+## A9 (2026-12-11): an armed guard can lock the whole project, and no page says how to get back in
+
+**Found while answering consult `ceo-trio-20261211-4/cto/1`; it is not about the rename only.**
+
+Once the arming patch is applied, `.claude/settings.json` runs the sub-agent guard on every tool call of every
+session in the project, and blocks the call when the command fails (`docs/trio-guard.md`). So any change on `main`
+that stops the script from starting locks every window at once: a renamed or deleted `tools/trio_guard.py`, a syntax
+error in it or in `tools/trio_paths.py`, a missing interpreter variable. The governance window is locked too, and it
+is the only one allowed to repair `.claude/settings.json`. This is the price of failing closed, and it is the right
+price; what is missing is the road back.
+
+**Recommended, for the arming lane (brief `ceo-trio-20261211-1`, lane D) before it is applied:**
+1. `docs/trio-guard.md` gains a short "Locked out" section: open a window outside the project's folder, where the
+   project's hooks do not run, and fix or revert from there. I can write it; it needs one live test first, that a
+   session started one folder up is in fact not subject to the project's hooks.
+2. The merge tool's required check already runs the suite on the merge result. Add one check to it: the guard's
+   script starts and answers a harmless call, on the merge result. A broken guard then cannot reach `main`.
+
+## A10 (2026-12-11): the standard ties a project's role names to one machine's folder name
+
+STANDARD §1 says `<p>` is the project's folder name in lower case, and `/trio` reads it from the folder. The role
+skills, the agent types, the config keys and the brief ids all carry `<p>`, and all of them are tracked. So the
+tracked names depend on what one checkout's folder happens to be called: two clones in differently named folders
+would disagree about the project's own role commands, and renaming a folder (as the ATRIO cut-over must) becomes a
+governing change. Nothing is broken today.
+
+**Recommended, at the standard's next revision** (it is frozen, so this is for the CEO through the CTO): `<p>` is a
+name the project records once, in its config, and `/trio` proposes the folder's name only as the default.
