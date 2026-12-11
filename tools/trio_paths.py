@@ -22,18 +22,29 @@ Both errors subclass ValueError, so a caller may catch that one type and fail cl
 
 Rules
   - Classes are checked in that order, most protective first; a path in no list is "code".
-  - Patterns use PurePosixPath.full_match(..., case_sensitive=False): `**` spans any number of segments
+  - The name set is closed. Every segment of a repo-relative name must be printable ASCII (space to `~`),
+    contain none of `: < > " | ? *`, and not end in a dot or a space. A name outside the set is never
+    guessed at: to_repo_relative raises PathError (the guard refuses), and classify returns "code" (the merge
+    tool then asks for a review). This removes Unicode look-alikes, stream suffixes (`name::$DATA`) and
+    trailing-dot names in one rule. `.claude`, `.worktrees`, `-` and `_` are legal.
+  - Case is folded for ASCII letters only, on the name and on the pattern, and then matched exactly
+    (`full_match(case_sensitive=True)`); so `.CLAUDE/x` is governing, while `docſ/x` and `NOTİCE`, whose
+    letters Unicode would fold onto ASCII, are outside the set. parse_config refuses a non-ASCII pattern.
+    Callers that copy this rule (allowlists in the guard) fold the same way.
+  - Patterns use PurePosixPath.full_match: `**` spans any number of segments
     (none included in the middle of a pattern, so `skills/**/*.py` matches `skills/x.py`); a trailing `/**`
     needs at least one name below its folder, so `.claude/**` does not match `.claude` itself. `*` stays
     inside one segment. Python 3.13 or later.
   - to_repo_relative strips `.worktrees/<slug>/` (repeatedly) when a path remains after the slug, so a disk
     path inside a worktree gets its name within that worktree and `.worktrees/x/.claude/trio.json` is
     governing. `.worktrees` and `.worktrees/<slug>` alone stay literal. classify never strips.
+  - `root` is the main checkout, the folder that holds `.worktrees/`, never the session's cwd and never a
+    worktree. It goes through the same absolute-path handling as a target and must be an existing directory
+    whose `.git`, if any, is not a file (a worktree's `.git` is a file); otherwise PathError.
   - to_repo_relative resolves both sides with os.path.realpath, so a symlink or junction cannot disguise the
     target, and compares case-insensitively on Windows. Either separator is accepted; `..` is resolved.
     On Windows the forms `\\\\?\\X:\\...`, `//?/X:/...` and the Git Bash `/x/...` (one letter) are first
     rewritten to `X:\\...`, because writes through them land inside the repository.
-    On Windows, trailing dots and spaces in a segment are dropped, as the file system drops them.
 
 Merge tool: classify takes raw names, not git's quoted output, and `git diff --name-only` hides the source
 side of a rename. List files with `git diff --no-renames -z --name-only` (NUL-separated, nothing quoted), so
@@ -49,10 +60,18 @@ that lives in `tools/` adds its own folder first:
 import json
 import os
 import re
+import string
 from pathlib import PurePosixPath
 
 CLASSES = ("governing", "ceo_gated", "code", "docs")  # check order; "code" is also the fallback
 _WORKTREES = ".worktrees"
+_FOLD = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
+_BAD_CHARS = set(':<>"|?*')
+
+
+def _legal(segment):
+    return (bool(segment) and not segment.endswith((" ", "."))
+            and all(" " <= c <= "~" and c not in _BAD_CHARS for c in segment))
 
 
 class ConfigError(ValueError):
@@ -76,6 +95,8 @@ def parse_config(text):
         if not isinstance(patterns, list) or not all(isinstance(p, str) and p for p in patterns):
             raise ConfigError("trio.json paths.%s must be a list of non-empty strings" % name)
         for pattern in patterns:
+            if not pattern.isascii():
+                raise ConfigError("trio.json paths.%s: pattern %r is not ASCII" % (name, pattern))
             # a pattern like these never matches, so one typo would empty a class silently
             if "\\" in pattern or any(seg in ("", ".", "..") for seg in pattern.split("/")):
                 raise ConfigError("trio.json paths.%s: bad pattern %r (no backslash, leading or trailing "
@@ -87,7 +108,7 @@ def load_config(path):
     try:
         with open(path, encoding="utf-8-sig") as handle:
             text = handle.read()
-    except OSError as exc:
+    except (OSError, UnicodeError) as exc:
         raise ConfigError("cannot read trio.json: %s" % exc) from None
     return parse_config(text)
 
@@ -102,24 +123,35 @@ def _absolute(path):
         match = re.match(r"/([A-Za-z])(?:/|$)", text)
         if match:  # Git Bash `/d/...`
             text = match.group(1) + ":" + text[2:]
+    if os.name == "nt" and ":" in text[2:]:
+        raise PathError("path has a stray colon (stream or drive-relative form): %r" % path)
     if text.startswith("~") or not os.path.isabs(text) or (os.name == "nt" and text.startswith("//")):
         raise PathError("path is not an absolute path inside a drive: %r" % path)
     return text
 
 
+def _real(absolute):
+    real = os.path.realpath(absolute)
+    if not os.path.isabs(real):  # a stray `:` can make Windows realpath drop the whole prefix
+        raise PathError("path did not resolve to an absolute path: %r" % absolute)
+    if real.replace("\\", "/").startswith("//"):
+        raise PathError("path resolves to a UNC or device form: %r" % absolute)
+    return real
+
+
 def to_repo_relative(path, root):
-    root_real = os.path.realpath(root)
-    target = os.path.realpath(_absolute(path))
-    if target.replace("\\", "/").startswith("//"):
-        raise PathError("path resolves to a UNC or device form: %r" % path)
+    root_real = _real(_absolute(os.fspath(root) if isinstance(root, os.PathLike) else root))
+    if not os.path.isdir(root_real) or os.path.isfile(os.path.join(root_real, ".git")):
+        raise PathError("root is not the main checkout's directory: %r" % (root,))
+    target = _real(_absolute(path))
     root_n, target_n = os.path.normcase(root_real), os.path.normcase(target)
     if target_n != root_n and not target_n.startswith(root_n.rstrip(os.sep) + os.sep):
         return None
     parts = [p for p in target[len(root_real):].replace("\\", "/").split("/") if p]
-    if os.name == "nt":
-        parts = [p.rstrip(" .") or p for p in parts]
-    while len(parts) >= 3 and parts[0].lower() == _WORKTREES:
+    while len(parts) >= 3 and parts[0].translate(_FOLD) == _WORKTREES:
         parts = parts[2:]
+    if not all(_legal(p) for p in parts):
+        raise PathError("name is outside the closed name set: %r" % path)
     return "/".join(parts) or "."
 
 
@@ -129,8 +161,11 @@ def classify(rel, config):
     parts = [p for p in rel.replace("\\", "/").split("/") if p and p != "."]
     if ".." in parts:
         raise PathError("name has a .. segment: %r" % rel)
-    posix = PurePosixPath(*parts) if parts else PurePosixPath(".")
+    if not all(_legal(p) for p in parts):
+        return "code"
+    posix = PurePosixPath(*parts).as_posix().translate(_FOLD) if parts else "."
+    posix = PurePosixPath(posix)
     for name in CLASSES:
-        if any(posix.full_match(p, case_sensitive=False) for p in config["paths"][name]):
+        if any(posix.full_match(p.translate(_FOLD), case_sensitive=True) for p in config["paths"][name]):
             return name
     return "code"

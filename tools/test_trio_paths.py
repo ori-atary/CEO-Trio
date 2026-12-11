@@ -267,11 +267,84 @@ def test_realpath_to_unc_is_refused(root, monkeypatch):
         tp.to_repo_relative(_abs(root, "esc"), root)
 
 
-@pytest.mark.skipif(os.name != "nt", reason="Windows case and name rules")
-def test_windows_case_and_trailing_dot(root):
+@pytest.mark.skipif(os.name != "nt", reason="Windows case rules")
+def test_windows_case(root):
     assert tp.to_repo_relative(str(root).upper() + "\\SUB\\F.PY", root).lower() == "sub/f.py"
-    rel = tp.to_repo_relative(_abs(root, ".claude/trio.json. "), root)
-    assert tp.classify(rel, CONFIG) == "governing"
+
+
+# -- the closed name set and ASCII folding ------------------------------------
+
+@pytest.mark.parametrize("name", ["docſ/x.py", "NOTıCE", "NOTİCE", "docs/é.md", "board./x.py", "docs /x.md",
+                                  "CLAUDE.md.", "CLAUDE.md ", "skills/new/SKILL.md::$DATA", "a:b", "a<b", "a?b",
+                                  "a*b", "tab\tname", "ctl\x01"])
+def test_classify_outside_name_set_is_code(name):
+    assert tp.classify(name, CONFIG) == "code"
+
+
+@pytest.mark.parametrize("name", ["docſ/x.py", "NOTıCE", "NOTİCE", "board./x.py", "CLAUDE.md.", "x:y", "é"])
+def test_outside_name_set_raises_on_disk_path(root, name):
+    with pytest.raises(tp.PathError):
+        tp.to_repo_relative(_abs(root, name), root)
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows name rules")
+@pytest.mark.parametrize("tail", ["CLAUDE.md.", "CLAUDE.md ", "skills\\new\\SKILL.md::$DATA", "board.\\x.py"])
+def test_windows_dot_space_and_stream_names_raise(root, tail):
+    with pytest.raises(tp.PathError):
+        tp.to_repo_relative(str(root) + "\\" + tail, root)
+
+
+def test_legal_names_stay_legal(root):
+    for name in (".claude/trio.json", "my file-1_a.md", "a/b.c/d~e!f#g$h%i&j(k)l[m]n{o}p,q;r=s+t@u^v`w'x"):
+        assert tp.to_repo_relative(_abs(root, name), root) == name
+
+
+def test_ascii_fold_is_applied_both_sides():
+    assert tp.classify(".CLAUDE/trio.json", CONFIG) == "governing"
+    assert tp.classify("README.MD", CONFIG) == "docs"
+    assert tp.classify("Skills/Trio/Skill.MD", CONFIG) == "ceo_gated"
+    config = {"paths": {**CONFIG["paths"], "docs": ["DOCS/**"]}}
+    assert tp.classify("docs/a.md", config) == "docs"
+
+
+def test_parse_refuses_non_ascii_pattern():
+    _bad(json.dumps({"paths": {**CONFIG["paths"], "docs": ["docſ/**"]}}, ensure_ascii=False))
+
+
+# -- root ------------------------------------------------------------------------
+
+def test_root_must_be_an_existing_directory(root, tmp_path):
+    f = tmp_path / "afile"
+    f.write_text("x")
+    for bad in ("", str(tmp_path / "missing"), str(f), "relative/dir", "~", None, 5):
+        with pytest.raises(tp.PathError):
+            tp.to_repo_relative(_abs(root, "a.py"), bad)
+
+
+def test_root_that_is_a_worktree_is_refused(root):
+    (root / ".git").write_text("gitdir: ../elsewhere\n")
+    with pytest.raises(tp.PathError):
+        tp.to_repo_relative(_abs(root, "a.py"), root)
+
+
+def test_main_checkout_root_with_git_dir_is_accepted(root):
+    (root / ".git").mkdir()
+    assert tp.to_repo_relative(_abs(root, "a.py"), root) == "a.py"
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows path forms")
+def test_git_bash_root_form_is_understood(root):
+    bash = "/" + str(root)[0].lower() + str(root)[2:].replace("\\", "/")
+    assert tp.to_repo_relative(_abs(root, ".claude/x"), bash) == ".claude/x"
+
+
+# -- config files ---------------------------------------------------------------
+
+def test_load_utf16_raises_config_error(tmp_path):
+    f = tmp_path / "c.json"
+    f.write_bytes(json.dumps(CONFIG).encode("utf-16"))
+    with pytest.raises(tp.ConfigError):
+        tp.load_config(f)
 
 
 def _link(target, link):
