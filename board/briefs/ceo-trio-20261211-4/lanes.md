@@ -80,6 +80,22 @@ plans, not caps: the grant is the cap.
   lock-out drill D1 to D4 (+D3b) runs with the default config in a fixture (`/cto/17`). L1 and L2 (skill pickup) are
   dropped: the answer is recorded live at the cut-over. The offline rehearsal runs again on the frozen head after
   N2a-tail, N2b and N3+D.
+- **Rulings `/cto/17` to `/cto/20`:**
+  - `/cto/17`: the live drill ran with the default config in a fixture, and L1/L2 were dropped.
+  - `/cto/18`: lane N6. Guard logic stays in `tools/`, refusing plain shell writes to governing paths
+    (`settings.local.json` for every caller); tests read a fixture config; the governing branch only wires hooks.
+    **The live-test allow rule is dropped** (it cannot be bounded tightly enough: `/cto/12`), so the CEO's prompt stays
+    on every live run. One live check (D1 plus a Bash redirect into `.claude`) follows N6's merge.
+  - `/cto/19`: an agent marked write-only-outside-the-repo also gets the governing and CEO-gated classes for shell
+    writes; no extra live-config test.
+  - `/cto/20`: hand-written keep markers are removed; the map is the only way to keep text; a near-miss marker stops
+    both tools. A third FAIL on N2a-tail holds it for the CEO.
+- **State (TL):**
+  - N6 merged a11ea75; N6-tail merging; one last micro-fold (Rename-Item, a delimiter regression).
+  - N2a-tail merged a604e10; N2a-anchors at 19599c4.
+  - N2b in review at 4edfe428. **The freeze waits for N2b,** since `main_only` is read only once it merges.
+  - N3+D: FAIL at 80fc4a74 (a stale generated commit; the runbook armed before `ATRIO_PY` existed). It is rebuilt on
+    main after N6-tail, and N5 fixes the runbook.
 - N2b's scope (`/cto/10`, `2026-12-11-invisible-text.md`):
   - the guard-starts check (A9);
   - refusal of Unicode Cf, Co, Cn and Cs in every CEO-gated, governing and instruction file of the result, with a
