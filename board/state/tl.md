@@ -7,19 +7,16 @@ name a file outside the repository by a placeholder, never a machine path.
 - Lane plan, classes and models of `ceo-trio-20261211-1`: `board/briefs/ceo-trio-20261211-1/lanes.md`.
 
 ## Work in flight (agent task ids, brief ids)
-Brief `ceo-trio-20261211-1` (grant $180; alarm the CTO if the projection passes $160):
-- A1 merged at `1b0d3e0` (PASS-WITH-MINORS at d56b5586, round 7). Config gap for the CEO (nested `CLAUDE.md` and
-  `.claude/`) carried in `lanes.md` for lane D.
-- A2 merged at `5f95295` (PASS-WITH-MINORS at 72472c64, round 2); product acceptance after lane D arms it.
-- A3 (guard fixes): FAIL twice (978d6991, 67cac7f1). The CTO approved a push allowlist fold and one scoped review;
-  a third FAIL holds the lane for the CEO. Worktree `.worktrees/ceo-trio-20261211-1-guard-fixes`.
-- C (merge tool): FAIL twice (2eccc819, 9ea6f31f); HOLDS at 9ea6f31f for the CEO: extend the ruling to
-  `**/CLAUDE.local.md`, `**/AGENTS.md` (and decide `.mcp.json`), then fold the tool's list and two Should-fixes. Refuses to run until
-  lane D's nested patterns are on main.
-- Brief 1 projects to about $157 after A3's round 2 (2026-12-11).
-- B merged `a16b644`; F merged `bd057c9`; both accepted.
+Brief `ceo-trio-20261211-1` (grant $180; ~$168 spent): **SPEND HOLD until the CEO's morning decision** (the CTO
+recommends +$30). Brief 1 spends nothing until then.
+- Merged: A1 `1b0d3e0`, A2 `5f95295`, A3 `b6ead8d`, B `a16b644`, F `bd057c9`. The guards are accepted on the product
+  side only after lane D arms them. A3 finding (a) is backlog item 15; (b) reviewer `no_merge` goes in D's patch.
+- C (merge tool): FAIL twice; holds. Its prepared fold is pushed at `839457b5` (stopped by `ceo-trio-20261211-1/tl/21`;
+  last full suite one commit earlier `321 passed, 3 skipped`, one test-string fix since). It waits for the CEO's
+  ruling on the instruction-file list (`lanes.md`), then a fresh review. Its worker keeps context.
+- D: after the rulings, a WORKER drafts the one patch and a fresh reviewer checks it (the CTO: the patch is code, I2;
+  author is not reviewer); the `/trio` window's audit comes on top. Brief 3's parts on brief 3's grant.
 - E (CLAUDE.md): PASS at 33df433a, go bound; merges after D.
-- D waits for A2 (and C for the merge road) (notes in `lanes.md`, plus brief 3's `/trio`-window changes).
 Brief `ceo-trio-20261211-2` (grant $200; acked `/1`, `/2`):
 - G (gauge, `.worktrees/ceo-trio-20261211-2-gauge`): under review at e57eb927. Its `SKILL.md` commit `3b23635`
   needs the CEO's go: send the CTO the reviewed head (asked together with lane T's).
