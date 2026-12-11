@@ -29,6 +29,8 @@ name a file outside the repository by a placeholder, never a machine path.
 - 2026-12-11: a grant of $120 for `ceo-trio-20261211-1`: `board/decisions/2026-12-11-grant-ceo-trio-20261211-1.md`.
 
 ## Work in flight (agent task ids, brief ids)
+- Brief 1 grant raised by the CTO to $180 (once per milestone; the next raise is the CEO's). Spend about $60 at A1's 4th
+  FAIL. A1 is in its fold and a scoped 5th review.
 - `ceo-trio-20261211-1` (backlog 1, 1b, 2 and 3, plus lane 0): sent to the TL as message
   `ceo-trio-20261211-1/1` on 2026-12-11, with the idle notice.
 - Lane D needs the CEO to open a `/trio` window once the TL's patch is ready. Ask then, not before.
