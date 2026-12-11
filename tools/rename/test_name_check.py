@@ -90,9 +90,8 @@ def test_upper_case_in_paths():
     assert not lib.path_violations("docs/atrio-guard.md", NM)
 
 
-def test_line_numbers_and_markers():
+def test_line_numbers():
     assert v("ok\nbad trio here")[0][0] == 2
-    assert not v("# rename:keep-begin\ntrio\n# rename:keep-end\nx = 'trio'  # rename:keep")
 
 
 def test_record_section_and_exceptions():

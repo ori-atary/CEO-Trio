@@ -8,6 +8,7 @@ deterministic and idempotent: a second run changes nothing. History paths and th
 Governing files (.claude/**) are never written into the checkout: their changes go to the patch file for lane N3.
 """
 import argparse
+import datetime
 import difflib
 import os
 import re
@@ -32,7 +33,10 @@ def plan(repo, nm):
         full = Path(repo) / path
         if not full.exists():
             continue
-        text = lib.read_text(full)
+        if lib.file_kind(full, path, nm) == "bad":
+            raise UnreadableFile("%s is tracked, is not strict UTF-8 text (or holds a NUL byte) and is not on the map's binary list: "
+                                 "the script cannot convert it. Convert it to UTF-8 or list it in binary_paths, then run again." % path)
+        text = lib.read_text(full, path, nm)
         new_text = lib.transform_text(text, nm, path) if text is not None else None
         new_path = lib.transform_path(path, nm)
         if new_path != path or (new_text is not None and new_text != text):
@@ -43,6 +47,10 @@ def plan(repo, nm):
     return changes
 
 
+class UnreadableFile(Exception):
+    pass
+
+
 ON_PURPOSE = re.compile(r"\bold\b|\bformerly\b|generation|migrat", re.I)
 
 
@@ -51,7 +59,7 @@ def review_lines(old_text, new_text):
     if old_text is None or new_text is None:
         return []
     out = []
-    for n, (a, b) in enumerate(zip(old_text.splitlines(), new_text.splitlines()), 1):
+    for n, (a, b) in enumerate(zip([b for b, _ in lib.split_lines(old_text)], [b for b, _ in lib.split_lines(new_text)]), 1):
         if a != b and ON_PURPOSE.search(a):
             out.append((n, a.strip(), b.strip()))
     return out
@@ -87,7 +95,8 @@ def make_patch(changes):
             sim = int(100 * difflib.SequenceMatcher(None, old, new).quick_ratio())
             out.append("similarity index %d%%\nrename from %s\nrename to %s\n" % (sim, a, b))
         if old != new:
-            al, bl = old.splitlines(keepends=True), new.splitlines(keepends=True)
+            al = [b + e for b, e in lib.split_lines(old)]
+            bl = [b + e for b, e in lib.split_lines(new)]
             body = []
             for line in difflib.unified_diff(al, bl, "a/" + a, "b/" + b, n=3):
                 body.append(line if line.endswith("\n") else line + "\n\\ No newline at end of file\n")
@@ -127,13 +136,24 @@ def main(argv=None):
     args = ap.parse_args(argv)
     nm = lib.NameMap.load(args.map)
     if args.in_force is not None:
-        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", args.in_force):
-            print("error: --in-force wants a date as yyyy-mm-dd", file=sys.stderr)
+        try:
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", args.in_force):
+                raise ValueError(args.in_force)
+            datetime.date.fromisoformat(args.in_force)
+        except ValueError:
+            print("error: --in-force wants a real date as yyyy-mm-dd, not %r" % args.in_force, file=sys.stderr)
             return 2
         nm.params["in_force"] = args.in_force
     repo = Path(args.repo).resolve()
+    if args.patch_out and Path(args.patch_out).resolve().is_relative_to(repo):
+        print("error: --patch-out %s is inside the repository: the patch holds the governing changes and must not be "
+              "tracked or committed by accident; give a path outside it" % args.patch_out, file=sys.stderr)
+        return 2
     try:
         changes = plan(repo, nm)
+    except (lib.KeepRegionError, UnreadableFile) as e:
+        print("error: %s" % e, file=sys.stderr)
+        return 2
     except lib.MissingParam as e:
         print("error: the map's version rule fires here and needs --%s <yyyy-mm-dd>" % str(e).replace("_", "-"),
               file=sys.stderr)
@@ -141,8 +161,6 @@ def main(argv=None):
     own = [c for c in changes if not c["governing"]]
     gov = [c for c in changes if c["governing"]]
     patch_out = args.patch_out or DEFAULT_PATCH
-    if gov and Path(patch_out).resolve().is_relative_to(repo) and not args.dry_run:
-        print("note: the patch is written inside the repository: %s" % patch_out, file=sys.stderr)
     if not args.dry_run:
         apply_changes(repo, own)
         if gov:

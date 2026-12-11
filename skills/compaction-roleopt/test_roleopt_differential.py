@@ -86,7 +86,7 @@ class Side:
         # the base gauge (BASE) keeps its seats in the old folder, the gauge now in the one named for the project;
         # both are read, so the test holds on either side of the ATRIO rename
         out: dict[str, Any] = {}
-        for d in (self.root / 'proj' / '.claude' / 'trio' / 'seats',  # rename:keep
+        for d in (self.root / 'proj' / '.claude' / 'trio' / 'seats',
                   self.root / 'proj' / '.claude' / 'atrio' / 'seats'):
             for p in sorted(d.iterdir()) if d.exists() else []:
                 out[p.name] = {k: v for k, v in json.loads(p.read_text('utf-8')).items() if k != 'claimed_at'} \

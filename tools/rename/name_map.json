@@ -2,8 +2,8 @@
   "_about": "The ATRIO rename map (brief ceo-trio-20261211-4, lane N2a). Read by rename.py (the script) and test_name_check.py (the name check). Rules run in order, on one line at a time. Casing (CEO ruling, board/decisions/2026-12-11-atrio-casing.md): ATRIO for the brand, the standard's name and titles; atrio for identifiers; ATRIO_ only as the prefix of an environment variable (ruling cto/6); no mixed form.",
   "history_paths": [
     {
-      "glob": "board/briefs/ceo-trio-*",
-      "reason": "past briefs and their folders: the brief id is the name"
+      "regex": "^board/briefs/ceo-trio-\\d{8}-\\d+(?:[./]|$)",
+      "reason": "past briefs and their folders: a real brief id is the name (a template such as ceo-trio-<yyyymmdd>-<n> is not history)"
     },
     {
       "glob": "board/reviews/**",
@@ -12,10 +12,6 @@
     {
       "glob": "board/decisions/**",
       "reason": "past rulings"
-    },
-    {
-      "glob": "docs/consults/ceo-trio-*",
-      "reason": "past consults, named by their brief id"
     },
     {
       "glob": "docs/consults/**",
@@ -35,24 +31,18 @@
     "unless_tracked": ".claude/atrio.json",
     "reason": "governing: the script never writes it into the branch; lane N3's patch renames it. The name check exempts it only until that patch has landed (the tracked file .claude/atrio.json exists)."
   },
-  "keep_markers": {
-    "line": "rename:keep",
-    "begin": "rename:keep-begin",
-    "end": "rename:keep-end",
-    "reason": "a line or block that must hold the old names on purpose, e.g. the installer's old-generation row (lane N1). Both the script and the check leave it alone."
-  },
   "protected": [
+    {
+      "pattern": "issue[/-]ceo-trio-\\d{8}-\\d+[A-Za-z0-9._/-]*",
+      "reason": "an old branch name, or the review file named after it, with a real brief id: history (a template such as issue/ceo-trio-<slug> is not)"
+    },
+    {
+      "pattern": "(?:board/(?:briefs|reviews|decisions)|docs/consults)/[A-Za-z0-9._/-]*ceo-trio-\\d{8}-\\d+[A-Za-z0-9._/-]*",
+      "reason": "a link into the history paths, by a real brief id"
+    },
     {
       "pattern": "ceo-trio-\\d{8}-\\d+",
       "reason": "an old brief id: history"
-    },
-    {
-      "pattern": "issue[/-]ceo-trio-[A-Za-z0-9._/-]*",
-      "reason": "an old branch name or the review file named after it: history"
-    },
-    {
-      "pattern": "(?:board/(?:briefs|reviews|decisions)|docs/consults)/[A-Za-z0-9._/-]*ceo-trio-[A-Za-z0-9._-]*",
-      "reason": "a link into the history paths"
     },
     {
       "pattern": "ceo-trio-test\\b",
@@ -78,9 +68,9 @@
   ],
   "kept_prose": [
     {
-      "pattern": "(?<![A-Za-z])(?:a|an|the|its|own|older|new|existing|first|no|agentic|your|their|my|this|each|one|project's|repository's)\\s+trio(?![A-Za-z_/\\\\-]|\\.[A-Za-z0-9])",
+      "pattern": "(?<![A-Za-z])(?:a|an|the|its|own|older|new|existing|first|no|agentic|your|their|my|this|each|one|project's|repository's)\\s+trio(?![A-Za-z_/\\\\-]|\\.[A-Za-z0-9]|\\s+guard)",
       "flags": "i",
-      "reason": "the plain word for the three roles (a project's trio, an older trio, The Agentic Trio): the CEO's ruling that 'trio' stays as a word"
+      "reason": "the plain word for the three roles (a project's trio, an older trio, The Agentic Trio): the CEO's ruling that 'trio' stays as a word. 'trio guard' is the tool's name, never the word"
     },
     {
       "pattern": "agentic-trio",
@@ -104,6 +94,12 @@
   ],
   "rules": [
     {
+      "id": "article-before-command",
+      "pattern": "(?<![A-Za-z0-9])([Aa])(\\s+[`*\\[\"]*/(?:ceo-)?trio(?![A-Za-z]))",
+      "replace": "\\1n\\2",
+      "reason": "'a /trio' becomes 'an /atrio': the new command starts with a vowel (the Architect's rule, architect/5). The capital is kept, and the gap may be several spaces or a tab, with backticks, asterisks, a bracket or a quote before the slash. A break between the article and the command is not seen line by line: the check flags it for a human. It runs before the command is renamed, so a second run finds no old command to match"
+    },
+    {
       "id": "role-skill",
       "pattern": "ceo-trio-(cto|architect|tl|worker|reviewer)",
       "replace": "atrio-\\1",
@@ -117,15 +113,33 @@
     },
     {
       "id": "repo-path",
-      "pattern": "(?<=[/\\\\])CEO-Trio|CEO-Trio(?=[/\\\\]|\\.git)|(?<=cd )CEO-Trio",
+      "pattern": "(?<=[/\\\\])CEO-Trio|CEO-Trio(?=[/\\\\]|\\.git|[_.][A-Za-z])|(?<=cd )CEO-Trio",
       "replace": "atrio",
-      "reason": "the repository as a path, a URL or a folder: an identifier"
+      "reason": "the repository as a path, a URL, a folder or a file name (CEO-Trio_LOGO.jpg): an identifier"
     },
     {
       "id": "plain-trio",
       "pattern": "(project's |repository's |its own |an? )CEO trio(?! standard)",
       "replace": "\\1trio",
       "reason": "'a project's CEO trio' is the plain word for the three roles, not the brand (the setup skill's description)"
+    },
+    {
+      "id": "camel-code",
+      "pattern": "(?<=class )CEOTrio|(?<=def )CEOTrio|(?<=import )CEOTrio|(?<=return )CEOTrio|(?<=@)CEOTrio|(?<== )CEOTrio(?![A-Za-z])|CEOTrio(?=\\(|\\.[A-Za-z]|\\[|[0-9_]|\\s*=[^=]|:\\s*$|\\))",
+      "replace": "atrio",
+      "reason": "the camel-case old name in code position (a class, a call, an assignment, an attribute) is an identifier: atrio"
+    },
+    {
+      "id": "camel-part",
+      "pattern": "(?<![A-Za-z])CEOTrio(?=[A-Z])|(?<![A-Za-z])Trio(?=[A-Z])",
+      "replace": "atrio",
+      "reason": "the old name opening a longer CamelCase identifier (CEOTrioGuard, TrioGuard): atrioGuard"
+    },
+    {
+      "id": "camel-case",
+      "pattern": "CEOTrio(?![A-Za-z])",
+      "replace": "ATRIO",
+      "reason": "the camel-case form of the brand in prose"
     },
     {
       "id": "the-ceo-trio",
@@ -163,6 +177,12 @@
       "pattern": "(?<![A-Za-z])trio(?=/)",
       "replace": "atrio",
       "reason": "a folder entry in a tree or a path: trio/, trio/PROFILE.md"
+    },
+    {
+      "id": "joined-guard",
+      "pattern": "(?<![A-Za-z])trio(?=[Gg]uard|[Pp]aths)",
+      "replace": "atrio",
+      "reason": "trioGuard, trioguard, triopaths: the old name opening a joined identifier"
     },
     {
       "id": "joined-name",
@@ -284,6 +304,13 @@
       ],
       "pattern": "skills/trio or skills/atrio",
       "reason": "the installer's docstring names both generations of the entry skill (lane N1); keyed on its own text"
+    },
+    {
+      "paths": [
+        "skills/compaction-roleopt/test_roleopt_differential.py"
+      ],
+      "pattern": "^        for d in \\(self\\.root / 'proj' / '\\.claude' / 'trio' / 'seats',",
+      "reason": "the differential test reads the base gauge's old seat folder on purpose (lane N2a); keyed on the line's own text, no marker"
     }
   ],
   "kept_upper": [
@@ -308,8 +335,8 @@
         "skills/atrio/STANDARD.md"
       ],
       "pattern": "\\(v2\\.2, in force since \\d{4}-\\d{2}-\\d{2}\\)",
-      "replace": "(v2.3, in force since {in_force}; renamed, no rule changed)",
-      "reason": "CTO ruling cto/9: the rename sets the standard's version to v2.3 with 'renamed, no rule changed', and the TL's ruling that the cut-over passes its own date: the script's --in-force <yyyy-mm-dd> argument, required whenever this rule would fire. Idempotent: once the title says v2.3 the pattern no longer matches."
+      "replace": "(v2.3, in force since {in_force}; renamed; no rule changed)",
+      "reason": "CTO ruling cto/9: the rename sets the standard's version to v2.3 with 'renamed; no rule changed' (the CTO's wording, verbatim), and the TL's ruling that the cut-over passes its own date: the script's --in-force <yyyy-mm-dd> argument, required whenever this rule would fire. Idempotent: once the title says v2.3 the pattern no longer matches."
     },
     {
       "id": "adopting-standard-row",
@@ -338,5 +365,42 @@
       "reason": "the sentence names the old and the new generation side by side; converting it would make it say the same thing twice"
     }
   ],
-  "dormant_while_tracked": "skills/trio/SKILL.md"
+  "dormant_while_tracked": "skills/trio/SKILL.md",
+  "binary_paths": [
+    {
+      "glob": "*.png",
+      "reason": "an image or a document: binary by nature (the README's logo is the first expected). Only its name is checked and renamed; its bytes are never read as text"
+    },
+    {
+      "glob": "*.jpg",
+      "reason": "an image or a document: binary by nature (the README's logo is the first expected). Only its name is checked and renamed; its bytes are never read as text"
+    },
+    {
+      "glob": "*.jpeg",
+      "reason": "an image or a document: binary by nature (the README's logo is the first expected). Only its name is checked and renamed; its bytes are never read as text"
+    },
+    {
+      "glob": "*.gif",
+      "reason": "an image or a document: binary by nature (the README's logo is the first expected). Only its name is checked and renamed; its bytes are never read as text"
+    },
+    {
+      "glob": "*.ico",
+      "reason": "an image or a document: binary by nature (the README's logo is the first expected). Only its name is checked and renamed; its bytes are never read as text"
+    },
+    {
+      "glob": "*.webp",
+      "reason": "an image or a document: binary by nature (the README's logo is the first expected). Only its name is checked and renamed; its bytes are never read as text"
+    },
+    {
+      "glob": "*.pdf",
+      "reason": "an image or a document: binary by nature (the README's logo is the first expected). Only its name is checked and renamed; its bytes are never read as text"
+    }
+  ],
+  "_binary_paths_note": "Tracked files that are binary, by extension (matched without regard to case, at any depth) or by path, as {glob, reason} entries. No tracked file is binary today, so this seeds the extensions expected first. A tracked file that is not strict UTF-8, or holds a NUL byte, and is not listed here stops the script and fails the check; add an entry with a reason for any other binary type.",
+  "stop_tokens": [
+    {
+      "pattern": "rename[^a-z]{0,40}keep|keep[^a-z]{0,40}rename",
+      "reason": "hand markers are gone: the map is the only way to keep text. Any place where 'rename' and 'keep' stand near each other (only non-letters between them, up to 40, across line breaks too), in any spelling, separator or case (rename:keep, RENAME KEEP, rename.keep-begin, renamekeep, rename::keep:begin, with en dashes, tabs or zero-width characters), is a marker someone meant to work. Both tools stop and name the line"
+    }
+  ]
 }
