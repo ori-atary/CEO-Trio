@@ -7,18 +7,20 @@ name a file outside the repository by a placeholder, never a machine path.
 - Lane plan, classes and models of `ceo-trio-20261211-1`: `board/briefs/ceo-trio-20261211-1/lanes.md`.
 
 ## Work in flight (agent task ids, brief ids)
-- A1 (paths): FAIL four times (7f8fd2e5, 7ad0a7d4, 720243a5, 3e39575b). The worker is folding the CTO-approved
-  `classify` edit; a 5th review follows, scoped to `classify` and its tests. Worktree
-  `.worktrees/ceo-trio-20261211-1-paths`; its worker keeps context and gets A2 after A1 merges.
-- B (seats): merged at `a16b644`, accepted by the CTO.
-- E (CLAUDE.md): PASS at 33df433a; go bound (39cfa72); merges after lane D.
-- F: merged at `bd057c9`, accepted. The standard is frozen from there.
-- C waits for A1; D waits for A1, A2 and B.
-- Brief `ceo-trio-20261211-2` (acked `/1`, scope `/2`): consult answered (`docs/consults/ceo-trio-20261211-2-2.md`).
-  G (gauge) and I (install.py) workers running in `.worktrees/ceo-trio-20261211-2-gauge` and `-install`. G's
-  `SKILL.md` commit needs the CEO's go: send the CTO its reviewed head (asked together with lane T's). I's WSL run
-  waits for a distro the CTO names (others belong to other projects). Brief 1 keeps priority.
-- A1: 5th review (scoped to `classify`) running at 19be3582.
+Brief `ceo-trio-20261211-1` (grant $180; alarm the CTO if the projection passes $160):
+- A1 (paths, `.worktrees/ceo-trio-20261211-1-paths`): six FAILs (verdicts in `board/reviews/`). The CEO approved a
+  7th fold (a first segment `.worktrees` classes governing) and a 7th review. A 7th FAIL stops the lane and goes to
+  the CEO. Its worker keeps context and gets A2 after A1 merges.
+- B merged `a16b644`; F merged `bd057c9`; both accepted.
+- E (CLAUDE.md): PASS at 33df433a, go bound; merges after D.
+- C waits for A1; D waits for A1, A2, B (notes in `lanes.md`, plus brief 3's `/trio`-window changes).
+Brief `ceo-trio-20261211-2` (grant $200; acked `/1`, `/2`):
+- G (gauge, `.worktrees/ceo-trio-20261211-2-gauge`): under review at e57eb927. Its `SKILL.md` commit `3b23635`
+  needs the CEO's go: send the CTO the reviewed head (asked together with lane T's).
+- I (installer, `.worktrees/ceo-trio-20261211-2-install`): FAIL at 1e3ed8c8; folded; round 2 under review at
+  e3cbe05f. WSL distro `ceo-trio-test` (the CEO's decision) is for lanes I and V only.
+- T, P, R, V: not started (T after brief 1's guards and merge tool; K and T' of brief 3 fold into T, R' into R).
+Brief `ceo-trio-20261211-3` (the board contract, $80; acked `/1`): lane S waits for the CEO's exact text.
 
 ## Messages received, not yet handled
 
