@@ -740,8 +740,14 @@ def test_ceo_gated_shell_writes_are_refused_for_a_role_and_when_the_agent_lists_
     refused(tg.subagent_decide, call("Bash", agent=W, command="cp /tmp/a skills/x/SKILL.md", cwd=root), str(root))
 
 
-def test_the_reviewer_gains_only_the_name_rule(root):
-    tg.subagent_decide(call("Bash", agent=R, command="echo x > .claude/trio.json", cwd=root), str(root))
+def test_the_reviewer_gets_the_protected_classes_for_shell_writes_too(root):
+    for command in ("echo x > .claude/trio.json", "echo x > CLAUDE.md", "tee skills/x/SKILL.md",
+                    "Set-Content .claude/agents/x.md 'y'", "echo x > .claude/settings.local.json"):
+        for tool in ("Bash", "PowerShell"):
+            refused(tg.subagent_decide, call(tool, agent=R, command=command, cwd=root), str(root))
+    for command in ("cat .claude/trio.json", "cp .claude/trio.json /tmp/y", "echo x > /tmp/review.md",
+                    "git diff main...HEAD > /tmp/d.txt"):
+        tg.subagent_decide(call("Bash", agent=R, command=command, cwd=root), str(root))
 
 
 def test_a_broken_config_refuses_a_shell_write_inside_the_repository_only(root):
@@ -757,3 +763,108 @@ def test_the_hook_main_refuses_a_shell_write_end_to_end(root):
     assert tg.main(["subagent"], hook, {"CLAUDE_PROJECT_DIR": str(root)}, out, err) == 0
     decision = json.loads(out.getvalue())["hookSpecificOutput"]
     assert decision["permissionDecision"] == "deny" and "settings.local.json" in decision["permissionDecisionReason"]
+
+
+# -- the review's folds: here-documents, worktrees, folders, cd, Tee-Object, the root -------------------------------------
+
+HEREDOC_NOTES = [
+    "cat > notes.md <<'EOF'\necho '{}' > .claude/settings.local.json\nEOF",
+    "cat > notes.md <<EOF\n> CLAUDE.md is gated\ncp x .claude/trio.json\nEOF\ngit status",
+    "cat >> docs/n.md <<-\"END\"\n\t> .claude/trio.json\n\tEND\n",
+    "cat <<'MSG' | wc -l\nUse tee .claude/trio.json, not that.\n> .claude/trio.json\nMSG",
+]
+
+
+@pytest.mark.parametrize("command", HEREDOC_NOTES)
+def test_here_document_bodies_are_not_commands(root, command):
+    tg.role_decide("ceo-trio-tl", call("Bash", command=command, cwd=root), str(root))
+    tg.subagent_decide(call("Bash", agent=W, command=command, cwd=root), str(root))
+
+
+def test_a_command_after_the_here_document_is_still_read(root):
+    command = "cat > notes.md <<'EOF'\nquoted\nEOF\necho x > .claude/trio.json"
+    refused(tg.subagent_decide, call("Bash", agent=W, command=command, cwd=root), str(root))
+    refused(tg.subagent_decide, call("Bash", agent=W, command="cat <<'EOF' > .claude/trio.json\nx\nEOF", cwd=root),
+            str(root))
+    tg.subagent_decide(call("Bash", agent=W, command="cat <<< 'x' > a.txt", cwd=root), str(root))
+
+
+@pytest.mark.parametrize("command", ["rm -rf .worktrees/w1", "rm -rf .worktrees/w1/", "rm -r .WORKTREES/w1",
+                                     "Remove-Item -Recurse .worktrees\\w1",
+                                     "Remove-Item -Recurse -Force .\\.worktrees\\w1"])
+def test_removing_a_worktree_folder_passes(root, command):
+    for tool in ("Bash", "PowerShell"):
+        tg.role_decide("ceo-trio-tl", call(tool, command=command, cwd=root), str(root))
+        tg.subagent_decide(call(tool, agent=W, command=command, cwd=root), str(root))
+
+
+@pytest.mark.parametrize("command", ["rm -rf .worktrees", "rm -rf .worktrees/w1/.claude", "rm .worktrees/w1/CLAUDE.md"])
+def test_other_removals_under_worktrees_are_still_judged(root, command):
+    cfg = json.loads(json.dumps(CONFIG))
+    cfg["sub_agents"][W]["no_write"] = ["governing", "ceo_gated"]
+    put_config(root, cfg)
+    refused(tg.subagent_decide, call("Bash", agent=W, command=command, cwd=root), str(root))
+
+
+@pytest.mark.parametrize("command", ["rm -rf skills/trio", "rm -r skills", "mv skills/trio /tmp/t", "rm -rf skills/other",
+                                     "Remove-Item -Recurse skills\\trio", "Move-Item skills/trio C:/tmp/t",
+                                     "mv .claude /tmp/c", "rm -rf .claude", "del skills\\trio"])
+def test_removing_or_moving_a_folder_that_holds_protected_files_is_refused(root, command):
+    cfg = json.loads(json.dumps(CONFIG))
+    cfg["sub_agents"][W]["no_write"] = ["governing", "ceo_gated"]
+    put_config(root, cfg)
+    for tool in ("Bash", "PowerShell"):
+        refused(tg.role_decide, "ceo-trio-tl", call(tool, command=command, cwd=root), str(root))
+        refused(tg.subagent_decide, call(tool, agent=W, command=command, cwd=root), str(root))
+
+
+@pytest.mark.parametrize("command", ["rm -rf tools", "rm -rf docs/old", "rm -rf board/x", "mv tools/a.py tools/b.py",
+                                     "ls skills/trio", "cp -r skills/trio /tmp/t"])
+def test_removals_of_unprotected_folders_and_reads_of_protected_ones_pass(root, command):
+    tg.role_decide("ceo-trio-tl", call("Bash", command=command, cwd=root), str(root))
+
+
+@pytest.mark.parametrize("command", ["rm -rf .", "rm -rf ./", "Remove-Item -Recurse .", "mv . /tmp/r",
+                                     "rm -rf {root}", "Remove-Item -Recurse {root}"])
+def test_removing_the_repository_root_is_refused(root, command):
+    command = command.format(root=str(root))
+    for tool in ("Bash", "PowerShell"):
+        reason = refused(tg.role_decide, "ceo-trio-tl", call(tool, command=command, cwd=root), str(root))
+        assert "repository root" in reason
+        refused(tg.subagent_decide, call(tool, agent=W, command=command, cwd=root), str(root))
+
+
+def test_the_root_named_as_something_not_removed_passes(root):
+    tg.role_decide("ceo-trio-tl", call("Bash", command="cp tools/a.py .", cwd=root), str(root))
+    tg.role_decide("ceo-trio-tl", call("Bash", command="ls .; echo x > a.txt", cwd=root), str(root))
+
+
+@pytest.mark.parametrize("command", ["cd .claude && echo x > trio.json", "cd .claude; tee settings.json",
+                                     "cd /tmp && cd {root}/.claude && echo x > t",
+                                     "cd .claude\necho x > trio.json", "cd {root}/.claude && rm trio.json",
+                                     "Set-Location .claude; Set-Content trio.json 'x'"])
+def test_a_literal_cd_changes_where_a_relative_target_lands(root, command):
+    command = command.format(root=str(root).replace("\\", "/"))
+    for tool in ("Bash", "PowerShell"):
+        refused(tg.role_decide, "ceo-trio-tl", call(tool, command=command, cwd=root), str(root))
+        refused(tg.subagent_decide, call(tool, agent=W, command=command, cwd=root), str(root))
+
+
+def test_a_cd_to_an_unprotected_folder_and_a_variable_cd_do_not_refuse(root):
+    for command in ("cd tools && echo x > a.py", "cd docs; cat ../.claude/trio.json", "cd $D && echo x > trio.json",
+                    "cd /tmp && echo x > trio.json"):
+        tg.role_decide("ceo-trio-tl", call("Bash", command=command, cwd=root), str(root))
+
+
+def test_tee_object_is_read(root):
+    for command in ("'x' | Tee-Object -FilePath .claude/settings.local.json", "Tee-Object .claude/trio.json",
+                    "Get-Date | Tee-Object -FilePath C:/tmp/x.txt -Variable v; Tee-Object -FilePath .claude/trio.json"):
+        refused(tg.subagent_decide, call("PowerShell", agent=W, command=command, cwd=root), str(root))
+    tg.subagent_decide(call("PowerShell", agent=W, command="Get-Date | Tee-Object -FilePath C:/tmp/x.txt -Variable v",
+                            cwd=root), str(root))
+
+
+def test_the_name_rule_reason_says_it_covers_the_shell_wherever_the_file_is(root, tmp_path):
+    target = str(tmp_path / "outside" / "settings.local.json")
+    reason = refused(tg.role_decide, "ceo-trio-tl", call("Bash", command="echo x > " + target), str(root))
+    assert "wherever it is" in reason and "file tool" in reason and "/trio window" in reason
