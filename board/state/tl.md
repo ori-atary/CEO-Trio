@@ -67,6 +67,7 @@ Brief `ceo-trio-20261211-3`: S and V2 merged; K folds into lane T.
   main in by merge is re-cut as a linear branch before its review.
 
 ## Local procedures
+- Live runs (`/cto/22`, `2026-12-11-guard-claude-starts.md`): workers and reviewers NEVER start claude in any form, and every spawn brief says so. The TL runs each capped `claude -p` itself (`--max-budget-usd`, cwd in a scratch fixture outside the project and its parent), announcing each to the CTO first. The guard enforces it once armed (lane N6-fix).
 - CEO present again (2026-12-11, approving live-run prompts in this window): keep building within the three grants; anything only the CEO gives (the
   `/trio` window, SKILL.md and README gos, a brief-1 grant past $250, the WSL sign-in) queues: hold that lane at its
   last pushed head and start other work. Never exceed a grant; at a cap, stop and report.
