@@ -8,6 +8,11 @@ is the CEO's to decide. The recommendations are the Architect's advice and chang
 `861ccd6`, plus `skills/trio/SKILL.md` and `skills/compaction-roleopt/SKILL.md` for what "Getting started" describes.
 Sections 1 to 8 below quote those versions.
 
+**Compared a third time** when the standard became v2.2 (`6763a3f`), with the board contract as §13. The README is
+silent on what §13 adds, so §13 opens no gap. Two lines of the README now name an old version: the badge at its
+top and "Version 2.1 of the operating standard is the current baseline". Both are the CEO's text, and they go into
+the README draft of brief `ceo-trio-20261211-2`.
+
 **Compared again** after the CEO rewrote the README (`bf8661f`) and the standard gained one line (`bd057c9`). The
 "Rulings" table holds the current state of each gap. The rewrite opened no new gap: its new sections on model
 tiers, the worker's order of preference, governance, coordination and the context lifecycle agree with the standard.

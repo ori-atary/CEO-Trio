@@ -33,6 +33,8 @@ name a file outside the repository by a placeholder, never a machine path.
   `docs/consults/ceo-trio-20261211-3-2.md`. The CEO decides the standard's text.
 - 2026-12-11: view on whether the path design is complete, consult `ceo-trio-20261211-1/20`:
   `docs/consults/ceo-trio-20261211-1-20.md`. Four ways a name's effect differs from its text; three still open.
+- 2026-12-11: the standard is v2.2. Its new §13, the board contract, binds this seat from now, ahead of the role
+  skill's older text (see "Local procedures").
 
 ## Work in flight (agent task ids, brief ids)
 - `ceo-trio-20261211-2`: consult `/2` (profile, capacity, gauge failures, installer) answered in
@@ -72,6 +74,11 @@ name a file outside the repository by a placeholder, never a machine path.
   section and paraphrase; never present such a quote as the page's own words.
 
 ## Local procedures
+- STANDARD §13, since v2.2:
+  - A finding of mine goes into my own file, `docs/architect-findings.md` (created at the first one), and I point
+    the CTO to it. I no longer write `board/BACKLOG.md`, though the role skill still says to.
+  - A consult answer is a record: after it is sent it gains dated forward lines and is not rewritten.
+  - A consequential message of my own carries `<brief-id>/architect/<n>`.
 - No seat file exists until lane B lands, so fencing is a check of the session list, and it is weaker than the
   standard intends. Say so in each check-in until then.
 - A small check of a language or OS behaviour (a lock, a replace, a path match) is run inline with the interpreter

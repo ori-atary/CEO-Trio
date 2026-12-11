@@ -47,7 +47,8 @@ Nothing here is called built before it is merged and its tests pass.
 
 | Part | State |
 |---|---|
-| The standard, v2.1 (`skills/trio/STANDARD.md`) | Published. |
+| The standard, v2.2 (`skills/trio/STANDARD.md`) | Published. v2.2 added the board contract, §13, on 2026-12-11. |
+| The board contract in practice (STANDARD §13) | Not adopted yet, here or by `/trio`. This repository's board still has three roles writing the backlog, no page for the CEO and no cap check. |
 | `/trio`: set up or audit a project's trio | Published. Its audit of an older trio has not been run in an adopting project yet. |
 | `/compaction-roleopt` and the context gauge | Built and tested. The hand-over cycle ran end to end on 2026-12-10. |
 | Seat files, written by the gauge | Built and tested; merged on 2026-12-11. See `docs/seat-files.md`. |
