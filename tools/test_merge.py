@@ -18,9 +18,8 @@ import merge as mt  # noqa: E402
 TODAYS_CONFIG = json.loads((TOOLS.parent / ".claude" / "trio.json").read_text(encoding="utf-8"))
 # the config the tool needs: today's, plus the CEO's ruling on nested instruction files (lane D's patch)
 REAL_CONFIG = json.loads(json.dumps(TODAYS_CONFIG))
-for _klass, _pattern in (("governing", "**/.claude/**"), ("ceo_gated", "**/CLAUDE.md")):
-    if _pattern not in REAL_CONFIG["paths"][_klass]:
-        REAL_CONFIG["paths"][_klass].append(_pattern)
+for _klass, _patterns in mt.REQUIRED_PATTERNS.items():
+    REAL_CONFIG["paths"][_klass] += [p for p in _patterns if p not in REAL_CONFIG["paths"][_klass]]
 BRIEF = "brief-1"
 IDENT = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
          "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
@@ -104,7 +103,8 @@ class Fixture:
         git(self.work, "commit", "-q", "--allow-empty", "-m", message)
         sha = git(self.work, "rev-parse", "HEAD")
         if push:
-            git(self.work, "push", "-q", "-f", "origin", "HEAD:refs/heads/" + git(self.work, "branch", "--show-current"))
+            branch = git(self.work, "branch", "--show-current")
+            git(self.work, "push", "-q", "-f", "origin", "HEAD:refs/heads/" + branch)
         return sha
 
     def cacheinfo(self, mode, path, blob_text="x\n"):
@@ -350,17 +350,30 @@ def test_a_governing_path_is_refused_even_with_verdict_and_go(fx):
     refused(fx.run("issue/gov", head), fx, fx.origin_main(), "governing path")
 
 
-def test_nested_instruction_files_under_the_ruled_config(tmp_path):  # the config of the CEO's ruling
-    fx = Fixture(tmp_path)
-    head = fx.branch("issue/nested", {"docs/CLAUDE.md": "x\n"})
-    fx.records({"board/reviews/v.md": verdict_text("issue/nested", head)})
-    refused(fx.run("issue/nested", head), fx, fx.origin_main(), "CEO-gated", "docs/CLAUDE.md")
-    head2 = fx.branch("issue/nested2", {"docs/.claude/x": "x\n"})
-    fx.records({"board/reviews/v2.md": verdict_text("issue/nested2", head2),
-                "board/decisions/go.md": go_text("issue/nested2", head2, ["docs/.claude/x"])})
-    refused(fx.run("issue/nested2", head2), fx, fx.origin_main(), "governing path")
-    fx.records({"board/decisions/go2.md": go_text("issue/nested", head, ["docs/CLAUDE.md"])})
-    assert fx.run("issue/nested", head).returncode == 0
+def test_the_required_patterns_are_the_ceo_ruling():
+    assert mt.REQUIRED_PATTERNS == {
+        "governing": ("**/.claude/**", "**/.mcp.json", "**/.worktreeinclude"),
+        "ceo_gated": ("**/CLAUDE.md", "**/CLAUDE.local.md", "**/AGENTS.md")}
+
+
+@pytest.mark.parametrize("path", ["docs/CLAUDE.md", "docs/CLAUDE.local.md", "docs/AGENTS.md", "CLAUDE.local.md",
+                                  "docs/claude.local.MD"])
+def test_nested_instruction_files_need_a_go(fx, path):
+    branch = "issue/n-" + str(abs(hash(path)) % 10**6)
+    head = fx.branch(branch, {path: "x\n"})
+    fx.records({"board/reviews/v.md": verdict_text(branch, head)})
+    refused(fx.run(branch, head), fx, fx.origin_main(), "CEO-gated", path)
+    fx.records({"board/decisions/go.md": go_text(branch, head, [path])})
+    assert fx.run(branch, head).returncode == 0
+
+
+@pytest.mark.parametrize("path", ["docs/.claude/x", "docs/.mcp.json", ".mcp.json", ".worktreeinclude",
+                                  "docs/sub/.worktreeinclude"])
+def test_nested_configuration_files_are_always_refused(fx, path):
+    head = fx.branch("issue/cfgfile", {path: "x\n"})
+    fx.records({"board/reviews/v.md": verdict_text("issue/cfgfile", head),
+                "board/decisions/go.md": go_text("issue/cfgfile", head, [path])})
+    refused(fx.run("issue/cfgfile", head), fx, fx.origin_main(), "governing path")
 
 
 def test_the_config_comes_from_origin_main_not_the_branch(fx):
@@ -506,8 +519,8 @@ def test_a_rejected_push_reports_that_the_base_moved_and_a_rerun_merges(fx, tmp_
     race = tmp_path / "racer"
     git(tmp_path, "clone", "-q", str(fx.remote), str(race))
     hook = fx.main / ".git" / "hooks" / "pre-push"
-    hook.write_text("#!/bin/sh\nunset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE\ncd '%s' && git commit -q --allow-empty -m race && git push -q origin HEAD:main\n"
-                    % race.as_posix(), encoding="utf-8", newline="\n")
+    hook.write_text("#!/bin/sh\nunset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE\ncd '%s' && git commit -q --allow-empty "
+                    "-m race && git push -q origin HEAD:main\n" % race.as_posix(), encoding="utf-8", newline="\n")
     hook.chmod(0o755)
     proc = fx.run("issue/docs", head)
     assert proc.returncode == mt.EXIT_PUSH_REJECTED, proc.stdout + proc.stderr
@@ -571,10 +584,11 @@ def test_the_tool_is_not_in_use_until_the_config_protects_nested_instruction_fil
     fx = Fixture(tmp_path, TODAYS_CONFIG)
     head = fx.branch("issue/docs", {"docs/.claude/settings.json": "{}\n"})
     refused(fx.run("issue/docs", head), fx, fx.origin_main(), "not in use", "**/.claude/** as governing")
-    only_one = json.loads(json.dumps(TODAYS_CONFIG))
-    only_one["paths"]["governing"].append("**/.claude/**")
-    fx.records({".claude/trio.json": json.dumps(only_one)})
-    refused(fx.run("issue/docs", head), fx, fx.origin_main(), "**/CLAUDE.md as ceo_gated")
+    for klass, pattern in [(k, p) for k, ps in mt.REQUIRED_PATTERNS.items() for p in ps]:
+        partial = json.loads(json.dumps(REAL_CONFIG))
+        partial["paths"][klass].remove(pattern)
+        fx.records({".claude/trio.json": json.dumps(partial)})
+        refused(fx.run("issue/docs", head), fx, fx.origin_main(), "%s as %s" % (pattern, klass))
 
 
 def make_hidden_merge(fx, path, approved_text, sneaked_text):
@@ -630,3 +644,67 @@ def test_the_merge_commit_refusal_comes_before_any_condition_reads_a_commit(fx):
     out = refused(fx.run("issue/order", head), fx, fx.origin_main(), "is a merge commit")
     assert "no verdict" not in out and "recorded go" not in out
     assert out.count("REFUSED:") == 1
+
+
+def test_a_failed_scratch_cleanup_is_a_warning_not_an_error(fx, monkeypatch, capsys):
+    scratch = mt.Scratch(str(fx.main))
+    monkeypatch.setattr(mt.shutil, "rmtree", lambda *a, **k: (_ for _ in ()).throw(OSError("busy")))
+    scratch.close()  # must not raise
+    assert "could not remove the scratch folder" in capsys.readouterr().err
+    monkeypatch.undo()
+    mt.shutil.rmtree(scratch.root)
+
+
+def test_an_unencodable_name_never_turns_a_pushed_merge_into_an_error(fx):
+    head = fx.branch("issue/docs", {"docs/new.md": "new\n"})
+    git(fx.main, "checkout", "-q", "-b", "caf\u00e9")
+    env = dict(os.environ, **IDENT, PYTHONIOENCODING="ascii", PYTHONUTF8="0")
+    proc = subprocess.run([sys.executable, str(TOOLS / "merge.py"), "issue/docs", head, "--repo", str(fx.main),
+                           "--brief", BRIEF], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    assert proc.returncode == mt.EXIT_NOT_ADVANCED, proc.stdout + proc.stderr
+    assert b"caf\\xe9" in proc.stdout
+
+
+def test_a_conflict_refusal_says_to_rebase_onto_origin_main(fx):
+    head = fx.branch("issue/c1", {"docs/a.md": "mine\n"})
+    fx.records({"docs/a.md": "theirs\n"})
+    refused(fx.run("issue/c1", head), fx, fx.origin_main(), "rebase it onto origin/main")
+
+
+@pytest.mark.parametrize("text,lines", [
+    ("@docs/x.md\n", [1]), ("see @README.md\n", [1]), ("a\n\t@x\n", [2]),
+    ("mail a@b.c\n", []), ("`@docs/x.md`\n", []), ("use `@a` and then @b\n", [1]),
+    ("```\n@docs/x.md\n```\n@y\n", [4]), ("~~~\n@x\n~~~\n", []), ("a @ b\n", []), ("", []),
+])
+def test_find_imports(text, lines):
+    assert mt.find_imports(text) == lines
+
+
+@pytest.mark.parametrize("path,text", [
+    ("CLAUDE.md", "@docs/x.md\n"), ("docs/AGENTS.md", "rules\nsee @README.md\n"),
+    ("docs/sub/CLAUDE.local.md", "@x\n"), ("docs/claude.MD", "@x\n")])
+def test_an_instruction_file_with_an_import_is_refused(fx, path, text):
+    branch = "issue/imp"
+    head = fx.branch(branch, {path: text})
+    fx.records({"board/reviews/v.md": verdict_text(branch, head),
+                "board/decisions/go.md": go_text(branch, head, [path])})
+    refused(fx.run(branch, head), fx, fx.origin_main(), "@ import", path)
+
+
+def test_an_import_in_an_instruction_file_the_branch_did_not_touch_is_refused(fx):
+    fx.records({"docs/AGENTS.md": "@docs/a.md\n"})  # already on main, but a branch could change what it pulls in
+    head = fx.branch("issue/imp", {"docs/a.md": "changed\n"})
+    refused(fx.run("issue/imp", head), fx, fx.origin_main(), "'docs/AGENTS.md' has an @ import")
+
+
+def test_harmless_at_signs_in_instruction_files_pass(fx):
+    text = "write to a@b.c\nuse `@x` inline\n```\n@docs/y.md\n```\n"
+    head = fx.branch("issue/ok", {"docs/CLAUDE.md": text})
+    fx.records({"board/reviews/v.md": verdict_text("issue/ok", head),
+                "board/decisions/go.md": go_text("issue/ok", head, ["docs/CLAUDE.md"])})
+    proc = fx.run("issue/ok", head)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+
+
+def test_todays_real_claude_md_has_no_import():
+    assert mt.find_imports((TOOLS.parent / "CLAUDE.md").read_text(encoding="utf-8")) == []

@@ -48,8 +48,15 @@ _RESULT_LINE = re.compile(r"\d+ passed\b")
 _BAD_RESULT = re.compile(r"\b(failed|errors?)\b")
 _VERDICTS = ("PASS", "PASS-WITH-MINORS", "FAIL")
 _OWNERS = ("CTO", "CEO")
-NESTED_GOVERNING = "**/.claude/**"
-NESTED_CEO_GATED = "**/CLAUDE.md"
+# The path patterns the base config must list before the tool runs: the CEO's ruling on nested instruction and
+# configuration files. A ruling change is one edit here.
+REQUIRED_PATTERNS = {
+    "governing": ("**/.claude/**", "**/.mcp.json", "**/.worktreeinclude"),
+    "ceo_gated": ("**/CLAUDE.md", "**/CLAUDE.local.md", "**/AGENTS.md"),
+}
+_INSTRUCTION_FILES = ("claude.md", "claude.local.md", "agents.md")
+_IMPORT = re.compile(r"(?:^|\s)@\S")
+_CODE_SPAN = re.compile(r"(`+)(?:(?!\1).)*\1")
 
 
 class Refusal(Exception):
@@ -129,6 +136,43 @@ def parse_raw(data):
 def raw_diff(repo, args):
     cmd = ["diff", "--raw", "-z", "--no-renames", "--no-ext-diff", "--no-textconv", "--ignore-submodules=none"]
     return parse_raw(git(cmd + list(args), repo).stdout)
+
+
+def find_imports(text):
+    """Line numbers of Claude Code `@` imports in a Markdown text: an `@` at the start of a line or after
+    whitespace, followed by a non-space character, outside fenced code blocks and inline code spans."""
+    hits, fence = [], None
+    for number, line in enumerate(text.splitlines(), 1):
+        marker = line.lstrip()[:3]
+        if marker in ("```", "~~~"):
+            if fence is None:
+                fence = marker
+            elif marker == fence:
+                fence = None
+            continue
+        if fence is None and _IMPORT.search(_CODE_SPAN.sub("", line)):
+            hits.append(number)
+    return hits
+
+
+def check_instruction_imports(repo):
+    """Refuse reasons for every instruction file in the merge result (the index) that holds an `@` import."""
+    listing = git(["ls-files", "-s", "-z"], repo).stdout
+    wanted = []
+    for entry in listing.split(b"\0"):
+        meta, _, raw = entry.partition(b"\t")
+        fields = meta.split()
+        name = raw.decode("utf-8", "replace")
+        if len(fields) == 3 and name.rsplit("/", 1)[-1].translate(_FOLD) in _INSTRUCTION_FILES:
+            wanted.append((name, fields[1].decode("ascii")))
+    blobs = read_blobs(repo, sorted({sha for _, sha in wanted}))
+    reasons = []
+    for name, sha in wanted:
+        lines = find_imports((blobs.get(sha) or b"").decode("utf-8", "replace"))
+        if lines:
+            reasons.append("%s has an @ import on line %s: an import pulls in another file's text under this "
+                           "file's review" % (show(name), ", ".join(map(str, lines[:5]))))
+    return reasons
 
 
 def read_blobs(repo, shas):
@@ -468,8 +512,9 @@ def run_required_check(scratch_path):
     result = lines[-1] if lines else ""
     if proc.returncode != 0 or not _RESULT_LINE.match(result) or _BAD_RESULT.search(result):
         tail = "\n".join(lines[-15:])
-        raise Refusal("the required check failed on the merge result (exit %d): %s\n%s" % (
-            proc.returncode, result or "no output", tail))
+        raise Refusal("the required check failed on the merge result (exit %d): %s; if the branch passes alone, "
+                      "rebase it onto origin/main and have it reviewed again\n%s" % (
+                          proc.returncode, result or "no output", tail))
     return result
 
 
@@ -507,11 +552,11 @@ def merge(repo, branch, head, brief):
             config = trio_paths.parse_config(cfg.stdout.decode("utf-8-sig"))
         except (trio_paths.ConfigError, UnicodeError) as exc:
             raise Refusal("the path classes on %s/%s are unreadable: %s" % (REMOTE, BASE, exc)) from None
-        missing = [("governing", p) for p in (NESTED_GOVERNING,) if p not in config["paths"]["governing"]] + [
-            ("ceo_gated", p) for p in (NESTED_CEO_GATED,) if p not in config["paths"]["ceo_gated"]]
+        missing = [(klass, p) for klass, patterns in REQUIRED_PATTERNS.items() for p in patterns
+                   if p not in config["paths"][klass]]
         if missing:
             raise Refusal("the tool is not in use until the config on %s/%s lists %s (the CEO's ruling on nested "
-                          "instruction files; lane D's patch)" % (REMOTE, BASE, ", ".join(
+                          "instruction and configuration files; lane D's patch)" % (REMOTE, BASE, ", ".join(
                               "%s as %s" % (p, k) for k, p in missing)))
         if config.get("integration_branch", BASE) != BASE:
             raise Refusal("trio.json names the integration branch %r; this tool merges into %s" % (
@@ -565,15 +610,19 @@ def merge(repo, branch, head, brief):
         # Condition 3: the merge itself, then the required check on its result.
         proc = git(["merge", "--no-ff", "--no-commit", "--no-edit", head], scratch.path, check=False)
         if proc.returncode != 0:
-            raise Refusal("the branch does not merge cleanly into %s/%s at %s (%s): bring it up to date and have "
-                          "it reviewed again" % (REMOTE, BASE, base_sha[:8], (proc.stdout + proc.stderr).decode(
-                              "utf-8", "replace").strip().replace("\n", " | ")))
+            raise Refusal("the branch does not merge cleanly into %s/%s at %s (%s): rebase it onto %s/%s and have "
+                          "it reviewed again" % (
+                              REMOTE, BASE, base_sha[:8], (proc.stdout + proc.stderr).decode(
+                                  "utf-8", "replace").strip().replace("\n", " | "), REMOTE, BASE))
         result_entries = raw_diff(scratch.path, ["--cached", base_sha])
         again, _ = check_paths(result_entries, config, set())
         extra = [n.decode("utf-8", "replace") for _o, _n, _s, n in result_entries if n not in set(names)]
         if again or extra:
             raise Refusal(*(again + ["the merge result changes %s, which the branch's own diffs do not show"
                                      % show(n) for n in extra]))
+        imports = check_instruction_imports(scratch.path)
+        if imports:
+            raise Refusal(*imports)
         result = run_required_check(scratch.path)
         if git(["diff", "--quiet"], scratch.path, check=False).returncode != 0:
             raise Refusal("the suite changed tracked files in the scratch worktree; the merge result is not "
@@ -597,6 +646,9 @@ def merge(repo, branch, head, brief):
 
 
 def main(argv=None):
+    for stream in (sys.stdout, sys.stderr):  # a name the console cannot encode must never fail a pushed merge
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="backslashreplace")
     parser = argparse.ArgumentParser(prog="merge.py", description="Merge an issue branch on STANDARD section 6.")
     parser.add_argument("branch", help="issue/<slug>")
     parser.add_argument("head", help="the branch's full 40-character head sha")

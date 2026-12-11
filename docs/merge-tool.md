@@ -5,12 +5,18 @@ exact head. It is the standard-library implementation of §6's "merge tool", for
 host and no CI.
 
 **Status: not in use yet, and the tool enforces it.** Until lane D's patch is applied to `.claude/trio.json`, merges
-stay on the interim road in `.claude/trio/PROFILE.md`, and the tool refuses to run unless the config on `origin/main`
-lists `**/.claude/**` as governing and `**/CLAUDE.md` as CEO-gated. The reason: the CEO has ruled that a `CLAUDE.md` or a `.claude` folder at any depth is
-protected, because Claude Code reads them below the top level. Today's config lists only the top-level ones, so
-`docs/CLAUDE.md` or `docs/.claude/x` would class as docs and merge with no review. The patch adds `**/.claude/**` to
-governing and `**/CLAUDE.md` to CEO-gated. The tool's tests run against a config with those two patterns and show
-`docs/CLAUDE.md` refused without a go and `docs/.claude/x` always refused.
+stay on the interim road in `.claude/trio/PROFILE.md`. The tool refuses to run unless the config on `origin/main`
+lists these patterns (one constant, `REQUIRED_PATTERNS` in `tools/merge.py`):
+
+- governing: `**/.claude/**`, `**/.mcp.json`, `**/.worktreeinclude`;
+- CEO-gated: `**/CLAUDE.md`, `**/CLAUDE.local.md`, `**/AGENTS.md`.
+
+The reason: Claude Code reads instruction and configuration files below the top level. Today's config lists only the
+top-level ones, so `docs/CLAUDE.md` or `docs/.claude/x` would class as docs and merge with no review. The patch adds
+these patterns. The tool's tests run under a config with them and show a nested `CLAUDE.md`, `CLAUDE.local.md` or
+`AGENTS.md` refused without a go, and a nested `.claude/` file, `.mcp.json` or `.worktreeinclude` always refused.
+The list awaits the CEO's ruling; the first two governing and the `CLAUDE.md` pattern were ruled, the rest are
+the recommended extension.
 
 ## Use
 
@@ -114,13 +120,17 @@ A rebase changes the commits and so asks for a fresh review.
 first-parent walk above cannot see what a merge commit hides: `git merge -s ours` brings a commit's changes in
 under a merge whose first-parent diff is empty, so unreviewed code, or CEO-gated text the CEO never saw, would pass
 under a verdict or go bound to an earlier head. The cost to honest work is small: never update a branch by merging
-`main` into it. The tool merges the reviewed head onto the current `main` itself, so no update is ever needed.
+`main` into it. The tool merges the reviewed head onto the current `main` itself, so an update is not needed.
+When that merge conflicts, or the suite fails on the merge result, rebase the branch onto `origin/main` and have it
+reviewed again.
 
 ## Every refusal
 
-Each prints `REFUSED: <reason>` and exits 2. The only thing a refusal changes is the fetched remote-tracking refs.
-The tool's own scratch worktree is always removed; it never prunes other worktrees' entries, and a failed
-clean-up is a warning, never a failure after a push.
+Each refusal to merge prints `REFUSED: <reason>` and exits 2. The only thing a refusal changes is the fetched
+remote-tracking refs.
+The tool's own scratch worktree is always removed. It never prunes other worktrees' entries, and a failed
+clean-up is a warning, never a failure after a push. (A re-run that finds the branch already merged is not a
+refusal to merge: it may still fast-forward the main checkout.)
 
 - The branch is not `issue/<slug>`, the head is not a full lower-case sha, or the brief id is malformed.
 - `origin` has no such branch, or the branch is not at the head named.
@@ -138,12 +148,27 @@ clean-up is a warning, never a failure after a push.
 - A CEO-gated path without a go that matches the branch, the last gated head and every gated path.
 - **A merge commit** in `origin/main..<head>`: any commit with more than one parent.
 - The config on `origin/main` lacks `**/.claude/**` as governing or `**/CLAUDE.md` as CEO-gated.
-- The branch does not merge cleanly into the current `origin/main`.
+- The branch does not merge cleanly into the current `origin/main`: rebase it onto `origin/main`.
+- **An `@` import** in any instruction file (`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, at any depth, any case) of
+  the merge result, whether or not the branch touched it. See below.
 - The merge result changes a name the branch's own diffs do not show, or fails the same path checks.
 - The required check fails, times out, or changes a tracked file.
 
 Every name is listed with `git diff --raw -z --no-renames`, so a rename shows both of its sides and no name is
 quoted.
+
+## The `@` import check
+
+Claude Code's memory files may pull in another file's text with `@path`. An imported file is then read as part of the
+instruction file but is not itself an instruction file, so it classes as docs and could change unreviewed what a
+reviewed and CEO-approved `CLAUDE.md` says. The tool therefore reads every instruction file in the merge result (the
+index, not a working tree) and refuses when one holds an import. It matches an `@` at the start of a line or after
+whitespace, followed by a non-space character, outside fenced code blocks (lines opening with three backticks or
+three tildes) and inline code spans. So `@docs/x.md` and `see @README.md` are refused; `a@b.c`, `` `@x` `` and a
+fenced `@x` pass. This is Claude Code's documented memory-import syntax; `docs/harness-facts.md` does not record it
+yet, so the match is the documented syntax and has no live test here. The check is deliberately stricter than the
+syntax in two ways: it reads indented code as text, and it covers files the branch did not touch, because a branch
+can change an imported file without touching the importer.
 
 ## Re-runs
 
