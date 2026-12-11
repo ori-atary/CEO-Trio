@@ -29,6 +29,10 @@ name a file outside the repository by a placeholder, never a machine path.
   `board/decisions/2026-12-11-guard-review-bar.md`: a bypass that needs a crafted input is a named limit, not a
   Must-fix.
 - 2026-12-11: the README was compared again after the CEO's rewrite; `docs/standard-vs-readme.md`, "Rulings".
+- 2026-12-11: view on the draft board contract for the CTO, consult `ceo-trio-20261211-3/2`:
+  `docs/consults/ceo-trio-20261211-3-2.md`. The CEO decides the standard's text.
+- 2026-12-11: view on whether the path design is complete, consult `ceo-trio-20261211-1/20`:
+  `docs/consults/ceo-trio-20261211-1-20.md`. Four ways a name's effect differs from its text; three still open.
 
 ## Work in flight (agent task ids, brief ids)
 - `ceo-trio-20261211-2`: consult `/2` (profile, capacity, gauge failures, installer) answered in
@@ -48,6 +52,8 @@ name a file outside the repository by a placeholder, never a machine path.
 - `ceo-trio-20261211-1/3` (the TL's consult): answered by file and acked.
 - `ceo-trio-20261211-1/6` (the worktree strip): answered by file and acked.
 - `ceo-trio-20261211-2/2` (profile, capacity, failures, installer): answered by file and acked.
+- `ceo-trio-20261211-3/2` (the board contract, from the CTO): answered by file and acked.
+- `ceo-trio-20261211-1/20` (is the path design complete, from the TL for the CTO): answered by file and acked.
 - The CTO's check-in and its rulings on A1 to A3 (no ids; not consequential messages).
 
 ## Messages drafted, not sent
@@ -55,8 +61,13 @@ name a file outside the repository by a placeholder, never a machine path.
 ## Files outside the repo
 
 ## Honest misses
+- 2026-12-11: consult `ceo-trio-20261211-1/6` rested on "a tree holds no worktrees". That is false in the main
+  checkout, and it cost lane A1 a failed round. I had offered `.worktrees/**` as governing only as an option.
 
 ## Lessons
+- Before calling a path rule safe, ask what a merge writes on disk, not what the name says: the file system's
+  reading of the name, the entry's mode, what untracked content is already there, and what git itself interprets.
+- A premise about git goes into a scratch repository before it goes into advice. It takes a minute.
 - A docs agent reads pages through an extracting fetch, so its quotes are not byte-exact. Cite the page and the
   section and paraphrase; never present such a quote as the page's own words.
 
