@@ -47,8 +47,8 @@ building.
   above.
 - **Spend** read at A1's 4th FAIL: about $60 on brief 1. Re-read before reporting to the CEO.
 - **Taffine:** the CTO drafted an informative prompt for Taffine's CTO window, asking for a read-only note on its
-  forecast and retrospective needs, to shape lane K's fields. The CEO decides whether the CTO sends it directly or
-  the CEO pastes it.
+  forecast and retrospective needs, to shape lane K's fields. The CEO pasted it on 2026-12-11. Await the Taffine CTO's
+  note; read it where it lives, and fold what lane K needs as a scope line before K's fields are fixed.
 
 ## Messages received, not yet handled
 
@@ -58,7 +58,6 @@ building.
 - All of `ceo-trio-20261211-1` /1 to /9, `-2/1`, `-2/2` and `-3/1` to `/4` are acked.
 
 ## Messages drafted, not sent
-- To Taffine's CTO: the informative prompt, in this window's conversation. It needs the CEO's word to send.
 
 ## Files outside the repo
 - The board contract's source study is a desk file of the CEO's other project. Read it there and never copy it in.
