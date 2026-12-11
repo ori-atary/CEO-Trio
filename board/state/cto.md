@@ -15,7 +15,11 @@ name a file outside the repository by a placeholder, never a machine path.
 - 2026-12-11: `CLAUDE.md` points at the project profile for the test command:
   `board/decisions/2026-12-11-claude-md-test-command.md`; lane E. Bind the go to the reviewed head before the merge.
 - 2026-12-11: the roadmap (M1 home, M2 and M3 the two adopting projects) and the README as the vision:
-  `board/decisions/2026-12-11-roadmap-and-vision.md`. The vision line for `CLAUDE.md` was approved verbatim; it is lane E.
+  `board/decisions/2026-12-11-roadmap-and-vision.md`. The vision line for `CLAUDE.md` was approved verbatim; it is lane E. Its go is
+  bound to 33df433a (PASS), and it merges after D.
+- 2026-12-11: the vision gaps 1 to 3 (direction stays with the CEO; the CEO accepts milestones; big decisions get
+  room): `board/decisions/2026-12-11-vision-gaps-1-to-3.md`. Gap 3 is lane F. Gaps 1 and 2 are the CEO's own README
+  edits, with the CTO's suggested wording. Gap 4 waits for item 7.
 - 2026-12-11: the CEO's go to add the pytest plugin-autoload rule to the installation profile. Done.
 - 2026-12-11: a grant of $120 for `ceo-trio-20261211-1`: `board/decisions/2026-12-11-grant-ceo-trio-20261211-1.md`.
 
@@ -30,9 +34,10 @@ name a file outside the repository by a placeholder, never a machine path.
 ## Messages received, not yet handled
 
 ## Messages sent, not yet acknowledged
-- `ceo-trio-20261211-1/7` (scope: the vision line in lane E) to the TL.
+- `ceo-trio-20261211-1/9` (scope: lane F, the one standard line of gap 3) to the TL.
 
 ## Message ids handled since the last hand-over
+- `/7` and `/8` acked. Architect: item 10 (c97a7b2) and item 9 (f856417) accepted; A7 ruled (`/8`).
 - The TL's lane 0 report: accepted. Architect A4 to A6: ruled as scope `/4`, acked. TL sequencing: lanes A1 and B
   first; A2 and C after A1 merges (`lanes.md`, 170b42b). `/5` acked. A1 FAIL at 7f8fd2e5: one security Must-fix (Windows path forms that write into the repo were
   classed as outside it). A second review round was approved by the CTO (about $4). B merged at a16b644 and accepted (no CEO-gated path). A1
