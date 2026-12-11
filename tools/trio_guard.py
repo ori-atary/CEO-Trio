@@ -527,6 +527,186 @@ def refuse_shell_writes(command, hook, root, classes):
                                      % (rel, name, "governing" if cls == "governing" else "CEO-gated", note))
 
 
+# -- who may start claude (a drift guard) --------------------------------------------------------------------------
+
+CLAUDE_SUFFIXES = (".exe", ".cmd", ".bat", ".ps1")
+CLAUDE_PACKAGE = "@anthropic-ai/claude-code"
+PACKAGE_RUNNERS = ("npx", "pnpx", "bunx", "npm", "pnpm", "yarn", "bun")
+START_PROGRAMS = ("start-process", "saps", "start")
+SHELL_COMMAND_FLAGS = ("/c", "/k", "-c", "-lc", "-ic", "-command", "-cmd")
+PS_START_VALUE_PARAMS = ("-verb", "-windowstyle", "-credential", "-redirectstandardoutput", "-redirectstandarderror",
+                         "-redirectstandardinput", "-inputobject")
+CLAUDE_RULE = ("the CEO's ruling on Claude starts: workers and reviewers never start claude; the TL starts it only "
+               "as `claude -p ... --max-budget-usd <number>` in a scratch fixture; the CTO and the Architect never "
+               "start it (I6)")
+
+
+def _is_claude_word(word):
+    name = os.path.basename(word.replace("\\", "/")).lower()
+    for suffix in CLAUDE_SUFFIXES:
+        if name.endswith(suffix):
+            name = name[:-len(suffix)]
+    return name == "claude"
+
+
+def _flat_commands(command, depth=0):
+    """The simple commands of a line in order, as (program, args), here-document bodies fed to a shell included,
+    and a shell's `-c` / `/c` command read even when it is not one quoted word (`cmd /c claude -p`)."""
+    simple = _parse(_strip_heredocs(command) if depth == 0 else command)[0]
+    out = []
+    for program, args in simple:
+        out.append((program, args))
+        if program in SHELLS and depth < 3 and not any(" " in a for a in args):
+            for i, arg in enumerate(args):
+                if arg.lower() in SHELL_COMMAND_FLAGS:
+                    out.extend(_flat_commands(" ".join(args[i + 1:]), depth + 1))
+                    break
+    return out
+
+
+def _start_process_parts(args):
+    """(file, its arguments, working folder) of a `Start-Process`; None parts when not given."""
+    positional, named, i = [], {}, 0
+    while i < len(args):
+        arg = args[i]
+        if arg.startswith("-") and len(arg) > 1 and not arg[1].isdigit():
+            name, colon, inline = arg.partition(":")
+            name = name.lower()
+            if colon:
+                named[name] = inline
+            elif name in ("-filepath", "-argumentlist", "-workingdirectory") or name in PS_START_VALUE_PARAMS:
+                named[name] = args[i + 1] if i + 1 < len(args) else ""
+                i += 1
+        else:
+            positional.append(arg)
+        i += 1
+    file = named.get("-filepath") or (positional.pop(0) if positional else None)
+    listed = named.get("-argumentlist") or (positional.pop(0) if positional else "")
+    words = []
+    for chunk in listed.split(","):
+        try:
+            words.extend(shlex.split(chunk, posix=True))
+        except ValueError:
+            words.extend(chunk.split())
+    return file, words, named.get("-workingdirectory")
+
+
+def _claude_starts(command):
+    """Every start of claude in a line, in order, as (its arguments, the folder moves before it). A folder move
+    is ("cd", target) or ("workdir", target) for a `Start-Process -WorkingDirectory`."""
+    starts, moves = [], []
+    for program, args in _flat_commands(command):
+        if program in CD_PROGRAMS:
+            plain = [a for a in args if not a.startswith("-")]
+            moves.append(("cd", plain[0] if len(plain) == 1 else None))
+        elif _is_claude_word(program):
+            starts.append((args, list(moves), None))
+        elif program in PACKAGE_RUNNERS and any(a.startswith(CLAUDE_PACKAGE) for a in args):
+            i = next(i for i, a in enumerate(args) if a.startswith(CLAUDE_PACKAGE))
+            starts.append((args[i + 1:], list(moves), None))
+        elif program in START_PROGRAMS:
+            if program == "start":
+                hit = next((i for i, a in enumerate(args) if _is_claude_word(a)), None)
+                if hit is not None:
+                    starts.append((args[hit + 1:], list(moves), None))
+            else:
+                file, words, workdir = _start_process_parts(args)
+                if file and _is_claude_word(file):
+                    starts.append((words, list(moves), workdir))
+    return starts
+
+
+def _inside(path, folder):
+    return path == folder or path.startswith(folder.rstrip(os.sep) + os.sep)
+
+
+def _real(path):
+    return os.path.normcase(os.path.realpath(path))
+
+
+def is_scratch(path, root):
+    """True when `path` is a scratch fixture: a folder that is not the project's parent, not inside it (so not the
+    project, nor anything in it, nor a sibling of it), and not above it (a folder that contains the project)."""
+    folder = _real(path)
+    parent = _real(os.path.dirname(_real(root)))
+    return not (_inside(folder, parent) or _inside(parent, folder))
+
+
+def _move_to(current, target):
+    """The folder after a move to `target` (read against `current`), or None when it is not a literal folder."""
+    if not isinstance(target, str):
+        return None
+    if current is None:  # an unknown folder is recovered only by a full path
+        if any(c in target for c in "$`*?%") or target.startswith("~") or \
+                not os.path.isabs(tp.from_git_bash(target.replace("\\", "/"))):
+            return None
+        return os.path.normpath(tp.from_git_bash(target.replace("\\", "/")))
+    text = _join(current, target)
+    return os.path.normpath(tp.from_git_bash(text)) if text is not None else None
+
+
+def _option_values(args, name):
+    """The values of a long option (`--name value` or `--name=value`); an option that takes several (`--add-dir a b`)
+    has its following plain arguments counted."""
+    values, i = [], 0
+    while i < len(args):
+        arg = args[i]
+        if arg == name:
+            i += 1
+            while i < len(args) and not args[i].startswith("-"):
+                values.append(args[i])
+                i += 1
+            continue
+        if arg.startswith(name + "="):
+            values.append(arg[len(name) + 1:])
+        i += 1
+    return values
+
+
+def _capped(args):
+    """True when the arguments are `-p` / `--print` with a positive, finite `--max-budget-usd <number>`."""
+    if not any(a in ("-p", "--print") for a in args):
+        return False
+    for value in _option_values(args, "--max-budget-usd"):
+        try:
+            number = float(value)
+        except ValueError:
+            continue
+        if 0 < number < float("inf"):
+            return True
+    return False
+
+
+def refuse_claude_starts(command, hook, root, who):
+    """Raise Refuse when `command` starts claude where `who` may not. `who` is "subagent", or a role's seat
+    (cto, architect, tl)."""
+    starts = _claude_starts(command)
+    if not starts:
+        return
+    if who != "tl":
+        raise Refuse("a shell command may not start claude: %s" % CLAUDE_RULE)
+    cwd = hook.get("cwd")
+    for args, moves, workdir in starts:
+        if not _capped(args):
+            raise Refuse("the TL starts claude only as `-p` with `--max-budget-usd <number>` (a positive number); "
+                         "this start is not that form: %s" % CLAUDE_RULE)
+        folder = os.path.normpath(cwd) if isinstance(cwd, str) and os.path.isabs(cwd) else None
+        for _kind, target in moves:
+            folder = _move_to(folder, target)
+        if workdir is not None:
+            folder = _move_to(folder, workdir)
+        if folder is None or not is_scratch(folder, root):
+            raise Refuse("the TL starts claude only in a scratch fixture, a folder that is not the project's parent, "
+                         "not inside it and not above it; the working folder here (the hook's cwd, then each literal "
+                         "cd) is %s: %s" % (folder if folder else "not a literal folder", CLAUDE_RULE))
+        for value in _option_values(args, "--add-dir"):
+            target = _move_to(folder, value)
+            real_root = _real(root)
+            if target is None or _inside(_real(target), real_root) or _inside(real_root, _real(target)):
+                raise Refuse("the TL's claude may not take --add-dir %s: it is not a literal folder, or it is the "
+                             "project, inside it or above it: %s" % (value, CLAUDE_RULE))
+
+
 def _git(args):
     """(subcommand, its arguments) of a git command line, skipping git's own options (`-C <folder>` included)."""
     i = 0
@@ -628,6 +808,7 @@ def role_decide(role, hook, root):
     if kind == "command":
         command = _command(tool_input)
         refuse_shell_writes(command, hook, root, SHELL_CLASSES)
+        refuse_claude_starts(command, hook, root, seat_of(role) or "unknown")
         flags = _command_flags(command)
         if not (flags["merge"] or flags["pushes"]):
             return  # a plain command: nothing for a role guard to read
@@ -720,6 +901,7 @@ def subagent_decide(hook, root):
         if entry.get("write_only_outside_repo") is True:
             classes = list(SHELL_CLASSES)  # an agent that writes nowhere in the repository: no protected shell write
         refuse_shell_writes(command, hook, root, classes)
+        refuse_claude_starts(command, hook, root, "subagent")
         flags = _command_flags(command)
         if entry.get("no_merge") is True and flags["merge"]:
             raise Refuse("%s never merges (I3); the TL merges through the merge tool" % agent)

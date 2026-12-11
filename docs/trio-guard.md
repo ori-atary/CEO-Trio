@@ -150,6 +150,39 @@ determined agent.
   that starts with a digit is not a delimiter (`$((1<<2))`). `Set-Content` given `-Value` that merely mentions a
   governing path is not a write. The guard reads text; a command that decides its target at run time gets past it.
 
+## Starting Claude
+
+A `claude -p` started outside the project runs with none of its hooks, and whether the harness asks the CEO first
+depends on each machine's own settings. So the guards decide who may start it (the CEO's ruling, recorded in
+`board/decisions/2026-12-11-guard-claude-starts.md`). Like the other command rules this guards against a mistake, not a
+determined agent.
+
+- **Workers, reviewers and every other sub-agent type** may not start `claude` in any form, whatever the agent's
+  `no_write` says. **The CTO and the Architect** may not either.
+- **The TL** may start it in one form only: `-p` (or `--print`) with `--max-budget-usd <number>` (a positive, finite
+  number), in a scratch fixture, with no `--add-dir` into the project. It is meant for the
+  capped live tests.
+- **A scratch fixture** is a folder that is none of these: the project's parent, a folder inside the parent (so the
+  project, anything in it and a sibling of it), a folder above the parent (one that contains the project). Both
+  sides are compared after `realpath`, with Windows case folded. When the project sits directly under a drive's
+  root, the whole drive is therefore not scratch; a folder on another drive, or in the user's temp folder, is.
+- **The working folder** is the hook's `cwd`, then every literal `cd`, `pushd`, `Set-Location` or `Push-Location` in the
+  line before the start (and `Start-Process -WorkingDirectory`). A folder that is not literal (a variable, `~`, `cd -`,
+  a bare `cd`), or a call with no `cwd`, cannot be proved scratch, so it is refused. A full path resets an unknown
+  folder.
+- **`--add-dir`** values (`--add-dir a b`, `--add-dir=a`) are resolved against the working folder and refused when
+  they are the project, inside it, above it or not literal.
+- **Forms read:** `claude`, `claude.exe` (also `.cmd`, `.bat`, `.ps1`) by name or full path; `npx`, `pnpx`, `bunx`,
+  `npm`, `pnpm`, `yarn` or `bun` given `@anthropic-ai/claude-code`; inside `bash -c`, `sh -c`, `cmd /c`,
+  `pwsh -c` and `powershell -Command`, with the command quoted or not; a here-document fed to a shell; the
+  PowerShell `& claude`, `Start-Process claude` and `saps`; and `start claude`.
+- **Passes:** a command that only mentions the word: `git log --grep claude`, `cat CLAUDE.md`, `ls .claude`,
+  `echo claude`, `which claude`, a path with a `claude` folder in it. Only the program being run counts.
+- **Limits (named, not closed):** a start that runs through a wrapper the scanner does not read (`xargs claude`,
+  `timeout 5 claude`, `env -i claude`, `find -exec`), a script or an interpreter one-liner that starts it (`python -c`,
+  `node cli.js`), a variable that holds the program (`$CLAUDE -p`), an alias or a shell function, and a folder moved
+  by something other than a literal `cd`. The refusal reason names the ruling.
+
 ## Locked out
 
 **What it looks like.** Every tool call in every window of the project is refused, with a failed hook as the reason.
