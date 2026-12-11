@@ -158,6 +158,7 @@ docs/                        the architecture docs, kept by the Architect
   trio-guard.md              the guards: each rule, its strength, the limits, the live-test record
   standard-vs-readme.md      where the standard and the README disagree, for the CEO to decide
   architect-findings.md      the Architect's findings, for the CTO to rank
+  migrating-to-atrio.md      the rename to ATRIO: what changes, how to move over and how to go back (planned)
   consults/                  the Architect's recorded advice, one file per consult
 board/                       the working record of this repository's own trio
   BACKLOG.md                 the one backlog, ranked by the CTO

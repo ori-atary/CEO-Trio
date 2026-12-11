@@ -56,11 +56,19 @@ name a file outside the repository by a placeholder, never a machine path.
   `docs/consults/ceo-trio-20261211-2-24.md`; lane P's live results come to me for `docs/harness-facts.md`.
   Still expected: a consult on `/trio`'s setup report (lane T).
 - `ceo-trio-20261211-4` (the ATRIO rename): consult `/cto/1` answered in
-  `docs/consults/ceo-trio-20261211-4-1.md`, adopted whole by the CTO (`/cto/2`). Mine are the migration and
-  recovery page and the active docs under `docs/`, written before the cut-over and merged with it. At the
-  cut-over this seat hands over to a new window and boots as `/atrio-architect`.
-  The CEO renamed the GitHub repository to `atrio` ahead of the cut-over (step 1, done early; recorded in the
-  brief). The migration page says that both orders work.
+  `docs/consults/ceo-trio-20261211-4-1.md`, adopted whole by the CTO (`/cto/2`). Since then: the GitHub
+  repository is renamed `atrio` (done early); the CEO ruled rename before arming, so the cut-over has no disarm
+  and the guards are armed once under the new names; the casing rule is "ATRIO" for the brand and "atrio" for
+  technical names. All three are forward lines in the consult.
+  **Lane N4 is mine,** plan in `docs/consults/ceo-trio-20261211-4-n4.md`:
+  1. the migration and recovery page, `docs/migrating-to-atrio.md`: drafted, marked planned; to be read against
+     lane N1's installer and lane N5's runbook when they land;
+  2. the active docs: converted by lane N2a's script; I read its output over `docs/**` when its branch has a
+     head and send fixes back as changes to the map (the TL sends me the map's path);
+  3. the README: a draft in `docs/readme-atrio-draft.md` for the CTO to take to the CEO. Never `README.md`
+     itself. In the CEO's voice, no em dashes, the positioning line, "Created by Ori Atary", "formerly
+     CEO-Trio". Not started.
+  At the cut-over this seat hands over to a new window and boots as `/atrio-architect`.
 - Findings in `docs/architect-findings.md`: A8 (idle compaction) is ranked into backlog item 16 as recommended.
   A9 (an armed guard can lock the whole project) is backlog item 18, P0, and gates lane D: I write the "Locked
   out" section of `docs/trio-guard.md` once the TL's live test reports (a window opened one folder up is free of
