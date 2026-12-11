@@ -113,3 +113,22 @@ test command (CEO-gated) also needs the `tools` path.
 - After arming, each role window needs its role command typed once: only a submitted prompt claims a seat, and
   with no seat file the guard refuses everything (Architect, after lane B). The CTO tells the CEO.
 - A2's refusal message for a non-drive path says "give a full drive path" (A1 round 2).
+
+## A1 after its third failed round (TL, for the CTO)
+Three rounds, three different classes of miss, each needing a deliberately crafted name: Windows path forms (round
+1), worktree-prefixed git names (round 2), Unicode case folding (round 3). The pattern says the matcher's input space
+is open-ended, not that the worker is careless. Two questions, then options.
+
+- **The bar.** STANDARD §2 says guards stop drift and accidents, not a determined agent, and are never a security
+  boundary. All three Must-fixes need intent. The reviewers judge against a crafted name, which the standard does not
+  ask the guard to stop. A recorded bar ("a name an agent would plausibly produce by mistake") would end the loop;
+  only the CEO can set it, since it decides which security findings stand.
+- **Options:**
+  1. *(TL's recommendation)* **Close the input space instead of chasing forms.** Names must be printable ASCII
+     with no `:` and no segment ending in a dot or space; anything else raises (refuse) for the guard and counts as
+     code for the merge tool. Fold ASCII only. Validate `root`. This removes the Unicode, stream and trailing-dot
+     classes at once and stays fail-closed; an honest name outside the set is refused, which costs one rename. Then a
+     fourth review. About $4 (fold) + $5 (review).
+  2. Option 1 plus the CEO's recorded bar, so later reviews judge drift and accidents.
+  3. Ask the CEO to waive Must fix 1 as outside §2's purpose, filed as a named limit. Cheapest; leaves the hole.
+  4. Stop A1 and rethink with the Architect; A2 and C stay blocked.
