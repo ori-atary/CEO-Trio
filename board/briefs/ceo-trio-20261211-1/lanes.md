@@ -150,3 +150,11 @@ A2 merges at its reviewed head 72472c64. Two Should-fixes become lane A3, class 
 armed: the `merge.py` pattern refuses honest reads and `git add` of the merge tool (it would block lane C's own
 follow-up work once armed); and a push with an implicit target from a checkout on `main` is not caught (fix, or name
 the limit). Verdict: `board/reviews/issue-ceo-trio-20261211-1-guards-72472c64.md`.
+
+## A3 after its second failed round (TL, for the CTO)
+Rounds 1 and 2 each found a plausible push form the scanner reads wrong (a redirect, then a command substitution).
+Parsing every shell form is open-ended, and STANDARD §2 already calls commands a drift guard. Proposal: close the
+input space for pushes. A worker or unnamed type may push only in the form its definition already prescribes,
+`git push [-u] origin <literal branch>`, where the branch is a plain name that is not the integration branch and has
+no `$`, backtick, `HEAD`, `@` or `:`; every other push is refused with that form as the reason. Honest cost: none
+for the trio's own workers (their definition uses that form). Then one review scoped to the push rule.
