@@ -13,22 +13,23 @@ instruction-file ruling: `board/decisions/2026-12-11-instruction-files.md` (the 
 C (full suite, then a fresh strict review, merge), then D (worker drafts, fresh reviewer), then report to the CTO.
 - Merged: A1 `1b0d3e0`, A2 `5f95295`, A3 `b6ead8d`, B `a16b644`, F `bd057c9`. The guards are accepted on the product
   side only after lane D arms them. A3 finding (a) is backlog item 15; (b) reviewer `no_merge` goes in D's patch.
-- C (merge tool): FAIL twice; prepared fold pushed at `839457b5`. Full suite on it running (07:40), then a fresh
-  strict review. Its worker keeps context.
+- C (merge tool): FAIL twice; prepared fold `839457b5`: `322 passed, 3 skipped`; fresh strict review (round 3)
+  running since 08:05. Its worker keeps context.
 - D: next after C; a WORKER drafts the one patch (patterns per the ruling) and a fresh reviewer checks it (the CTO:
   the patch is code, I2; author is not reviewer); the `/trio` window's audit comes on top. Brief 3's parts on brief
   3's grant.
 - E (CLAUDE.md): PASS at 33df433a, go bound; merges after D.
-Brief `ceo-trio-20261211-2` (grant $200; acked `/1`, `/2`):
-- G and I: their first reviewers hung at about 03:00 local (backlog item 17); stopped at 07:35 and respawned fresh
-  on the same heads, with per-command time limits and own scratch folders (`/10`; ~$37 of $200 spent before).
-- G (gauge, `.worktrees/ceo-trio-20261211-2-gauge`): under review at e57eb927. Its `SKILL.md` commit `3b23635`
-  needs the CEO's go: send the CTO the reviewed head (asked together with lane T's).
-- I (installer, `.worktrees/ceo-trio-20261211-2-install`): FAIL at 1e3ed8c8; folded; round 2 under review at
-  e3cbe05f. WSL distro `ceo-trio-test` (the CEO's decision) is for lanes I and V only.
-- T, P, R, V: not started (T after brief 1's guards and merge tool; K and T' of brief 3 fold into T, R' into R;
-  T's brief takes scopes `ceo-trio-20261211-2/3` (mode A rules), `2/4` (audit lists existing `@` imports and
-  the CEO's options before arming the merge tool) and `ceo-trio-20261211-3/5` (K's task fields)).
+Brief `ceo-trio-20261211-2` (grant $200, ~$50 spent; acked `/1`, `/2`, `/cto/10`). Lane state and the order hazard:
+  `board/briefs/ceo-trio-20261211-2/lanes.md`.
+- I: merged `7e15adb` (PASS-WITH-MINORS at e3cbe05f). I-tail (yes by `/cto/10`): worker in
+  `.worktrees/ceo-trio-20261211-2-install-tail`, branch `issue/ceo-trio-20261211-2-install-tail`; then a fresh review;
+  merges BEFORE G (takes the example's unconfirmed context window out).
+- G: PASS-WITH-MINORS at e57eb927; G-fold worker on its branch (`/cto/10`); then a fresh review; then send the CTO the
+  folded head for the CEO's SKILL.md go (3b23635 plus the quoting line).
+- P: after G merges (the CTO: may go ahead). T, R, V: wait for brief 4's cut-over (the ATRIO rename), built once under
+  the new name. T's brief takes scopes `ceo-trio-20261211-2/3`, `2/4` and `ceo-trio-20261211-3/5`.
+Brief `ceo-trio-20261211-4` (ATRIO rename, $120): awareness only; plan its lanes only after brief 1's lane D is
+  applied; all land in one cut-over in the CEO's `/trio` window. The Architect does discovery and design now.
 Brief `ceo-trio-20261211-3` (the board contract, $80; acked `/1`, `/3`, `/4`): S merged 9115af6, V2 merged 6763a3f,
   both accepted or reported. K folds into lane T (a scope line on its task fields is coming from the CTO; ask the CTO
   before K fixes its fields). README v2.1 lines 12 and 777 go to lane R.
