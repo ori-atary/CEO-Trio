@@ -1,7 +1,8 @@
 ---
 date: 2026-12-11
-kind: direction
+kind: go
 brief: ceo-trio-20261211-3
+paths: [skills/trio/STANDARD.md]
 amount_usd: 80
 ---
 # The board contract: the standard unfrozen for one section, before public release
@@ -16,3 +17,8 @@ decisions followed, each choosing between the CTO's options:
 2. **The order.** The CEO's words: "Before public release". The contract joins brief 2's `/trio` and README lanes
    before they finish, so the public version and the flagship projects' adoption carry it.
 3. **The grant.** The CEO's words: "$80". Raises follow STANDARD §10.
+
+4. **The text.** The CEO's words, on the seven rules as listed in `board/briefs/ceo-trio-20261211-3.md` ("The
+   contract"): "Approve this text". This is the CEO's go for lane S. A worker puts the seven rules into the standard
+   word for word, as one section with a pointer from §12. The reviewer checks them word for word. The CTO binds this
+   go to the reviewed head before the merge.
