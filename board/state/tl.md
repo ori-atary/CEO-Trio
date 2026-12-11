@@ -23,7 +23,8 @@ Brief `ceo-trio-20261211-2` (grant $200; acked `/1`, `/2`):
 - I (installer, `.worktrees/ceo-trio-20261211-2-install`): FAIL at 1e3ed8c8; folded; round 2 under review at
   e3cbe05f. WSL distro `ceo-trio-test` (the CEO's decision) is for lanes I and V only.
 - T, P, R, V: not started (T after brief 1's guards and merge tool; K and T' of brief 3 fold into T, R' into R;
-  T's brief takes scope `ceo-trio-20261211-2/3` (mode A rules) and `ceo-trio-20261211-3/5` (K's task fields)).
+  T's brief takes scopes `ceo-trio-20261211-2/3` (mode A rules), `2/4` (audit lists existing `@` imports and
+  the CEO's options before arming the merge tool) and `ceo-trio-20261211-3/5` (K's task fields)).
 Brief `ceo-trio-20261211-3` (the board contract, $80; acked `/1`, `/3`, `/4`): S merged 9115af6, V2 merged 6763a3f,
   both accepted or reported. K folds into lane T (a scope line on its task fields is coming from the CTO; ask the CTO
   before K fixes its fields). README v2.1 lines 12 and 777 go to lane R.
