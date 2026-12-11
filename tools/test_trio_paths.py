@@ -61,7 +61,7 @@ CONFIG = {
     # in no list
     ("unlisted/file.bin", "code"),
     ("x", "code"),
-    (".", "code"),
+    (".", "governing"),
     # git names are classed literally: a worktree prefix is not stripped
     (".worktrees/x/docs/payload.py", "code"),
     (".worktrees/x/board/reviews/fake.md", "code"),
@@ -276,10 +276,14 @@ def test_windows_case(root):
 # -- the closed name set and ASCII folding ------------------------------------
 
 @pytest.mark.parametrize("name", ["docſ/x.py", "NOTıCE", "NOTİCE", "docs/é.md", "board./x.py", "docs /x.md",
-                                  "CLAUDE.md.", "CLAUDE.md ", "skills/new/SKILL.md::$DATA", "a:b", "a<b", "a?b",
-                                  "a*b", "tab\tname", "ctl\x01"])
-def test_classify_outside_name_set_is_code(name):
-    assert tp.classify(name, CONFIG) == "code"
+                                  "CLAUDE.md.", "CLAUDE.md ", "LICENSE.", "skills/trio/STANDARD.md.",
+                                  "skills/new/SKILL.md::$DATA", "a:b", "a<b", "a?b", "a*b", "tab\tname",
+                                  "ctl\x01", "CLAUDE~1/agents/x.md", "CLAUDE~1/settings.json", "docs/notes.md~",
+                                  "docs\\payload.py", "docs/./payload.py", "docs//payload.py", "docs/", "",
+                                  "./docs/a.md", ".claude\\settings.json", ".claude/agents/r\u00e9viewer.md",
+                                  "skills/x\u00e9/SKILL.md", "docs/x~y.md", "~"])
+def test_classify_outside_plain_set_is_governing(name):
+    assert tp.classify(name, CONFIG) == "governing"
 
 
 @pytest.mark.parametrize("name", ["docſ/x.py", "NOTıCE", "NOTİCE", "board./x.py", "CLAUDE.md.", "x:y", "é"])
@@ -293,29 +297,6 @@ def test_outside_name_set_raises_on_disk_path(root, name):
 def test_windows_dot_space_and_stream_names_raise(root, tail):
     with pytest.raises(tp.PathError):
         tp.to_repo_relative(str(root) + "\\" + tail, root)
-
-
-@pytest.mark.parametrize("name,expected", [
-    ("docs\\payload.py", "code"),
-    ("docs/./payload.py", "code"),
-    ("docs//payload.py", "code"),
-    ("docs/", "code"),
-    ("./docs/a.md", "code"),
-    ("board\\x.md", "code"),
-    (".claude/agents/r\u00e9viewer.md", "governing"),
-    (".claude/settings.json ", "governing"),
-    (".claude\\settings.json", "governing"),
-    (".claude//settings.json", "governing"),
-    (".CLAUDE\\settings.json", "governing"),
-    (".claude/./settings.json", "governing"),
-    ("skills/x\u00e9/SKILL.md", "ceo_gated"),
-    ("skills\\trio\\STANDARD.md", "ceo_gated"),
-    ("LICENSE ", "code"),
-    ("skills/trio/STANDARD.md.", "code"),
-    ("docs/\u00e9.md", "code"),
-])
-def test_odd_git_names_are_never_less_protected(name, expected):
-    assert tp.classify(name, CONFIG) == expected
 
 
 def test_legal_names_stay_legal(root):
@@ -416,3 +397,21 @@ def test_isolated_mode_without_caller_path_fails():
     out = subprocess.run([sys.executable, "-I", "-c", "import trio_paths"],
                          capture_output=True, text=True, cwd=str(TOOLS), timeout=60)
     assert out.returncode != 0
+
+
+def test_every_tracked_path_classes_as_a_plain_match():
+    """An independent reading of the config: plain case-insensitive full_match, most protective first."""
+    from pathlib import PurePosixPath
+    config = tp.load_config(REAL_CONFIG)
+    out = subprocess.run(["git", "ls-files", "-z"], cwd=str(TOOLS.parent), capture_output=True, timeout=60)
+    if out.returncode != 0:
+        pytest.skip("not a git checkout")
+    names = [n.decode("utf-8") for n in out.stdout.split(b"\0") if n]
+    assert names
+    for name in names:
+        expected = "code"
+        for cls in tp.CLASSES:
+            if any(PurePosixPath(name).full_match(p, case_sensitive=False) for p in config["paths"][cls]):
+                expected = cls
+                break
+        assert tp.classify(name, config) == expected, name

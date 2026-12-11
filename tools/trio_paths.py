@@ -24,14 +24,18 @@ Rules
   - Classes are checked in that order, most protective first; a path in no list is "code".
   - The name set is closed. Every segment of a repo-relative name must be printable ASCII (space to `~`),
     contain none of `: < > " | ? *`, and not end in a dot or a space. A name outside the set is never
-    guessed at: to_repo_relative raises PathError (the guard refuses), and classify returns "code" (the merge
-    tool then asks for a review). This removes Unicode look-alikes, stream suffixes (`name::$DATA`) and
+    guessed at: to_repo_relative raises PathError (the guard refuses), and classify classes it "governing"
+    (see the next rule). This removes Unicode look-alikes, stream suffixes (`name::$DATA`) and
     trailing-dot names in one rule. `.claude`, `.worktrees`, `-` and `_` are legal.
-  - classify splits a raw git name on `/` only. A segment with a backslash, an empty segment or a `.` segment
-    is outside the set too. For an outside-set name classify returns the more protective of "code" and the
-    class of its normalised form (backslashes as `/`, dot and empty segments dropped, ASCII-folded): so
-    `.claude/agents/r\u00e9viewer.md` is governing, `skills/x\u00e9/SKILL.md` is ceo_gated, and `docs\\payload.py`
-    is code. A crafted name is never less protected than what it imitates.
+  - classify splits a raw git name on `/` only and puts it in a plain set: the closed set above, and no `~`
+    in any segment (a `~` is how Windows spells a short-name alias such as `CLAUDE~1`). A name outside the
+    plain set, a backslash, empty or `.` segment included, is classed "governing", which the merge tool always
+    refuses; classify does not try to work out what such a name imitates. A `..` segment still raises
+    PathError.
+    Named limit: an honest name outside the plain set (an editor backup ending in `~`, a name with a
+    non-ASCII letter, a trailing dot or space) cannot merge through the merge tool; it needs a rename or the
+    CEO's `/trio` window. The guard is the same: it runs classify after to_repo_relative, so a role's write
+    to such a name is refused. to_repo_relative itself allows `~`; its set is the closed set only.
   - Case is folded for ASCII letters only, on the name and on the pattern, and then matched exactly
     (`full_match(case_sensitive=True)`); so `.CLAUDE/x` is governing, while `docſ/x` and `NOTİCE`, whose
     letters Unicode would fold onto ASCII, are outside the set. parse_config refuses a non-ASCII pattern.
@@ -77,6 +81,11 @@ _BAD_CHARS = set(':<>"|?*')
 def _legal(segment):
     return (bool(segment) and not segment.endswith((" ", "."))
             and all(" " <= c <= "~" and c not in _BAD_CHARS for c in segment))
+
+
+def _plain(segment):
+    """The stricter set classify uses for git names: the closed set, and no `~` (a Windows short-name alias)."""
+    return _legal(segment) and "~" not in segment and "\\" not in segment
 
 
 class ConfigError(ValueError):
@@ -162,24 +171,16 @@ def to_repo_relative(path, root):
     return "/".join(parts) or "."
 
 
-def _class_of(parts, config):
-    posix = PurePosixPath(*parts).as_posix().translate(_FOLD) if parts else "."
-    posix = PurePosixPath(posix)
+def classify(rel, config):
+    if not isinstance(rel, str):
+        raise PathError("path is not a string")
+    if ".." in [p for p in rel.replace("\\", "/").split("/") if p]:
+        raise PathError("name has a .. segment: %r" % rel)
+    raw = rel.split("/")  # in a git name only `/` separates
+    if not all(_plain(p) for p in raw):
+        return "governing"  # outside the plain set: not guessed at, and the merge tool always refuses governing
+    posix = PurePosixPath("/".join(raw).translate(_FOLD))
     for name in CLASSES:
         if any(posix.full_match(p.translate(_FOLD), case_sensitive=True) for p in config["paths"][name]):
             return name
     return "code"
-
-
-def classify(rel, config):
-    if not isinstance(rel, str):
-        raise PathError("path is not a string")
-    loose = [p for p in rel.replace("\\", "/").split("/") if p and p != "."]
-    if ".." in loose:
-        raise PathError("name has a .. segment: %r" % rel)
-    raw = rel.split("/")  # in a git name only `/` separates; _legal already refuses empty and `.` segments
-    if "\\" not in rel and all(_legal(p) for p in raw):
-        return _class_of(raw, config)
-    # Outside the closed name set: never less protected than what it imitates, never merged on docs alone.
-    imitated = _class_of(loose, config)
-    return imitated if imitated in ("governing", "ceo_gated") else "code"

@@ -1,0 +1,10 @@
+# Path classes
+
+`tools/trio_paths.py` is the one place that decides whether a repository path is governing, CEO-gated, code or
+docs; the role guard and the merge tool both import it. Its docstring is the contract.
+
+**Named limit.** A name outside the plain set is classed governing, never guessed at. The plain set is printable
+ASCII, none of `: < > " | ? *` and no backslash or `~`, with no segment ending in a dot or a space. An honest name
+outside it, such as an editor backup ending in `~` or a name with a non-ASCII letter, cannot merge through the merge
+tool, which always refuses governing: it needs a rename or the CEO's `/trio` window. The guard behaves the same
+way, so a role's write to such a name is refused. No name in this repository's history falls outside the set.
