@@ -67,27 +67,9 @@ without a verdict (item 17). Spend has not moved since the hold.
   the grants; CEO-only items queue, holding that lane at its pushed head. On return, give one summary: what
   landed, what is queued for the CEO (with recommendations), and spend against each grant.
 
-- **Morning queue for the CEO:**
-  1. **Lane C's instruction-file ruling.** C holds at 9ea6f31f after two failed rounds. The docs check
-     (memory, mcp, settings and claude-directory pages on code.claude.com) confirms:
-     - `CLAUDE.local.md` is current, at the root and nested;
-     - `AGENTS.md` is read where no `CLAUDE.md` exists, at the root and nested, from 2.1.277;
-     - `.mcp.json` needs approval per server interactively, but `-p` loads it without asking;
-     - `@path` imports inside a `CLAUDE.md` pull other files in as instructions;
-     - `.worktreeinclude` is read at worktree creation.
-
-     Recommended:
-     - `**/CLAUDE.local.md` and `**/AGENTS.md` CEO-gated;
-     - `.mcp.json` and `.worktreeinclude` governing;
-     - tracked instruction files may not use `@` imports, refused by the merge tool and flagged by `/trio`'s audit.
-       `CLAUDE.md` has none today.
-  2. **Brief 1's grant.** About $168 of $180 spent, with A3 merged at b6ead8d (754 passed). C's fold and review plus
-     D need about $13 more, so recommend a raise of $30 to $210. Nothing spends on brief 1 until then: C holds for
-     ruling 1, and D waits for the `/trio` window.
-  3. **The `/trio` window** (lane D), once C is merged. D's patch also gives the reviewer `no_merge` (the TL's
-     finding).
-     D is drafted by a worker with a fresh review after the morning rulings. The TL's offer to draft it in its own
-     window to save about $4 was declined (I2; author is not reviewer on the most governing change).
+- **The CEO is back** (about 07:30). Ruled: the instruction files as recommended (`...-instruction-files.md`);
+  brief 1's grant raised to $210 (`...-grant-raise-ceo-trio-20261211-1.md`), alarm $195. Next CEO asks: the `/trio`
+  window when lane D's patch has passed review; the `SKILL.md` gos (G, T) as one ask; the README text.
 
 ## Messages received, not yet handled
 
