@@ -41,3 +41,11 @@ None of this changes the standard. The seven rules say what must hold; the kit i
 
    **And for this repository:** "but for CEO-Trio as standard - everything approved holds." The fields and rules above
    stand for the standard as decided. Only the retrospective practice is framed from that future project.
+
+**Refined the same day**, on an adopting project's input (its CTO's read-only note, kept in that project and not
+copied here). Two CEO decisions, each choosing between the CTO's options:
+- **Estimates.** The CEO's words: "Tokens + time as ranges, $ derived". Each task estimates tokens and time as a
+  likely and a pessimistic value (P50 and P90). Dollars are computed from tokens times the profile's prices. The first
+  estimate is kept beside every re-estimate, with who estimated and when.
+- **Small tasks.** The CEO's words: "Every task, light for S". An S task carries size, risk class, and one-number
+  token and time guesses. M and L tasks carry full ranges. Every task feeds the retrospectives.
