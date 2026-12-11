@@ -63,10 +63,14 @@ name a file outside the repository by a placeholder, never a machine path.
 ## Files outside the repo
 
 ## Honest misses
+- 2026-12-11: consult `ceo-trio-20261211-1/3` §7 gave an algorithm that a merge commit bypasses; lane C's reviewer
+  found it. Corrected forward in that file.
 - 2026-12-11: consult `ceo-trio-20261211-1/6` rested on "a tree holds no worktrees". That is false in the main
   checkout, and it cost lane A1 a failed round. I had offered `.worktrees/**` as governing only as an option.
 
 ## Lessons
+- An algorithm over commits must say what shape of history it accepts. "The last commit that touches X" means
+  nothing once a merge commit is in the range; say "one line of commits, or refuse".
 - Before calling a path rule safe, ask what a merge writes on disk, not what the name says: the file system's
   reading of the name, the entry's mode, what untracked content is already there, and what git itself interprets.
 - A premise about git goes into a scratch repository before it goes into advice. It takes a minute.
