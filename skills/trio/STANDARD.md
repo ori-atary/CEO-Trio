@@ -436,3 +436,21 @@ the CEO as a decision in the CTO's next summary; a role never applies it. Lesson
 <board>/state/<role>.md      each role's state file (one writer: its role)
 .claude/trio/seats/<role>.json    the seat registry (one writer: the gauge hook; not committed)
 ```
+
+The records the roles keep, and who writes each, are the board contract of §13.
+
+## 13. The board
+
+1. **One writer per record, at its own act.** The CTO writes the backlog: an item's rank, its brief, its acceptance
+   or drop. The TL writes each lane's state in the brief's lane file: in flight, blocked (by what, cleared by whom),
+   held (for which decision or item), merged. Neither copies the other; each cites by id.
+2. **Every id has one issuer.** The CTO issues item and brief ids. Each sender numbers its own messages:
+   `<brief-id>/<role>/<n>`.
+3. **A ruling is recorded by its maker, in the maker's own file, before it is sent.** It names what it supersedes,
+   and the lane file cites it. A change that reverses a recorded ruling without citing it is a review finding.
+4. **A finding is recorded in its finder's file** and pointed to; the CTO lists it for ranking.
+5. **Records are corrected forward; snapshots are rewritten.**
+6. **The CEO's page:** about 60 lines, kept by the CTO. It holds the milestone and what remains to it, what is
+   blocked, the decisions waiting for the CEO with recommendations, the risks, spend against grant, and its refresh
+   time. It cites ids and restates nothing.
+7. **A cap is held by a check the project runs,** at each role's boot and in CI where there is one.
