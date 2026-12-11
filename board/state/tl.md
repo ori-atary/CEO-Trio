@@ -14,8 +14,11 @@ name a file outside the repository by a placeholder, never a machine path.
 - E (CLAUDE.md): PASS at 33df433a; go bound (39cfa72); merges after lane D.
 - F: merged at `bd057c9`, accepted. The standard is frozen from there.
 - C waits for A1; D waits for A1, A2 and B.
-- Brief `ceo-trio-20261211-2` (acked `/1`): plan in `board/briefs/ceo-trio-20261211-2/lanes.md`; G and I wait
-  for the Architect's consult `ceo-trio-20261211-2/2`. Brief 1 keeps priority.
+- Brief `ceo-trio-20261211-2` (acked `/1`, scope `/2`): consult answered (`docs/consults/ceo-trio-20261211-2-2.md`).
+  G (gauge) and I (install.py) workers running in `.worktrees/ceo-trio-20261211-2-gauge` and `-install`. G's
+  `SKILL.md` commit needs the CEO's go: send the CTO its reviewed head (asked together with lane T's). I's WSL run
+  waits for a distro the CTO names (others belong to other projects). Brief 1 keeps priority.
+- A1: 5th review (scoped to `classify`) running at 19be3582.
 
 ## Messages received, not yet handled
 
@@ -43,6 +46,7 @@ name a file outside the repository by a placeholder, never a machine path.
 - Running a script under `MSYS_NO_PATHCONV=1` needs a drive-form script path.
 
 ## Local procedures
+- Message ids: under each brief the CTO uses `/1` to `/19`, the TL `/20` up (agreed 2026-12-11).
 - Brief 1's grant is $180 (the CTO's one raise). Alarm the CTO at once if the projection passes $160.
 - Review bars: the CEO's guard bar (`board/decisions/2026-12-11-guard-review-bar.md`) relaxes A2 only. Lane C's
   reviewer judges strictly that no crafted name merges unreviewed.
