@@ -22,3 +22,11 @@ sees in the `/atrio` window.
 **Forward line, 2026-12-11 (the CTO, under this ruling's stated purpose).** Control characters (category Cc) hide text
 the same way: an escape sequence, or a carriage return that overwrites a line. The refusal also covers Cc, except
 TAB, LF, and CR directly before LF (N2b's review, Should-fix 1). `main` holds none. Reported to the CEO the same day.
+
+**Forward line, 2026-12-11 (the CTO, under this ruling's stated purpose): an allowlist instead of a category list.**
+N2b's second review showed hidden text in further forms: variation selectors after an emoji, line and paragraph
+separators, Hangul fillers, the combining grapheme joiner and braille blanks. Rather than chase each form, the merge
+tool accepts, in CEO-gated, governing and instruction files, only printable ASCII, TAB, LF, CR directly before LF, and
+a short allowlist of the characters these files use today: `§` U+00A7, `…` U+2026, `≠` U+2260 and `→` U+2192. Any
+other character is refused. The allowlist grows only through the governing config, in the CEO's window. `main`
+passes as it stands. Reported to the CEO the same day.
