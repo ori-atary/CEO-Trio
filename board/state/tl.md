@@ -14,20 +14,20 @@ name a file outside the repository by a placeholder, never a machine path.
 CTO for a measurement before each new review or fold. Run at most two agents at once** (`/cto/24`).
 - Merged: N1 1258d00, N1-tail 5a0c1c3, N2a b3ae5bc, N2a-tail a604e10, N6 a11ea75, N6-tail 0b3d6bd. Lane C (brief 1)
   009c578.
-- **Running through the compaction:**
-  - N2b fold: worker `a07d6a22743aa6675`, on `issue/ceo-trio-20261211-4-merge-checks` (was 4edfe428, FAIL; the
-    record is `...-merge-checks-4edfe428.md`). It folds a main-window probe call, the Cc rule (`/cto/25`), stale docs
-    and Nice 1-5. Then ONE fresh review.
-  - Shared review of N6-fix (47a974eb, `-guard-fix`, includes the claude-start rule) and N2a-anchors (19599c41,
-    `-rename-anchors`): reviewer `ab0262fb818e97122`, a separate verdict per lane. On PASS, merge both (the interim
-    road: hand path check, scratch worktree, test and push in one command).
-- **Next, in order (at two agents):**
-  1. **README lane, FIRST free slot** (`/cto/26`). Worktree `.worktrees/ceo-trio-20261211-4-readme`, branch
-     `issue/ceo-trio-20261211-4-readme` from d380d64. Put `docs/readme-atrio-draft.md` live as README.md. Keep
-     today's links and commands. Add the top line "ATRIO is mid-rename: some commands and paths still use the old
-     name until the switch-over." Remove the draft's header comment and delete the draft. One scoped review; the
-     CEO's go is `board/decisions/2026-12-11-readme-atrio.md` (forward line, d380d64). No worker exists yet: spawn a
-     fresh `ceo-trio-worker`.
+- **Running (as of the second in-place re-boot):**
+  - N2b round-2 review at 9544824c (the fold of `...-merge-checks-4edfe428.md` FAIL, plus the Cc rule): reviewer
+    `aa1844fd296a968a0`. On PASS, merge.
+  - N6-fix fold: worker `af7a3256880fe53a1` on `-guard-fix` (47a974eb FAIL, `...-guard-fix-47a974eb.md`). Per
+    `/cto/27` it CLOSES THE CLASS: any word `claude` (or ending /claude, \claude, claude.exe) after splitting on
+    separators is a start; the TL only in the whole allowed form; git push read the same way; budget-before-redirect
+    fix; Nice 1-5. The docs name the accepted price (`echo claude` etc. refused). Then a fresh review.
+  - N2a-anchors merge (PASS-WITH-MINORS at 19599c41): my background shell, scratch worktree `.worktrees/merge-n2aa`
+    (merge commit 725e3e5), suite, then push with retry. Its Should fix 1 (a keep entry whose files are all absent is
+    skipped) still needs a small follow-up commit, to be reviewed with N6-fix's next round.
+- **Next, in order (at two agents; ask the CTO to measure first):**
+  1. **README review:** branch `issue/ceo-trio-20261211-4-readme` at 775a81c (worker `a0a9ee4e789ad93f5`, done: links
+     check, the three approved lines byte for byte, suite 1473/7). One scoped review; the CEO's go is
+     `board/decisions/2026-12-11-readme-atrio.md` (forward line, d380d64).
   2. N3+D fresh review: `issue/ceo-trio-20261211-4-governing-3` 19d0678 (`.claude/**` only) plus
      `-governing-tests-2` be6086c. Composed tree: 1865 passed, check live. Earlier FAIL `...-governing-2-80fc4a74.md`.
      Worker `af29c120fe0bee7a6` (idle). Never merged by the TL: the governance window applies it.
