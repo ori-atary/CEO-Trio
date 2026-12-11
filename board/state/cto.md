@@ -68,7 +68,7 @@ real 650k window; the gauge still assumes 967k (lane P parked), so watch `/conte
 ## Files outside the repo
 - One private CEO item (received 2026-12-11) is queued to start after the ATRIO cut-over. Its record is in the
   installation folder's private area, and it never enters this repository.
-- Measuring script: a copy lives in this session's scratch folder (by placeholder). It counts distinct assistant
+- Measuring script: `measure-spend.py` in the installation folder's private area (run it with <PY> -I, passing the TL session's transcript folder). It counts distinct assistant
   message ids per transcript since 05:45 UTC times the per-call price and apportions the TL window by sub-agent
   share. Brief by description: lane C → 1; G, I, P → 2; else → 4.
 - The board contract's source study is a desk file of the CEO's other project. Read it there and never copy it in.
