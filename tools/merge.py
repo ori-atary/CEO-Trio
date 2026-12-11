@@ -52,10 +52,13 @@ MAIN_ONLY_DEFAULT = ("board/**",)
 # The merge result's guard must start: its path in the result tree (one constant, so the rename can change it),
 # the sub-agent entry the hook runs, and how long each harmless call may take.
 GUARD_ENTRY = "tools/trio_guard.py"
-GUARD_ARGS = ("subagent",)
 GUARD_TIMEOUT = 30
 GUARD_PROBE_AGENT = "merge-tool-probe"
-INVISIBLE_CATEGORIES = ("Cf", "Co", "Cn", "Cs")
+GUARD_PROBE_ROLE = "merge-tool-probe-role"
+# Cf, Co, Cn, Cs: the CEO's ruling on invisible text. Cc (control characters) joins them by the CEO's ruling through
+# the CTO, except TAB, LF and a CR directly before LF.
+INVISIBLE_CATEGORIES = ("Cf", "Co", "Cn", "Cs", "Cc")
+_CONTROL_OK = ("\t", "\n")
 _RESULT_LINE = re.compile(r"\d+ passed\b")
 _BAD_RESULT = re.compile(r"\b(failed|errors?)\b")
 _VERDICTS = ("PASS", "PASS-WITH-MINORS", "FAIL")
@@ -231,13 +234,18 @@ def check_instruction_attributes(repo, found=None):
 
 
 def invisible_characters(text):
-    """[(line, column, character, category)] for every character in Unicode categories Cf, Co, Cn or Cs."""
+    """[(line, column, character, category)] for every character in Unicode categories Cf, Co, Cn, Cs or Cc, except
+    TAB, LF and a CR directly before LF (so CRLF line endings pass; a lone CR can overwrite a line on a terminal)."""
     found = []
-    for number, line in enumerate(text.split("\n"), 1):
-        for column, char in enumerate(line, 1):
-            category = unicodedata.category(char)
-            if category in INVISIBLE_CATEGORIES:
-                found.append((number, column, char, category))
+    line, column = 1, 0
+    for index, char in enumerate(text):
+        column += 1
+        category = unicodedata.category(char)
+        if category in INVISIBLE_CATEGORIES and char not in _CONTROL_OK and not (
+                char == "\r" and text[index + 1:index + 2] == "\n"):
+            found.append((line, column, char, category))
+        if char == "\n":
+            line, column = line + 1, 0
     return found
 
 
@@ -283,46 +291,105 @@ def check_invisible_text(repo, config, found_instructions=None):
         if hits:
             shown = "; ".join("U+%04X (%s) at line %d, column %d" % (ord(c), cat, ln, col)
                               for ln, col, c, cat in hits[:3])
-            reasons.append("%s holds %d invisible or unassigned character(s), %s: a go or review cannot see "
-                           "them (Unicode categories Cf, Co, Cn, Cs)" % (name, len(hits), shown))
+            reasons.append("%s holds %d invisible, control or unassigned character(s), %s: a go or review cannot "
+                           "see them (Unicode categories Cf, Co, Cn, Cs, and Cc except TAB, LF and CR before LF)"
+                           % (name, len(hits), shown))
     return reasons
 
 
-def check_guard_starts(scratch, run=subprocess.run):
+_HOOK_SCRIPT = re.compile(r"\$CLAUDE_PROJECT_DIR/([A-Za-z0-9_./-]+\.py)\"?\s+(?:role|subagent)\b")
+
+
+def guard_entries(probe):
+    """The guard scripts the result's own hooks run: every `$CLAUDE_PROJECT_DIR/<path>.py` in a command of
+    `.claude/settings.json`'s hooks, in the result tree. With no settings file, or no such command in it (the guard
+    is not armed yet), the constant GUARD_ENTRY. A settings file that is not JSON refuses: it would break every
+    session as surely as a broken guard."""
+    path = os.path.join(probe, ".claude", "settings.json")
+    if not os.path.isfile(path):
+        return [GUARD_ENTRY]
+    try:
+        with open(path, encoding="utf-8-sig") as handle:
+            settings = json.load(handle)
+    except (OSError, ValueError) as exc:
+        raise Refusal("the merge result's .claude/settings.json cannot be read (%s): every session in the project "
+                      "would break" % exc) from None
+    found = []
+
+    def walk(node):
+        if isinstance(node, dict):
+            command = node.get("command")
+            if isinstance(command, str):
+                found.extend(m for m in _HOOK_SCRIPT.findall(command) if m not in found)
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk(settings.get("hooks") if isinstance(settings, dict) else None)
+    return found or [GUARD_ENTRY]
+
+
+def check_guard_starts(scratch):
     """Prove that the merge result's guard starts and answers harmless calls (docs/architect-findings.md A9).
 
     The result's index is exported to a probe folder beside the worktree (with an empty `.git` folder, which the
-    guard wants in a main checkout), and the guard entry is run there as the hook runs it: the tool's interpreter,
-    `-I <entry> subagent`, a PreToolUse-shaped call on stdin, CLAUDE_PROJECT_DIR set. A clean answer is exit 0
-    with nothing on stdout (a deny decision is printed there) and nothing on stderr. A missing entry, a crash, a
-    deny, noise or a time-out refuses the merge. Returns nothing."""
+    guard wants in a main checkout), and each guard script is run there as the hook runs it: the tool's interpreter,
+    `-I <script> <entry>`, a PreToolUse call on stdin, CLAUDE_PROJECT_DIR set. The script is the one the result's
+    `.claude/settings.json` hooks name, else GUARD_ENTRY. The calls: a main-window call (no `agent_type`, the hook
+    fields a role window sends) to the sub-agent entry; two calls from an unnamed sub-agent type; and a call for an
+    unknown skill to the `role` entry, which must be denied. An allowed call is exit 0 with nothing on stdout (a
+    deny decision is printed there) and nothing on stderr. A missing script, a crash, a deny where an allow is
+    expected, noise or a time-out refuses the merge."""
     probe = os.path.join(scratch.root, "guard-probe")
     os.makedirs(probe)
     git(["checkout-index", "-a", "--prefix=" + probe.replace("\\", "/") + "/"], scratch.path)
     os.makedirs(os.path.join(probe, ".git"), exist_ok=True)
-    entry = os.path.join(probe, *GUARD_ENTRY.split("/"))
-    if not os.path.isfile(entry):
-        raise Refusal("the merge result has no guard at %s: with the guard armed, every window in the project "
-                      "would be locked (docs/architect-findings.md A9)" % GUARD_ENTRY)
-    calls = [{"hook_event_name": "PreToolUse", "tool_name": "Bash", "agent_type": GUARD_PROBE_AGENT,
-              "tool_input": {"command": "echo guard probe"}},
-             {"hook_event_name": "PreToolUse", "tool_name": "Write", "agent_type": GUARD_PROBE_AGENT,
-              "tool_input": {"file_path": os.path.join(probe, "docs", "guard-probe.md"), "content": "x\n"}}]
-    env = _env({"CLAUDE_PROJECT_DIR": probe, "PYTHONDONTWRITEBYTECODE": "1"})
-    for call in calls:
-        try:
-            proc = run([sys.executable, "-I", entry] + list(GUARD_ARGS), cwd=probe, env=env,
-                       input=json.dumps(call).encode("utf-8"), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                       timeout=GUARD_TIMEOUT)
-        except subprocess.TimeoutExpired:
-            raise Refusal("the merge result's guard (%s) did not answer a harmless %s call within %d s"
-                          % (GUARD_ENTRY, call["tool_name"], GUARD_TIMEOUT)) from None
-        out = proc.stdout.decode("utf-8", "replace").strip()
-        err = proc.stderr.decode("utf-8", "replace").strip()
-        if proc.returncode != 0 or out or err:
-            raise Refusal("the merge result's guard (%s) did not allow a harmless %s call (exit %d, stdout %s, "
-                          "stderr %s): armed, it would lock every window in the project" % (
-                              GUARD_ENTRY, call["tool_name"], proc.returncode, show(out[:300]), show(err[:300])))
+    note = os.path.join(probe, "docs", "guard-probe.md")
+    window = {"session_id": "merge-tool-probe", "transcript_path": os.path.join(probe, "transcript.jsonl"),
+              "cwd": probe, "permission_mode": "default", "hook_event_name": "PreToolUse",
+              "tool_use_id": "toolu_merge_tool_probe"}
+    bash = {"tool_name": "Bash", "tool_input": {"command": "echo guard probe"}}
+    write = {"tool_name": "Write", "tool_input": {"file_path": note, "content": "x\n"}}
+    calls = [(["subagent"], dict(window, **bash), True),
+             (["subagent"], dict(window, agent_type=GUARD_PROBE_AGENT, **bash), True),
+             (["subagent"], dict(window, agent_type=GUARD_PROBE_AGENT, **write), True),
+             (["role", GUARD_PROBE_ROLE], dict(window, **write), False)]
+    env = _env({"CLAUDE_PROJECT_DIR": probe})
+    for script in guard_entries(probe):
+        entry = os.path.join(probe, *script.split("/"))
+        if not os.path.isfile(entry):
+            raise Refusal("the merge result has no guard at %s: with the guard armed, every window in the project "
+                          "would be locked (docs/architect-findings.md A9)" % script)
+        for args, call, allowed in calls:
+            label = "%s %s call%s" % ("main-window" if "agent_type" not in call else "sub-agent", call["tool_name"],
+                                      "" if args[0] == "subagent" else " to the role entry")
+            try:
+                proc = subprocess.run([sys.executable, "-I", entry] + args, cwd=probe, env=env,
+                                      input=json.dumps(call).encode("utf-8"), stdout=subprocess.PIPE,
+                                      stderr=subprocess.PIPE, timeout=GUARD_TIMEOUT)
+            except subprocess.TimeoutExpired:
+                raise Refusal("the merge result's guard (%s) did not answer a harmless %s within %d s"
+                              % (script, label, GUARD_TIMEOUT)) from None
+            out = proc.stdout.decode("utf-8", "replace").strip()
+            err = proc.stderr.decode("utf-8", "replace").strip()
+            if allowed:
+                ok = proc.returncode == 0 and not out and not err
+            else:  # an unknown role must get a well-formed deny, not a crash
+                ok = proc.returncode == 0 and not err and _is_deny(out)
+            if not ok:
+                raise Refusal("the merge result's guard (%s) did not answer a harmless %s as expected (exit %d, "
+                              "stdout %s, stderr %s): armed, it would lock every window in the project" % (
+                                  script, label, proc.returncode, show(out[:300]), show(err[:300])))
+
+
+def _is_deny(out):
+    try:
+        decision = json.loads(out)["hookSpecificOutput"]
+        return decision["permissionDecision"] == "deny" and decision["hookEventName"] == "PreToolUse"
+    except (ValueError, KeyError, TypeError):
+        return False
 
 
 def read_blobs(repo, shas):
@@ -731,6 +798,7 @@ def merge(repo, branch, head, brief):
             raise Refusal("the tool is not in use until the config on %s/%s lists %s (the CEO's ruling on nested "
                           "instruction and configuration files; lane D's patch)" % (REMOTE, BASE, ", ".join(
                               "%s as %s" % (p, k) for k, p in missing)))
+        main_only_patterns(config)  # a malformed `main_only` refuses here, whatever the diff holds
         if config.get("integration_branch", BASE) != BASE:
             raise Refusal("trio.json names the integration branch %r; this tool merges into %s" % (
                 config.get("integration_branch"), BASE))

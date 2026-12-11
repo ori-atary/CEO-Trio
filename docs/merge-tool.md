@@ -55,8 +55,9 @@ a state file that the roles read at boot. `board/**` is therefore **main-only**:
 diff touches a name under it, at any depth and in any ASCII case, on either side of a rename. The patterns are the
 built-in `board/**` plus the top-level `main_only` list in `.claude/trio.json` on `origin/main`, when it has one
 (`MAIN_ONLY_DEFAULT` in `tools/merge.py`). A config can add patterns but never remove the built-in one: an absent or
-empty `main_only` still refuses `board/**`, and a malformed one refuses every merge. Records reach `main` only as
-their owner's own commit. That is a drift guard, not a lock: all seats share one Git credential (STANDARD §2).
+empty `main_only` still refuses `board/**`, and a malformed one refuses every merge, checked next to the config
+gate. Records reach `main` only as their owner's own commit.
+That is a drift guard, not a lock: all seats share one Git credential (STANDARD §2).
 
 ## Record formats
 
@@ -167,7 +168,8 @@ refusal to merge: it may still fast-forward the main checkout.)
 - **A checkout attribute on an instruction file**: `filter` or `working-tree-encoding` set to anything but
   unspecified or unset, from any `.gitattributes` in the merge result (`git check-attr --cached`). See below.
 - **Invisible text** in a CEO-gated, governing or instruction file of the merge result, whether or not the branch
-  touched it: a character of Unicode category Cf, Co, Cn or Cs, or a file that is not strict UTF-8. See below.
+  touched it: a character of Unicode category Cf, Co, Cn, Cs or Cc (control characters except TAB, LF and CR before
+  LF), or a file that is not strict UTF-8. See below.
 - **A guard that does not start** on the merge result: the guard entry is missing, crashes, denies or prints on a
   harmless call, or does not answer in time. See below.
 - The merge result changes a name the branch's own diffs do not show, or fails the same path checks.
@@ -222,7 +224,12 @@ depth and in any case), the tool refuses the merge when the file:
   instruction file that is not UTF-8 is already reported by the instruction-file check), or
 - holds a character of category Cf (format: zero-width joiner, tag characters, the byte-order mark), Co (private
   use), Cn (unassigned, noncharacters included) or Cs (surrogate), by Python's `unicodedata` for the interpreter
-  that runs the tool. A newer interpreter knows more assigned code points, so it flags fewer Cn characters, never more.
+  that runs the tool; or
+- holds a control character (category Cc: an escape sequence, a lone carriage return that overwrites a line, DEL,
+  NUL, NEL) other than TAB, LF and a CR directly before LF, so files with CRLF line endings pass. The CEO ruled the
+  Cc rule through the CTO, as the same family of hidden text.
+
+A newer interpreter knows more assigned code points, so it flags fewer Cn characters, never more.
 
 The refusal names the file, the first three characters and their line and column. Strict UTF-8 never decodes to a
 surrogate, so a Cs character can only arrive as bytes `ED A0 80` to `ED BF BF`, which the first rule refuses; the
@@ -236,13 +243,23 @@ With the guard armed, `.claude/settings.json` runs it on every tool call and blo
 (`docs/architect-findings.md` A9). The required check therefore also proves, on the merge result, that the guard
 starts. The tool exports the result's index to a probe folder beside the scratch worktree (with an empty `.git`
 folder, which the guard wants in a main checkout) and runs the guard exactly as the hook does:
-`<interpreter> -I <GUARD_ENTRY> subagent`, with `CLAUDE_PROJECT_DIR` set to the probe and a PreToolUse-shaped call on
-standard input. The interpreter is the tool's own. The path is one constant, `GUARD_ENTRY` in `tools/merge.py`
-(`tools/trio_guard.py` today), so the rename changes one line. Two harmless calls from an unnamed sub-agent type are
-sent: a Bash `echo` and a Write into `docs/`. Each must exit 0 with nothing on standard output (a deny decision is
-printed there) and nothing on standard error, within `GUARD_TIMEOUT` (30 s). A missing entry, a syntax error in the
-guard or in `tools/trio_paths.py`, a crash, a deny or a time-out refuses the merge. The `role` entry needs a seat file
-and is not probed. This runs before the suite.
+`<interpreter> -I <script> <entry>`, with `CLAUDE_PROJECT_DIR` set to the probe and a PreToolUse call on standard
+input. The interpreter is the tool's own.
+
+**Which script.** The one the result's own `.claude/settings.json` runs: every
+`$CLAUDE_PROJECT_DIR/<path>.py role|subagent` in a hook command there is probed, so the rename needs no edit to the
+tool (the hook then names `tools/atrio_guard.py`). With no settings file, or none naming a guard (not armed yet), the
+constant `GUARD_ENTRY` in `tools/merge.py` (`tools/trio_guard.py` today) stands in. A settings file that is not JSON
+refuses the merge.
+
+**Which calls**, for each script. The first is a main-window call, as a role window sends it: no `agent_type`, and
+the hook fields `session_id`, `transcript_path`, `cwd`, `permission_mode`, `hook_event_name`, `tool_use_id`,
+`tool_name`, `tool_input`. It goes to the `subagent` entry, which must pass it; a guard broken only in that branch
+would block every window. Then a Bash `echo` and a Write into `docs/` from an unnamed sub-agent type, also to
+`subagent`. Last, a Write for an unknown skill to the `role` entry, which must answer with a well-formed PreToolUse
+deny and exit 0. An allowed call is exit 0 with nothing on standard output and nothing on standard error, within
+`GUARD_TIMEOUT` (30 s). A missing script, a syntax error in the guard or in `tools/trio_paths.py`, a crash, a deny
+where an allow is expected, noise or a time-out refuses the merge. This runs before the suite.
 
 ## The tested tree
 
@@ -271,11 +288,3 @@ relied on, and the suite's literal result line.
 It is a drift guard, not a security boundary (STANDARD §2). It does not call a hook, hold a lock between two runs of
 itself, or check who wrote a record. It reads the class of a path from `docs/path-classes.md`'s rules and never
 guesses at what a name outside them imitates.
-
-**Planned, not built** (the rename brief's lane that changes the tool next):
-- a check that the guard's script still starts on the merge result, so a merge cannot lock the project
-  (`docs/trio-guard.md`, "Locked out"; backlog item 18);
-- refusing a merge result in which a CEO-gated, governing or instruction file holds an invisible, private-use,
-  unassigned or surrogate character (`board/decisions/2026-12-11-invisible-text.md`);
-- refusing any branch that touches `board/**`, which the roles write on `main` only (the same decision file). Today
-  only `board/reviews/**` and `board/decisions/**` are refused.

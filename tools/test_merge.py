@@ -441,7 +441,7 @@ def test_main_only_reads_extra_patterns_from_the_config(tmp_path):
 
 def test_a_malformed_main_only_key_is_refused(tmp_path):
     fx = Fixture(tmp_path, dict(REAL_CONFIG, main_only="board/**"))
-    head = fx.branch("issue/any", {"docs/x.md": "x\n"})
+    head = fx.branch("issue/any", {})  # an empty commit: no name for the check to look at
     refused(fx.run("issue/any", head), fx, fx.origin_main(), "main_only")
 
 
@@ -999,13 +999,13 @@ def _guard_branch(fx, name, path, text):
 def test_a_syntax_error_in_the_guard_refuses_the_merge(fx):
     guard = (TOOLS / "trio_guard.py").read_text(encoding="utf-8")
     head = _guard_branch(fx, "g1", "tools/trio_guard.py", guard + "\ndef broken(:\n")
-    refused(fx.run("issue/g1", head), fx, fx.origin_main(), "guard", "did not allow")
+    refused(fx.run("issue/g1", head), fx, fx.origin_main(), "guard", "as expected")
 
 
 def test_a_syntax_error_in_trio_paths_refuses_the_merge(fx):
     paths = (TOOLS / "trio_paths.py").read_text(encoding="utf-8")
     head = _guard_branch(fx, "g2", "tools/trio_paths.py", paths + "\nx = (\n")
-    refused(fx.run("issue/g2", head), fx, fx.origin_main(), "guard", "did not allow")
+    refused(fx.run("issue/g2", head), fx, fx.origin_main(), "guard", "as expected")
 
 
 def test_a_deleted_or_renamed_guard_refuses_the_merge(fx):
@@ -1020,10 +1020,10 @@ def test_a_deleted_or_renamed_guard_refuses_the_merge(fx):
 
 def test_a_guard_that_crashes_or_denies_a_harmless_call_refuses_the_merge(fx):
     head = _guard_branch(fx, "g4", "tools/trio_guard.py", "import sys\nsys.exit(2)\n")
-    refused(fx.run("issue/g4", head), fx, fx.origin_main(), "did not allow", "exit 2")
+    refused(fx.run("issue/g4", head), fx, fx.origin_main(), "as expected", "exit 2")
     deny = "import sys\nprint('{\"permissionDecision\": \"deny\"}')\n"
     head = _guard_branch(fx, "g5", "tools/trio_guard.py", deny)
-    refused(fx.run("issue/g5", head), fx, fx.origin_main(), "did not allow", "deny")
+    refused(fx.run("issue/g5", head), fx, fx.origin_main(), "as expected", "deny")
 
 
 def test_a_guard_that_does_not_answer_in_time_refuses(tmp_path, monkeypatch):
@@ -1063,3 +1063,89 @@ def test_read_blobs_skips_the_contents_of_a_non_blob_object(tmp_path):
     blob = git(repo, "rev-parse", "HEAD:a.txt")
     got = mt.read_blobs(str(repo), [tree, commit, "f" * 40, blob])
     assert got == {tree: None, commit: None, "f" * 40: None, blob: b"alpha\n"}
+
+
+# ------------------------------------------------------------- the guard probe, round 2 (review of 4edfe428)
+
+GUARD_TEXT = (TOOLS / "trio_guard.py").read_text(encoding="utf-8")
+MAIN_WINDOW_BRANCH = "            return 0  # the main window: not the sub-agent guard's business\n"
+
+
+@pytest.mark.parametrize("replacement", ["            sys.exit(2)\n",
+                                         "            print('{\"hookSpecificOutput\": {\"permissionDecision\": "
+                                         "\"deny\"}}')\n            return 0\n"])
+def test_a_guard_broken_only_in_its_main_window_branch_is_refused(fx, replacement):
+    # The reviewer's mutation: only the path a role window takes (no agent_type) is changed. Armed, such a guard
+    # blocks every window, so the probe must send a main-window call.
+    assert MAIN_WINDOW_BRANCH in GUARD_TEXT
+    head = _guard_branch(fx, "g6", "tools/trio_guard.py", GUARD_TEXT.replace(MAIN_WINDOW_BRANCH, replacement))
+    refused(fx.run("issue/g6", head), fx, fx.origin_main(), "as expected", "main-window")
+
+
+def test_a_guard_whose_role_entry_crashes_is_refused(fx):
+    marker = '    """Raise Refuse unless the main window of `role` may make this call."""\n'
+    assert marker in GUARD_TEXT
+    head = _guard_branch(fx, "g7", "tools/trio_guard.py", GUARD_TEXT.replace(marker, marker + "    1 / 0\n"))
+    refused(fx.run("issue/g7", head), fx, fx.origin_main(), "as expected", "role entry")
+
+
+def hooks_settings(script):
+    hook = lambda arg: {"hooks": [{"type": "command", "shell": "bash", "onFailure": "block", "command":  # noqa: E731
+                                   '"$TRIO_PY" -I "$CLAUDE_PROJECT_DIR/%s" %s || exit 2' % (script, arg)}]}
+    return json.dumps({"hooks": {"PreToolUse": [hook("role ceo-trio-tl"), hook("subagent"),
+                                                {"hooks": [{"type": "command", "command": "echo $CLAUDE_PROJECT_DIR/x.py"}]}]}})
+
+
+def test_the_guard_entry_comes_from_the_settings_hook_command(tmp_path):
+    (tmp_path / ".claude").mkdir()
+    assert mt.guard_entries(str(tmp_path)) == [mt.GUARD_ENTRY]  # no settings file: the constant
+    (tmp_path / ".claude" / "settings.json").write_text(hooks_settings("tools/atrio_guard.py"), encoding="utf-8")
+    assert mt.guard_entries(str(tmp_path)) == ["tools/atrio_guard.py"]
+    (tmp_path / ".claude" / "settings.json").write_text("{}", encoding="utf-8")
+    assert mt.guard_entries(str(tmp_path)) == [mt.GUARD_ENTRY]  # armed with nothing: the constant
+    (tmp_path / ".claude" / "settings.json").write_text("{not json", encoding="utf-8")
+    with pytest.raises(mt.Refusal):
+        mt.guard_entries(str(tmp_path))
+
+
+def test_the_probe_runs_the_script_the_settings_name_not_the_constant(fx):
+    # After the rename the hook names tools/atrio_guard.py; tools/trio_guard.py is gone and the merge passes.
+    fx.records({".claude/settings.json": hooks_settings("tools/atrio_guard.py"),
+                "tools/atrio_guard.py": GUARD_TEXT})
+    head = fx.branch("issue/h1", {})
+    git(fx.work, "rm", "-q", "tools/trio_guard.py")
+    git(fx.work, "commit", "-q", "-m", "drop the old name")
+    git(fx.work, "push", "-q", "-f", "origin", "HEAD:refs/heads/issue/h1")
+    head = git(fx.work, "rev-parse", "HEAD")
+    fx.records({"board/reviews/v.md": verdict_text("issue/h1", head)})
+    proc = fx.run("issue/h1", head)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+
+
+def test_a_broken_script_named_by_the_settings_is_refused_though_the_constant_one_works(fx):
+    fx.records({".claude/settings.json": hooks_settings("tools/atrio_guard.py"),
+                "tools/atrio_guard.py": GUARD_TEXT})
+    head = _guard_branch(fx, "h2", "tools/atrio_guard.py", GUARD_TEXT + "\ndef broken(:\n")
+    refused(fx.run("issue/h2", head), fx, fx.origin_main(), "tools/atrio_guard.py", "as expected")
+
+
+# ------------------------------------------------------------------------------- control characters (Cc)
+
+@pytest.mark.parametrize("path,text", [
+    ("skills/trio/STANDARD.md", "visible\x1b[8mhidden sentence\x1b[0m\n"),
+    ("docs/CLAUDE.md", "first line\rOVERWRITTEN\n"),
+    ("skills/trio/STANDARD.md", "text\x7f\n"), ("skills/trio/STANDARD.md", "text\x00\n"),
+    ("skills/trio/STANDARD.md", "ends with a lone CR\r")])
+def test_control_characters_in_a_gated_file_are_refused(fx, path, text):
+    head = reviewed(fx, "cc", {path: text}, [path])
+    out = refused(fx.run("issue/cc", head), fx, fx.origin_main(), path, "(Cc)")
+    assert "line 1" in out
+
+
+def test_tab_lf_and_crlf_line_endings_pass(fx):
+    assert mt.invisible_characters("a\tb\r\nc\n\td\r\n") == []
+    assert [c[:2] for c in mt.invisible_characters("a\r\nb\rc\n")] == [(2, 2)]
+    files = {"skills/trio/STANDARD.md": "Rules:\r\n\tone\r\n\ttwo\r\n", "docs/CLAUDE.md": "plain\r\nlines\r\n"}
+    head = reviewed(fx, "crlf", files, list(files))
+    proc = fx.run("issue/crlf", head)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
