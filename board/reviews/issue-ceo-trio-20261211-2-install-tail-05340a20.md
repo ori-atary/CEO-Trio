@@ -27,8 +27,8 @@ profile kept on uninstall.
   project numbers it falls back to the gauge's defaults.
   - **TL:** this becomes true when G merges. The wording ("or else the gauge's defaults") is carried to G's merge
     record.
-- **S2.** `docs/adopting.md:78,86`: the original WSL run (51 passed) names no head. Lane I's worker ran it at
-  1e3ed8c (lane I's review). This goes to the Architect's docs upkeep.
+- **S2.** `docs/adopting.md:78,86`: the original WSL run (51 passed) names no head. Commit 1e3ed8c recorded it;
+  the head it ran at is not stated. This goes to the Architect's docs upkeep.
 
 ## Nice to have
 - **N1.** `install.py:355-363`: if `classify` raises on a later link, the report names the previous link as the
