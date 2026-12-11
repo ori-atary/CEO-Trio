@@ -322,6 +322,8 @@ def test_replace_plan_shows_where_a_link_points(cfg, tmp_path):
 
 # ---- two generations of names: the installer converges on the checkout it is run from ----------------------------
 
+# The old generation's names are data here, as in install.GENERATIONS: the rename map and the name check leave both
+# alone, or the installer cannot recognise an old install.
 OLD, NEW = ('trio', 'ceo-trio'), ('atrio', 'atrio')
 
 
@@ -551,3 +553,64 @@ def test_uninstall_of_the_new_generation_keeps_its_meaning(checkout, cfg):
 def test_cli_old_checkout_flag(checkout, cfg, tmp_path, capsys):
     assert install.main(['--config-dir', cfg, '--dry-run', '--old-checkout', str(tmp_path / 'x')]) == 0
     assert 'Dry run' in capsys.readouterr().out
+
+
+@pytest.mark.parametrize('flag', [(), ('--replace',)])
+def test_foreign_old_link_blocks_the_profile_rename(checkout, cfg, tmp_path, flag):
+    checkout.run(cfg)
+    checkout.put(NEW)
+    install.remove_link(link_of(cfg, 'trio'))
+    other = tmp_path / 'other'
+    other.mkdir()
+    install.make_link(link_of(cfg, 'trio'), str(other))
+    before = snapshot(cfg)
+    code, out = checkout.run(cfg, *flag)
+    assert code == 1 and 'not renamed either' in out and 'Nothing was changed' in out
+    assert snapshot(cfg) == before and os.path.isfile(profile_of(cfg, OLD))
+
+
+def test_old_folder_with_only_backups_gets_a_profile_and_then_settles(checkout, cfg):
+    os.makedirs(os.path.join(cfg, 'ceo-trio', 'backup-20260101-000000'))
+    checkout.put(NEW)
+    code, out = checkout.run(cfg)
+    assert code == 0 and 'create profile' in out, out
+    assert os.path.isdir(os.path.join(cfg, 'atrio', 'backup-20260101-000000')) and os.path.isfile(profile_of(cfg, NEW))
+    assert not os.path.lexists(os.path.join(cfg, 'ceo-trio'))
+    code, out = checkout.run(cfg)
+    assert code == 0 and 'Nothing changed' in out
+
+
+def test_failed_link_after_the_old_link_was_removed_reports_the_removal(checkout, cfg, monkeypatch):
+    checkout.run(cfg)
+    checkout.put(NEW)
+
+    def boom(link, target):
+        raise OSError('injected link failure')
+    monkeypatch.setattr(install, 'make_link', boom)
+    code, out = checkout.run(cfg)
+    assert code == 1 and 'FAILED' in out
+    assert 'removed link ' + link_of(cfg, 'trio') in out and 'renamed' in out
+    assert 'Nothing had been changed' not in out
+
+
+def test_broken_link_conflict_names_the_old_checkout_option(checkout, cfg, tmp_path):
+    os.makedirs(os.path.join(cfg, 'skills'))
+    install.make_link(link_of(cfg, 'trio'), str(tmp_path))
+    code, out = checkout.run(cfg)
+    assert code == 1 and '--old-checkout' in out
+
+
+def test_no_values_block_check_reads_the_profile_before_the_rename(checkout, cfg):
+    os.makedirs(os.path.join(cfg, 'ceo-trio'))
+    open(os.path.join(cfg, 'ceo-trio', 'LOCAL.md'), 'w').write('my private notes\n')
+    checkout.put(NEW)
+    code, out = checkout.run(cfg)
+    assert code == 0 and 'no "Values the tools read" block' in out
+
+
+def test_uninstall_mentions_a_leftover_old_generation_link_of_ours(checkout, cfg):
+    checkout.run(cfg)
+    checkout.put(NEW)  # the old link now dangles; it is ours and uninstall of this generation leaves it, saying so
+    lines = []
+    assert install.uninstall(checkout.path, cfg, out=lines.append) == 0
+    assert 'other generation' in '\n'.join(lines) and os.path.lexists(link_of(cfg, 'trio'))

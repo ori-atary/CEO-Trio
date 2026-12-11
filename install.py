@@ -27,6 +27,8 @@ import sys
 
 # The two generations of names: (entry skill, profile folder in the config folder). The old row goes when the
 # first release after the rename is out.
+# The rename map and the name check must leave this table, old row included, alone: without the old row the
+# installer cannot recognise an old install and refuses at the cut-over.
 GENERATIONS = (('trio', 'ceo-trio'), ('atrio', 'atrio'))
 COMPACTION = 'compaction-roleopt'
 MIN_PYTHON = (3, 13)
@@ -258,11 +260,13 @@ def plan_install(repo, cfg, replace, old_checkout=None):
 
     # 2. the other generation's skill link: removed when it is ours, otherwise reported and left
     olink = os.path.join(cfg, 'skills', other_skill)
+    foreign_olink = False
     if os.path.lexists(olink):
         ours = [os.path.join(r, 'skills', other_skill) for r in [repo] + old_roots]
         if is_link(olink) and any(points_to(olink, t) for t in ours):
             actions.append(('unlink-old', other_skill, olink))
         else:
+            foreign_olink = True
             notes.append('%s is not a link to this checkout, so it is not ours. Reported and left.' % olink)
 
     # 3. the other generation's profile folder: one rename; both present changes nothing
@@ -271,6 +275,10 @@ def plan_install(repo, cfg, replace, old_checkout=None):
         if os.path.lexists(nprof):
             conflicts.append('Both profile folders exist (%s and %s). Nothing is renamed or merged; move or remove '
                              'one by hand, then run again.' % (oprof, nprof))
+        elif foreign_olink:
+            conflicts.append('%s is not ours, so the profile folder %s that goes with it is not renamed either: it '
+                             'would take that install\'s machine rules from it. Move or remove one of them by '
+                             'hand, then run again.' % (olink, oprof))
         elif is_link(oprof) or not os.path.isdir(oprof):
             conflicts.append('%s is not a plain folder. Left untouched; it cannot be renamed safely.' % oprof)
         else:
@@ -298,10 +306,13 @@ def plan_install(repo, cfg, replace, old_checkout=None):
             actions.append(('backup+link', name, link))
         else:
             what = 'a link to somewhere else' if state == 'other-link' else 'a real folder or file'
-            conflicts.append('%s is %s. Left untouched. Run with --replace to move it to a dated backup first.'
-                             % (link, what))
+            more = (' If it points into a checkout folder that was renamed, name that folder\'s old path with '
+                    '--old-checkout.') if state == 'other-link' else ''
+            conflicts.append('%s is %s. Left untouched. Run with --replace to move it to a dated backup first.%s'
+                             % (link, what, more))
     prof = os.path.join(nprof, 'LOCAL.md')
-    if os.path.lexists(prof) or any(a[0] == 'profile-rename' for a in actions):
+    renamed = any(a[0] == 'profile-rename' for a in actions)
+    if os.path.lexists(os.path.join(oprof, 'LOCAL.md') if renamed else prof):
         actions.append(('profile-keep', 'LOCAL.md', prof))
     else:
         actions.append(('profile-create', 'LOCAL.md', prof))
@@ -355,12 +366,13 @@ def apply_install(repo, cfg, actions, backup_root, changed, current):
         target = os.path.join(repo, 'skills', name)
         if kind == 'unlink-old':
             remove_link(detail)
-            changed.append('removed link %s' % detail)
+            changed.append('removed link %s' % detail)  # recorded at once: a later failure must report it
         elif kind == 'profile-rename':
             os.rename(name, detail)
             changed.append('renamed %s to %s' % (name, detail))
         elif kind == 'relink':
             remove_link(detail)
+            changed.append('removed link %s' % detail)
             make_link(detail, target)
             changed.append('relinked %s -> %s' % (detail, target))
         elif kind in ('link', 'backup+link'):
@@ -416,6 +428,8 @@ def install(repo, cfg, replace=False, dry_run=False, out=print, old_checkout=Non
         out('Nothing was changed.')
         return 1
     prof = os.path.join(cfg, this_prof, 'LOCAL.md')
+    if any(a[0] == 'profile-rename' for a in actions):  # the profile is still in the old folder until the rename
+        prof = os.path.join(cfg, GENERATIONS[0][1] if this_prof == GENERATIONS[1][1] else GENERATIONS[1][1], 'LOCAL.md')
     if os.path.isfile(prof):
         try:
             with open(prof, encoding='utf-8') as f:
@@ -482,6 +496,11 @@ def uninstall(repo, cfg, out=print):
         out('  ' + r)
     for l in left:
         out('  Left %s: it is not a link to this checkout.' % l)
+    (_, _), (other_skill, _op) = detect_generation(repo)
+    olink = os.path.join(cfg, 'skills', other_skill)
+    if is_link(olink) and points_to(olink, os.path.join(repo, 'skills', other_skill)):
+        out('  Left %s: a link of ours from the other generation of names. Run the installer in a checkout of that '
+            'generation, or remove the link by hand.' % olink)
     out('Stays, remove by hand if you want it gone:')
     out('  the profile and any backups: %s' % os.path.join(cfg, this_prof))
     out("  the gauge's state folder: ROLEOPT_STATE_DIR, else ~/.claude/roleopt-state")
