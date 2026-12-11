@@ -1,0 +1,47 @@
+# Lanes of ceo-trio-20261211-4 (the ATRIO rename)
+
+Written by the TL. Sources: the brief, the consult (`docs/consults/ceo-trio-20261211-4-1.md`, §3, §4, §6), the
+order `board/decisions/2026-12-11-rename-before-arming.md` (`ceo-trio-20261211-4/cto/3`) and the casing rule
+`board/decisions/2026-12-11-atrio-casing.md` (`/cto/4`). Grant $120, alarm $90. Spent before these lanes: the
+lock-out live test (about $3 with its worker).
+
+## Plan
+
+Dollars are derived from the consult's token estimates at about $2 per million, plus one review per round. They are
+plans, not caps: the grant is the cap.
+
+| Lane | Content | Class | Worker | Est. P50 / P90 | Starts | Merges |
+|---|---|---|---|---|---|---|
+| N1 | the installer converges across two generations (old `skills/trio` + `<config>/ceo-trio/`, new `skills/atrio` + `<config>/atrio/`); tests on Windows and in WSL `ceo-trio-test` | high-assurance | Sonnet | $8 / $16 | now | before the cut-over |
+| N2a | the name map as a file, the rename script, the name check (with the casing rule); the rename branch the script produces | CEO-gated output | Sonnet | $7 / $14 | now | the script and map before; its output at the cut-over, run again on the frozen head |
+| N2b | the merge tool checks that the guard's script starts on the merge result (A9, backlog item 18) | high-assurance | Sonnet | $4 / $8 | after lane C merges | before the cut-over |
+| N3 + D | one governing `.claude/**` patch under atrio names: N3's renames, the seat folder move, the settings variable; and lane D's content (arming, the nested and `.gitattributes` patterns, reviewer `no_merge`, the narrow live-test allow rule, the profile's test command, brief 3's allowlist change) | governing | Sonnet drafts, a fresh reviewer | $5 / $10 (D's share on brief 1) | after N2a's map is reviewed | applied in the CEO's first `/atrio` window |
+| N4 | the docs: the migration and recovery page and the active docs (the Architect); the README draft for the CEO | docs; the README is the CEO's | the Architect | $4 / $7 | now, from the consult; names from N2a's map | with N2's output |
+| N5 | the rehearsal in a fixture, end to end, and the cut-over runbook it proves | high-assurance | Sonnet | $6 / $12 | now (phase 1: the harness and the runbook draft); phase 2 when N1 and N2a have reviewed heads | before the cut-over (the runbook) |
+| **Total** | | | | **$34 / $67**, within $120 | | |
+
+## Challenges and order
+
+- **N2 splits in two.** Its merge-tool check needs the merge tool, which is lane C of brief 1 and not merged yet.
+  N2a does not wait for it.
+- **N5 runs in two phases.** A rehearsal needs N1's installer and N2a's script. Phase 1 builds the fixture harness
+  and drafts the runbook from the consult's §3, which do not wait. The worker reports to the TL before phase 2.
+- **N3 and D wait for N2a's reviewed map,** so that the patch uses the reviewed names.
+- **The order hazard with lane P of brief 2:** P's phase 1 (0376e28) edits `install.py` and `tools/test_install.py`,
+  which N1 also changes. Whichever merges second rebases onto the first.
+- **The rename script never writes `.claude/**`** to its branch (governing). It may emit those changes as a patch
+  file for N3 to use.
+- **Lane E** (`CLAUDE.md`, PASS at 33df433a) is converted by the script, and its go is re-bound at the cut-over.
+- **Load on the desk:** every worker runs targeted tests while it builds, and the full suite once before its final
+  push, each with a time limit.
+
+## Lane state
+- N1, N2a, N5: being started (2026-12-11).
+- N2b: waits for lane C.
+- N3 + D: waits for N2a's map.
+- N4: asked of the Architect.
+
+## Open questions
+- **Variable names and the casing rule** (`/cto/4`). Hook-command variables (`TRIO_PY`, which becomes `ATRIO_PY` in
+  the consult's map, and `ROLEOPT_STATE_DIR`) are upper case by shell convention. Does the rule's "variables, lower
+  case" cover environment variables? Asked of the CTO. Until the answer, N2a's map keeps `ATRIO_PY`, flagged.
