@@ -325,3 +325,17 @@ def test_an_arming_patch_without_the_variable_is_refused_before_it_is_applied(tm
     assert code == 1 and 'FAIL local:arming-variable' in log and 'local:patch' not in log
     code, log = go(tmp_path, src, files, patch='arm.patch', work='work2')
     assert code == 0 and 'PASS local:patch' in log
+
+
+def test_the_readme_temporary_line_is_deleted_alone_and_skipped_when_absent(tmp_path, src, files):
+    code, log = go(tmp_path, src, files)
+    assert 'SKIP local:readme-temp-line' in log
+    (src / 'README.md').write_text('ATRIO is mid-rename: some commands still use the old name.\n\nline one\nline two\nline three\n')
+    git(src, 'add', 'README.md')
+    git(src, 'commit', '-q', '-m', 'readme')
+    code, log = go(tmp_path, src, files, work='work2')
+    assert code == 0 and 'PASS local:readme-temp-line' in log, log
+    order = [l.split()[2].split(':', 1)[1].rstrip(':') for l in log.splitlines() if l.startswith('[')]
+    assert order.index('rename') < order.index('readme-temp-line') < order.index('install')
+    # the undo reverts it, so the fixture ends on the baseline README
+    assert (tmp_path / 'work2' / 'local' / 'repo' / 'README.md').read_text().startswith('ATRIO is mid-rename')

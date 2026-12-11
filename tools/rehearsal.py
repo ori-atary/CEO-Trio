@@ -361,6 +361,24 @@ def rehearse(t, a, log):
         # being ignored and shows as untracked in the main checkout, one `git add -A` from a public commit.
         w('WARN', 'untracked-after-rename', '%d untracked path(s) no longer ignored: %s' % (len(stray), ', '.join(stray[:4])))
 
+    # 3b. the fourth piece of the rename branch: the temporary README line goes, and nothing else in the README moves
+    readme = t.join(t.repo, 'README.md')
+    code = ('import re,sys\np=sys.argv[1]\ntry:\n t=open(p,encoding="utf-8",newline="").read()\nexcept OSError:\n sys.exit(4)\n'
+            'n=re.subn(sys.argv[2]+"\\r?\\n?","",t,flags=re.M)\nif n[1]==0:\n sys.exit(4)\n'
+            'open(p,"w",encoding="utf-8",newline="").write(n[0])\nprint(n[1])')
+    rc, out = t.run([py, '-c', code, readme, a.readme_line_regex])
+    if rc == 4:
+        w('SKIP', 'readme-temp-line', 'no README.md line matches %s' % a.readme_line_regex)
+    elif rc != 0:
+        return w('FAIL', 'readme-temp-line', _last(out), out) and False
+    else:
+        _, num = t.git('diff', '--numstat', '--', 'README.md')
+        added, deleted = (num.split() + ['?', '?'])[:2]
+        if (added, deleted) != ('0', '1'):
+            return w('FAIL', 'readme-temp-line', 'expected exactly one README line removed and none added, got +%s -%s' % (added, deleted), num) and False
+        commit_if_dirty('rehearsal: delete the README temporary line')
+        w('PASS', 'readme-temp-line', 'one line removed, the rest of README.md is unchanged by this piece')
+
     # 4. the installer migrates, right after the rename merge and before the CEO's window opens: the new role
     # skill exists in the config folder only once the installer has made its link, so the window needs it first
     rc, out = run_installer()
@@ -509,6 +527,7 @@ def main(argv=None):
     r.add_argument('--window-skill', default='atrio', help='the skill the CEO\'s governance window needs; it must be linked before the patch step')
     r.add_argument('--seed-untracked', action='store_true', help='write synthetic (made-up) untracked project state: a seat folder and a settings.local.json with the interpreter variable')
     r.add_argument('--arming-var', default='ATRIO_PY', help='the interpreter variable set in the untracked local settings and checked before the patch (the patch\'s settings write arms the guards); empty to skip, which a patch that arms refuses')
+    r.add_argument('--readme-line-regex', default=r'^ATRIO is mid-rename:.*$', help='the README\'s temporary first line, deleted as the rename branch\'s fourth piece; skipped when absent')
     r.add_argument('--installer', help='lane N1\'s install.py: a file path outside the fixture is copied over the fixture\'s install.py '
                                        '(default: the fixture\'s own, relative path accepted)')
     r.add_argument('--name-check', help='a script that exits non-zero when an old identifier remains; run as <py> SCRIPT in the fixture')
