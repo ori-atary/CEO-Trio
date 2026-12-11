@@ -133,11 +133,11 @@ def test_keep_markers(repo, tmp_path):
 
 def test_anchored_lines_are_kept(repo, tmp_path):
     (repo / "install.py").write_text("GENERATIONS = (('trio', 'ceo-trio'), ('atrio', 'atrio'))\nSKILL = 'trio'\n")
-    (repo / "tools" / "test_install.py").write_text("OLD, NEW = ('trio', 'ceo-trio'), ('atrio', 'atrio')\nx = 'trio'\n")
+    (repo / "tools" / "test_install.py").write_text("x = 'trio'\nOLD, NEW = ('trio', 'ceo-trio'), ('atrio', 'atrio')\n")
     git(repo, "add", "tools/test_install.py")
     run(repo, tmp_path / "g.patch")
     assert (repo / "install.py").read_text() == "GENERATIONS = (('trio', 'ceo-trio'), ('atrio', 'atrio'))\nSKILL = 'atrio'\n"
-    assert (repo / "tools" / "test_install.py").read_text() == "OLD, NEW = ('trio', 'ceo-trio'), ('atrio', 'atrio')\nx = 'atrio'\n"
+    assert (repo / "tools" / "test_install.py").read_text() == "x = 'atrio'\nOLD, NEW = ('trio', 'ceo-trio'), ('atrio', 'atrio')\n"
     assert not list(lib.text_violations((repo / "install.py").read_text(), NM, "install.py"))
     assert list(lib.text_violations((repo / "install.py").read_text(), NM, "other.py"))
 
@@ -158,17 +158,46 @@ def test_a_projects_trio_stays_a_word():
 
 def test_standard_version_is_set_once(repo, tmp_path):
     title = "# The CEO trio standard (v2.2, in force since 2026-12-11)\n"
-    want = "# The ATRIO standard (v2.3, in force since 2026-12-11; renamed, no rule changed)\n"
-    assert lib.transform_text(title, NM, "skills/trio/STANDARD.md") == want
-    assert lib.transform_text(want, NM, "skills/atrio/STANDARD.md") == want  # a second run does not bump it again
-    assert lib.transform_text(title, NM, "docs/other.md") == "# The ATRIO standard (v2.2, in force since 2026-12-11)\n"
+    want = "# The ATRIO standard (v2.3, in force since 2027-01-02; renamed, no rule changed)\n"
+    NM.params["in_force"] = "2027-01-02"
+    try:
+        assert lib.transform_text(title, NM, "skills/trio/STANDARD.md") == want
+        assert lib.transform_text(want, NM, "skills/atrio/STANDARD.md") == want  # a second run does not bump it again
+        assert lib.transform_text(title, NM, "docs/other.md") == "# The ATRIO standard (v2.2, in force since 2026-12-11)\n"
+    finally:
+        NM.params.clear()
+    with pytest.raises(lib.MissingParam):
+        lib.transform_text(title, NM, "skills/trio/STANDARD.md")
     (repo / "skills" / "trio" / "STANDARD.md").write_text(title)
     git(repo, "add", "skills/trio/STANDARD.md")
-    run(repo, tmp_path / "g.patch")
+    assert rn.main(["--repo", str(repo), "--patch-out", str(tmp_path / "g.patch")]) == 2  # no date given: refuses
+    assert (repo / "skills" / "trio" / "STANDARD.md").exists()
+    assert rn.main(["--repo", str(repo), "--in-force", "soon", "--patch-out", str(tmp_path / "g.patch")]) == 2
+    assert run_in_force(repo, tmp_path) == 0
     assert (repo / "skills" / "atrio" / "STANDARD.md").read_text() == want
     git(repo, "add", "-A")
-    run(repo, tmp_path / "g2.patch")
+    assert rn.main(["--repo", str(repo), "--patch-out", str(tmp_path / "g2.patch")]) == 0  # no date needed: it no longer fires
     assert (repo / "skills" / "atrio" / "STANDARD.md").read_text() == want
+
+
+def run_in_force(repo, tmp_path):
+    return rn.main(["--repo", str(repo), "--in-force", "2027-01-02", "--patch-out", str(tmp_path / "g.patch")])
+
+
+def test_installer_generation_literals_survive(repo, tmp_path):
+    inst = ('"""Links skills/trio or skills/atrio, see GENERATIONS."""\n'
+            "GENERATIONS = (('trio', 'ceo-trio'), ('atrio', 'atrio'))\nSKILL = 'trio'\n")
+    tests = ("def test_a():\n    link('trio')\n\nOLD, NEW = ('trio', 'ceo-trio'), ('atrio', 'atrio')\n\n"
+             "def test_migrate():\n    link('trio'); folder('ceo-trio')\n")
+    (repo / "install.py").write_text(inst)
+    (repo / "tools" / "test_install.py").write_text(tests)
+    git(repo, "add", "install.py", "tools/test_install.py")
+    run(repo, tmp_path / "g.patch")
+    assert (repo / "install.py").read_text() == inst.replace("SKILL = 'trio'", "SKILL = 'atrio'")
+    assert (repo / "tools" / "test_install.py").read_text() == tests.replace("def test_a():\n    link('trio')",
+                                                                              "def test_a():\n    link('atrio')")
+    for f in ("install.py", "tools/test_install.py"):
+        assert not list(lib.text_violations((repo / f).read_text(), NM, f))
 
 
 def test_idempotent(repo, tmp_path):

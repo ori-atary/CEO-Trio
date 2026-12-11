@@ -256,6 +256,13 @@
       ],
       "pattern": "^OLD, NEW = \\(",
       "reason": "the installer tests' pair of generations: the old pair holds 'trio' and 'ceo-trio' on purpose (lane N1)"
+    },
+    {
+      "paths": [
+        "install.py"
+      ],
+      "pattern": "skills/trio or skills/atrio",
+      "reason": "the installer's docstring names both generations of the entry skill (lane N1); keyed on its own text"
     }
   ],
   "kept_upper": [
@@ -271,9 +278,18 @@
         "skills/trio/STANDARD.md",
         "skills/atrio/STANDARD.md"
       ],
-      "pattern": "\\(v2\\.2,([^)]*)\\)",
-      "replace": "(v2.3,\\1; renamed, no rule changed)",
-      "reason": "CTO ruling cto/9: the rename sets the standard's version to v2.3 with the line 'renamed, no rule changed'. Idempotent: once the title says v2.3 the pattern no longer matches. The 'in force since' date is left as written."
+      "pattern": "\\(v2\\.2, in force since \\d{4}-\\d{2}-\\d{2}\\)",
+      "replace": "(v2.3, in force since {in_force}; renamed, no rule changed)",
+      "reason": "CTO ruling cto/9: the rename sets the standard's version to v2.3 with 'renamed, no rule changed', and the TL's ruling that the cut-over passes its own date: the script's --in-force <yyyy-mm-dd> argument, required whenever this rule would fire. Idempotent: once the title says v2.3 the pattern no longer matches."
+    }
+  ],
+  "keep_regions": [
+    {
+      "paths": [
+        "tools/test_install.py"
+      ],
+      "from_pattern": "^OLD, NEW = \\(",
+      "reason": "from the generation pair to the end of the file: the installer's migration tests build old-generation fixtures (skills/trio, <config>/ceo-trio) on purpose (lane N1). Keyed on the pair's own line; a test added later in that section is kept too"
     }
   ]
 }

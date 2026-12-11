@@ -29,6 +29,9 @@ class NameMap:
         self.sections = data.get("record_sections", [])
         self.path_rules = [(r["paths"], re.compile(r["pattern"]), r["replace"]) for r in data.get("path_rules", [])]
         self.kept_upper = [re.compile(k["pattern"], _flags(k)) for k in data.get("kept_upper", [])]
+        self.keep_regions = [(k["paths"], re.compile(k["from_pattern"]), re.compile(k["to_pattern"]) if k.get("to_pattern") else None)
+                             for k in data.get("keep_regions", [])]
+        self.params = {}
         self.keep_lines = [(k["paths"], re.compile(k["pattern"])) for k in data.get("keep_lines", [])]
         self.pending = data["pending_governing"]
         self.dormant_until = data["dormant_until_tracked"]
@@ -97,6 +100,17 @@ def record_lines(path, lines, nm):
     """Indexes of the lines of a record section inside an active file: from its heading to the next heading of the
     same or a higher level."""
     keep = set()
+    for paths, start_pat, end_pat in nm.keep_regions:
+        if path not in paths:
+            continue
+        on = False
+        for i, line in enumerate(lines):
+            if not on and start_pat.search(line):
+                on = True
+            if on:
+                keep.add(i)
+                if end_pat and end_pat.search(line):
+                    on = False
     for sec in nm.sections:
         if path not in sec["paths"]:
             continue
@@ -119,6 +133,19 @@ def record_lines(path, lines, nm):
 def keep_line(path, body, nm):
     """True for a line the map keeps by an anchor (keep_lines), keyed on the line's own text."""
     return bool(path) and any(path in paths and pat.search(body) for paths, pat in nm.keep_lines)
+
+
+class MissingParam(Exception):
+    pass
+
+
+def _expand(m, rep, nm):
+    """Expand a path rule's replacement: {name} script arguments first, then \\1 style groups."""
+    def arg(mm):
+        if mm.group(1) not in nm.params:
+            raise MissingParam(mm.group(1))
+        return nm.params[mm.group(1)]
+    return m.expand(re.sub(r"\{(\w+)\}", arg, rep))
 
 
 def _align(old, new):
@@ -168,7 +195,7 @@ def transform_text(text, nm, path=None):
             new = transform_line(body, nm)
             for paths, pat, rep in nm.path_rules:
                 if path in paths:
-                    new = pat.sub(rep, new)
+                    new = pat.sub(lambda m: _expand(m, rep, nm), new)
             if fenced and not is_fence:
                 new = _align(body, new)
             out.append(new + ending)

@@ -10,6 +10,7 @@ Governing files (.claude/**) are never written into the checkout: their changes 
 import argparse
 import difflib
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -87,10 +88,22 @@ def main(argv=None):
     ap.add_argument("--map", default=None)
     ap.add_argument("--patch-out", default=None, help="where the .claude/** changes go, as a git patch")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--in-force", metavar="YYYY-MM-DD", default=None,
+                    help="the date the renamed standard is in force since; required when the version rule fires")
     args = ap.parse_args(argv)
     nm = lib.NameMap.load(args.map)
+    if args.in_force is not None:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", args.in_force):
+            print("error: --in-force wants a date as yyyy-mm-dd", file=sys.stderr)
+            return 2
+        nm.params["in_force"] = args.in_force
     repo = Path(args.repo).resolve()
-    changes = plan(repo, nm)
+    try:
+        changes = plan(repo, nm)
+    except lib.MissingParam as e:
+        print("error: the map's version rule fires here and needs --%s <yyyy-mm-dd>" % str(e).replace("_", "-"),
+              file=sys.stderr)
+        return 2
     own = [c for c in changes if not c["governing"]]
     gov = [c for c in changes if c["governing"]]
     if gov and not args.patch_out and not args.dry_run:
