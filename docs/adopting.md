@@ -1,6 +1,6 @@
 # Adopting CEO Trio: install, status and layout
 
-The README says why CEO Trio exists and how to use it ("Getting started"). This page holds the facts an adopter
+The README says why CEO Trio exists and how to start ("Getting started"). This page holds the detail an adopter
 needs around that: how to install it, what is built today and what is not, and where things live. It is kept by the
 Architect and changes with every merge.
 
@@ -58,8 +58,9 @@ Nothing here is called built before it is merged and its tests pass.
 
 **Tests:** 32 pass on `main`, run on the reference machine on 2026-12-11. There is no CI.
 
-**Platforms:** Windows 11 only. The seat lock's macOS and Linux branch has never run (`docs/seat-files.md`,
-"Limits").
+**Platforms:** Windows 11 only today. The seat lock's macOS and Linux branch has never run (`docs/seat-files.md`,
+"Limits"). The CEO has decided to support Linux as well, run in WSL with a small shell installer; it is not built,
+and no platform is claimed here before a run on it. macOS will stay documented as untested.
 
 **Enforcement, said plainly.** The standard's invariants I1 to I8 are meant to be held by the guards. No guard exists
 yet, so none of them is enforced today. And once the guards are live, they stop drift and accidents; they are not a

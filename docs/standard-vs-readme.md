@@ -6,6 +6,11 @@ is the CEO's to decide. The recommendations are the Architect's advice and chang
 
 **Compared:** `README.md` at commit `96ea1ee` (with "Getting started") against `skills/trio/STANDARD.md` v2.1 at
 `861ccd6`, plus `skills/trio/SKILL.md` and `skills/compaction-roleopt/SKILL.md` for what "Getting started" describes.
+Sections 1 to 8 below quote those versions.
+
+**Compared again** after the CEO rewrote the README (`bf8661f`) and the standard gained one line (`bd057c9`). The
+"Rulings" table holds the current state of each gap. The rewrite opened no new gap: its new sections on model
+tiers, the worker's order of preference, governance, coordination and the context lifecycle agree with the standard.
 
 **The short answer.** The two agree on the purpose, the five principles, the roles, the two review stages, the
 execution classes, the three layers and the hand-over cycle. "Getting started" matches what `/trio` and
@@ -25,15 +30,21 @@ execution classes, the three layers and the hand-over cycle. "Getting started" m
 ## Rulings
 
 The CEO ruled on 2026-12-11 (`board/decisions/2026-12-11-vision-gaps-1-to-3.md`). A gap is closed here only once the
-text that settles it is on `main`.
+text that settles it is on `main`. State as of the README at `bf8661f` and the standard at `bd057c9`:
 
 | # | Ruling | State |
 |---|---|---|
-| 1 | "Direction stays mine": the standard stands | open until the CEO changes the README's role table |
-| 2 | "I accept milestones": the standard stands | open until the CEO changes the README's last flow box |
-| 3 | "Big decisions get room": the standard gains one line | open until that line merges (lane F of `ceo-trio-20261211-1`) |
-| 4 | not ruled yet | waits until backlog item 7, the metrics tool, is briefed |
-| 5 to 8 | the standard's text stands, as recommended | closed; nothing changes |
+| 1 | "Direction stays mine": the standard stands | **open.** The README still gives the CTO direction, now in three places: the opening list ("Product direction, priorities and delegation"), the organisation diagram ("Strategy and product") and the role table. Its new governance table agrees with the standard. |
+| 2 | "I accept milestones": the standard stands | **open.** The flow diagram's last box still reads "CEO: Strategic visibility". |
+| 3 | "Big decisions get room": the standard gains one line | **closed.** The line merged at `bd057c9`. |
+| 4 | not ruled; no ruling is needed now | **closed by the README.** "What success looks like" now lists the standard's four starting measures, with lead time "from brief to accepted capability", and names the others as possible later. The Architect's advice to start the clock at the CEO's intent stands as advice only. |
+| 5 | the standard's text stands | closed; nothing changes |
+| 6 | the standard's text stands | closed; nothing changes |
+| 7 | the standard's text stands | **closed by the README.** It now says the Team lead "does not implement or independently approve the implementation". |
+| 8 | the standard's text stands | closed; nothing changes |
+
+Gaps 1 and 2 are the CEO's own text. The README is being redrafted for the CEO's approval in brief
+`ceo-trio-20261211-2`; the two ruled wordings belong in that draft.
 
 ## 1. Who owns product direction
 
@@ -162,12 +173,13 @@ Also cosmetic: the README writes "Team Lead", "High assurance" and "handover"; t
 The README is silent on seats and generations, message ids, the invariants table, spend grants, path classes and the
 merge conditions. Those are mechanisms, and a vision does not need them.
 
-## For backlog item 9: what "Getting started" covers
+## What the README now covers of install, status and layout
 
-Item 9 asked for three sections that the earlier README had.
-- **How to use it:** covered by "Getting started".
-- **How to install it:** not covered. The section begins "Once CEO Trio is installed and configured" and says no more.
-  The installer is `install.ps1`, and a machine also needs its installation profile.
-- **Status:** "Project status" is there. It does not say what is built and what is not.
-- **Layout:** not covered.
-- **The Roadmap boxes** are all open, though the standard is published.
+Backlog item 9 asked for these three, and `docs/adopting.md` was written for them. Since the rewrite at `bf8661f`
+the README covers them too: install steps, a repository structure, known limitations, and a list of what is
+available. `docs/adopting.md` stays as the page with the detail, and its status table is the one kept true after
+each merge.
+
+Two things in the README to check when it is redrafted:
+- Its repository structure lists two of the files under `docs/`. There are more.
+- Its commands were not run in a clean environment yet. Brief `ceo-trio-20261211-2` requires that.

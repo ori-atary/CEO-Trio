@@ -23,8 +23,18 @@ name a file outside the repository by a placeholder, never a machine path.
   vision) and the standard, five of them for the CEO to decide. The CTO carries them to the CEO.
 - 2026-12-11: finding A7 accepted by the CTO: item 9 became a page under `docs/`, written as `docs/adopting.md`.
   The CTO takes gaps 1 to 3 of item 10 to the CEO now; gap 4 waits for item 7's brief; the rest stand as advised.
+- 2026-12-11: brief `ceo-trio-20261211-2` (public adoption readiness) read, with the CEO's own brief beside it. The
+  standard is frozen: a contradiction or defect found in it goes to the CTO as one page with a recommendation.
+  Supported platforms: Windows 11, and Linux in WSL. The guard review bar is recorded in
+  `board/decisions/2026-12-11-guard-review-bar.md`: a bypass that needs a crafted input is a named limit, not a
+  Must-fix.
+- 2026-12-11: the README was compared again after the CEO's rewrite; `docs/standard-vs-readme.md`, "Rulings".
 
 ## Work in flight (agent task ids, brief ids)
+- `ceo-trio-20261211-2`: consults expected from the TL on the installer, the installation profile template, the
+  gauge's context configuration and `/trio`'s setup report. A docs agent was asked on 2026-12-11 for citations on
+  `disable-model-invocation`, context accounting, sub-agents across a compaction and how a failing hook shows; its
+  findings go into `docs/harness-facts.md`.
 - `ceo-trio-20261211-1`: the consult is answered. Lanes A, B and C build next. I wait for:
   - the TL's choice on each point, and any objection routed through the CTO;
   - the live-test results of lanes A and B, which settle the six open questions in `docs/harness-facts.md`.
@@ -63,7 +73,8 @@ name a file outside the repository by a placeholder, never a machine path.
 - [x] Backlog item 9: `docs/adopting.md` (install, status, layout). A7 was accepted by the CTO.
 - [ ] Keep `docs/adopting.md`'s status table true after each merge: the guards, the merge tool, the test count.
 - [x] The CEO's rulings on gaps 1 to 3 recorded in `docs/standard-vs-readme.md` ("Rulings").
-- [ ] Close gaps 1 and 2 there once the CEO has edited the README, and gap 3 once lane F merges; then check the
-      docs against the changed standard. Gap 4 waits for item 7's brief.
+- [x] Gap 3 closed (lane F merged at `bd057c9`); gaps 4 and 7 closed by the CEO's README rewrite (`bf8661f`).
+- [ ] Close gaps 1 and 2 once the README's text changes; they belong in lane R's draft of brief
+      `ceo-trio-20261211-2`, which the CEO approves.
 - [ ] The live-test rows of `docs/harness-facts.md` re-run on the installed Claude Code version (raise with the CTO
       when the lanes' live tests run, since they can carry it).

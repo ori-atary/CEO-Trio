@@ -41,6 +41,7 @@ relying on one.
 | `notify_when_idle` wakes the sender once, when the receiver next goes idle or exits | the SendMessage tool's description |
 | A session in a different permission mode holds incoming messages for its user's approval | the SendMessage tool's description |
 | `claude --agent <name>` runs the main window as that agent definition (its tools and model) | docs (sub-agents); not tested |
+| A fork runs on its parent's model, and a `model` override on it is ignored | the Agent tool's description |
 
 ## Not documented, so not relied on until tested
 
@@ -55,6 +56,7 @@ settles it.
 | For a sub-agent working in a git worktree, does `CLAUDE_PROJECT_DIR` name the session's project root or the worktree? | the sub-agent guard |
 | Does `onFailure: block` block the call when a hook cannot start or times out? | the guard's command |
 | Do a skill's frontmatter hooks survive a compaction? | the role guard's re-arm |
+| Do sub-agents that are still running survive a compaction of their parent window? STANDARD §8 says they do; no test or citation is recorded here. | the hand-over in place |
 | Which form of `file_path` does a PreToolUse hook receive: the path as the model wrote it, or the path the tool will write? | the guards' path handling |
 
 ## A trap when testing on Windows
