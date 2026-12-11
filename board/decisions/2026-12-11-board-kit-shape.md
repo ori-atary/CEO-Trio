@@ -32,4 +32,9 @@ CTO's options:
    The CTO's recommendation was to measure time rather than estimate it, given estimates observed 1.5 to 2.4 times
    low. The CEO chose to estimate it as well. The estimate ratio will show whether the time estimate earns its keep.
 
+   **The CEO's reason**, given the same day: "time assessment as addition is key for entire company to optimize it's
+   forcast and projection, therefore i want it there, so we can always conduct retro's (learning cycle) but that will
+   be from taffine's prespective". The estimates and measured values are the data a forecast and a retrospective read.
+   The retrospective practice itself is a later item, framed from that future project's needs.
+
 None of this changes the standard. The seven rules say what must hold; the kit is their default implementation.
