@@ -42,7 +42,8 @@ class P:
         (self.root / '.claude' / 'roleopt.json').write_text(json.dumps({'roles': KEYS}), 'utf-8')
         self.seats = self.root / '.claude' / 'trio' / 'seats'
         self.env = dict(os.environ, CLAUDE_PROJECT_DIR=str(self.root),
-                        ROLEOPT_STATE_DIR=str(tmp / 'state'), PYTHONIOENCODING='utf-8')
+                        ROLEOPT_STATE_DIR=str(tmp / 'state'), PYTHONIOENCODING='utf-8',
+                        CLAUDE_CONFIG_DIR=str(tmp / 'no-profile'))  # never the machine's own profile
 
     def hook(self, sid: str, prompt: str) -> dict[str, Any]:
         return {'session_id': sid, 'prompt': prompt, 'transcript_path': str(self.root / 'none')}

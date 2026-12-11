@@ -348,17 +348,17 @@ def install(repo, cfg, replace=False, dry_run=False, out=print):
 
 def uninstall(repo, cfg, out=print):
     if _inside(cfg, repo):
-        out('The config folder %s is inside this checkout (%s). Nothing was changed. Choose a config folder outside it.'
-            % (cfg, repo))
+        out('The config folder %s is inside this checkout (%s). Nothing was changed. Choose the config folder the links '
+            'were made in, or remove the links by hand.' % (cfg, repo))
         return 1
     removed, left = [], []
     current = []
     try:
         for name in SKILLS:
             link = os.path.join(cfg, 'skills', name)
+            current[:] = [link]  # named in the failure report even when classify itself fails
             state = classify(link, os.path.join(repo, 'skills', name), repo)
             if state == 'ours':
-                current[:] = [link]
                 remove_link(link)
                 removed.append(link)
             elif state == 'absent':

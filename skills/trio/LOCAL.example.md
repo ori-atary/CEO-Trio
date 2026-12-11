@@ -6,8 +6,8 @@ interpreter you ran it with. It never edits a profile that exists. The real prof
 repository.
 
 Everything marked `<...>` is a placeholder for you to replace. The skills (`/trio`, `/compaction-roleopt`) read the
-prose of this file before they act. The `json` block under "Values the tools read" is the form the context gauge will
-read once the gauge change that adopts it has landed; until then it is a record that nothing yet reads.
+prose of this file before they act. The `json` block under "Values the tools read" is the form the context gauge
+reads (`docs/gauge-failures.md`).
 
 ## Owner
 
@@ -25,7 +25,7 @@ The roles copy these rules into every sub-agent brief.
 
 ## Values the tools read
 
-The tools that use values (the context gauge, once it adopts this block) read the one `json` block under this
+The tools that use values (the context gauge) read the one `json` block under this
 heading, and nothing else in this file. Keep the heading as it is.
 Keep the block valid JSON: no comments, no trailing commas.
 
@@ -38,7 +38,8 @@ Keep the block valid JSON: no comments, no trailing commas.
   - `context_window` is that model's context window in tokens, and `autocompact` is the token count at which Claude
     Code compacts the window; it goes into the launch line as `--autocompact`. **Both are left as placeholders here
     on purpose.** Their reference values are set only after a live run confirms them. A placeholder is a string, not a
-    number, so a tool that reads this block sees no value and falls back to the project's own numbers. Replace both
+    number, so a tool that reads this block sees no value and falls back to the project's own numbers, or else the gauge's
+    defaults. Replace both
     with whole numbers, for each seat, only when you have confirmed them in a run of your own.
 
 ```json

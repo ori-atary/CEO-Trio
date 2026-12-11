@@ -382,6 +382,13 @@ def note_fault(st: Json, role: str, sig: str, why: str, going_on: str, say: bool
     return fault_line(role, why[:WHY_MAX], going_on)
 
 
+def seen_now(st: Json, mode: str) -> None:
+    """Note that this hook ran. A `seen` of the wrong type (a damaged state file) is replaced, not trusted."""
+    if not isinstance(st.get('seen'), dict):
+        st['seen'] = {}
+    st['seen'][mode] = time.time()
+
+
 def report_fault(mode: str, hook: Json, exc: Exception) -> str | None:
     """A fault the gauge caught: record it, and say it once, in a window that is a role. Never raises."""
     try:
@@ -407,17 +414,15 @@ def report_fault(mode: str, hook: Json, exc: Exception) -> str | None:
                     raise OSError('state busy')  # never write through a lock that was not taken: say it only
                 st = read_json(path)
                 st['role'] = st.get('role') or role
-                st.setdefault('seen', {})[mode] = time.time()  # so `status` shows the fault, not "no hook ran"
-                if not st.get('role'):
-                    return None
-                say = mode != 'pre-compact' and st.get('fault_sig') != f'exc:{type(exc).__name__}'
-                st['last_fault'] = {'at': time.time(), 'why': why[:WHY_MAX]}
-                if say:
-                    st['fault_sig'] = f'exc:{type(exc).__name__}'
+                seen_now(st, mode)  # so `status` shows the fault, not "no hook ran"
+                said = note_fault(st, role, f'exc:{type(exc).__name__}', why,
+                                  'Context is not being watched in this window.', say=mode != 'pre-compact')
                 write_json(path, st)
+                return said
         except Exception:
-            say = mode != 'pre-compact'  # the state is unusable: say it, since it cannot be remembered
-        return line if say else None
+            pass
+        # the state is unusable: say it, since it cannot be remembered (never in pre-compact)
+        return line if mode != 'pre-compact' else None
     except Exception:
         return None
 
@@ -454,7 +459,7 @@ def _run(mode: str, hook: Json, sid: str) -> str | None:
     if not role or not isinstance(spec, dict):
         return None
     spec = cast(Json, spec)
-    st.setdefault('seen', {})[mode] = time.time()
+    seen_now(st, mode)
     line = int(spec.get('hand_off_at') or 60)
     oldtonew = str(spec.get('oldtonew') or f'{role}-oldtonew')
     head = f'[roleopt {role}]'

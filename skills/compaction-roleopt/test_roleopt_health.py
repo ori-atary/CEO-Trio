@@ -380,7 +380,12 @@ Each seat's window is launched with its model and compaction value from the bloc
 
 
 def test_the_public_example_profile_section_is_read(h: H) -> None:
-    """A copy of the values section of skills/trio/LOCAL.example.md (lane I); no dependence on that branch."""
+    """The values section of skills/trio/LOCAL.example.md in the shape a user gives it after a live run.
+
+    EXAMPLE_SECTION keeps the example's heading, prose and block layout, but with whole numbers where the example
+    holds placeholders; the placeholders themselves are tested below. It is a copy, so this test does not read the
+    example file.
+    """
     h.set_profile('# Local profile\n\nOwner and rules.\n\n' + EXAMPLE_SECTION)
     boot(h)
     assert h.said('post-tool', 'S', 10) == ''

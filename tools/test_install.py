@@ -293,6 +293,27 @@ def test_uninstall_reports_a_partial_failure(cfg, monkeypatch):
     assert os.path.lexists(link_of(cfg, install.SKILLS[1]))  # the failed one is still there
 
 
+def test_uninstall_names_the_link_whose_classification_failed(cfg, monkeypatch):
+    run(cfg)
+    real, calls = install.classify, []
+
+    def second_fails(link, target, repo=None):
+        calls.append(link)
+        if len(calls) == 2:
+            raise OSError('injected classify failure')
+        return real(link, target, repo)
+    monkeypatch.setattr(install, 'classify', second_fails)
+    lines = []
+    assert install.uninstall(REPO, cfg, out=lines.append) == 1
+    assert 'while removing: ' + link_of(cfg, install.SKILLS[1]) in '\n'.join(lines)
+
+
+def test_uninstall_refusal_inside_the_checkout_says_to_remove_the_links_by_hand(fake_repo):
+    lines = []
+    assert install.uninstall(fake_repo, os.path.join(fake_repo, 'cfg'), out=lines.append) == 1
+    assert 'remove the links by hand' in '\n'.join(lines)
+
+
 @pytest.mark.parametrize('what', ['install', 'uninstall'])
 def test_config_folder_inside_the_checkout_is_refused(fake_repo, what):
     inside = os.path.join(fake_repo, 'cfg')

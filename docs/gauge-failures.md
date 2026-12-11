@@ -72,5 +72,9 @@ line it writes says that.
    unhealthy when no hook has run for the session, when no prompt hook has run (the hooks are not installed), or when
    a fault is unresolved. It reads the per-session state in `roleopt-state` under the config folder (`ROLEOPT_STATE_DIR` when set, else `CLAUDE_CONFIG_DIR`, else `~/.claude`), not a file in the repository.
 
+**A limit:** a state folder the gauge cannot make or write is said in the window only on the prompt that types the
+role's command, because only that prompt names the role without the state. Later hooks of that session stay silent,
+and `status` then prints the gauge's own error line on stderr, not its one-line form.
+
 Projects keep their old hook command (`2>/dev/null || true`) until `/compaction-roleopt` runs there again; it still
 works, but channel 2 is silent under it.
