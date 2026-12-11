@@ -57,7 +57,7 @@ WRAPPERS = ("command", "env", "sudo", "nohup", "time", "exec", "if", "then", "do
             "{", "!")
 GIT_OPTIONS_WITH_ARG = ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env")
 SEAT_READ_TRIES = 5
-_MERGE_TOOL = re.compile(r"(?<![\w.-])merge\.py(?![\w])")
+INTERPRETERS = ("py", "pypy", "pythonw", "node", "bash", "sh", "zsh", "dash", "pwsh", "powershell")
 _ENV_ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 
 
@@ -165,16 +165,26 @@ def _simple_commands(command, depth=0):
     lex = shlex.shlex(_split_lines(command), posix=True, punctuation_chars=True)
     lex.whitespace_split = True
     lex.commenters = ""
+    lex.escape = ""  # keep a Windows path's backslashes in a token (an escaped quote is a named limit)
     try:
         tokens = list(lex)
     except ValueError:
         tokens = command.split()
-    found, current = [], []
+    found, current, target = [], [], False
     for token in tokens + [";"]:
-        if token and all(c in ";&|()" for c in token):
+        separator = bool(token) and all(c in ";&|()" for c in token)
+        if target and not separator:
+            target = False  # the file a redirect names is not an argument
+            continue
+        target = False
+        if separator:
             if current:
                 found.append(current)
             current = []
+        elif token and all(c in "<>&" for c in token) and ("<" in token or ">" in token):
+            if current and current[-1].isdigit():
+                current.pop()  # the descriptor of `2>&1`
+            target = True  # `2>&1`, `>>`, `&>`, `> out`, `2>/dev/null`: no argument of the command
         else:
             current.append(token)
     simple = []
@@ -196,7 +206,7 @@ def _simple_commands(command, depth=0):
 
 
 def _git(args):
-    """(subcommand, its arguments) of a git command line, skipping git's own options."""
+    """(subcommand, its arguments) of a git command line, skipping git's own options (`-C <folder>` included)."""
     i = 0
     while i < len(args):
         if args[i] in GIT_OPTIONS_WITH_ARG:
@@ -208,24 +218,51 @@ def _git(args):
     return None, []
 
 
-def _pushes_to(rest, branches):
-    wanted = [tp.fold(b) for b in branches]
-    for arg in rest:
-        if arg in ("--all", "--mirror"):
-            return True
-        if arg.startswith("-"):
-            continue
-        ref = arg.lstrip("+")
-        ref = ref.split(":")[-1]
-        if tp.fold(ref.removeprefix("refs/heads/")) in wanted:
-            return True
+def _runs_merge_tool(program, args):
+    """True when the command runs merge.py: as the program, or as the script an interpreter is given.
+    `cat tools/merge.py`, `git add tools/merge.py` and a commit message that names it do not run it."""
+    if program == "merge.py":
+        return True
+    if not (program.startswith("python") or program in INTERPRETERS or program[:1] in "$%"):
+        return False  # a variable such as "$PY" may hold any interpreter
+    i = 0
+    while i < len(args):
+        arg = args[i]
+        if arg in ("-m", "-c"):
+            return False
+        if arg in ("-X", "-W", "-Q"):
+            i += 2
+        elif arg.startswith("-"):
+            i += 1
+        else:
+            return os.path.basename(arg.replace("\\", "/")).lower() == "merge.py"
     return False
 
 
+PLAIN_BRANCH = re.compile(r"^[A-Za-z0-9._/-]+$")
+
+
+def _push_allowed(rest, protected):
+    """A worker or an unnamed type pushes in one form only: `git push [-u|--set-upstream] origin <branch>`, the
+    branch a literal plain name that is not a protected one. Every other form is refused: it is not parsed."""
+    if rest[:1] in (["-u"], ["--set-upstream"]):
+        rest = rest[1:]
+    if len(rest) != 2 or rest[0] != "origin":
+        return False
+    branch = rest[1]
+    folded = tp.fold(branch)
+    return (bool(PLAIN_BRANCH.match(branch)) and not branch.startswith(("-", "refs/")) and ".." not in branch
+            and folded != "head"
+            and folded not in [tp.fold(b) for b in protected])
+
+
 def _command_flags(command):
-    """What a command line does that the guards care about: a set of 'merge', 'push:<arg>...', 'commit' ..."""
+    """What a command line does that the guards care about: {"merge": the line runs a merge or the merge tool,
+    "pushes": [the arguments after each `git push`], "git": the set of git subcommands used}."""
     merges, pushes, git_subs = False, [], set()
     for program, args in _simple_commands(command):
+        if _runs_merge_tool(program, args):
+            merges = True
         if program == "git":
             sub, rest = _git(args)
             if sub:
@@ -238,8 +275,7 @@ def _command_flags(command):
             words = [a for a in args if not a.startswith("-")]
             if any(words[i:i + 2] == ["pr", "merge"] for i in range(len(words))):
                 merges = True
-    merge_tool = bool(_MERGE_TOOL.search(command))  # on the raw text: a Windows path's backslashes are lost above
-    return {"merge": merges or merge_tool, "pushes": pushes, "git": git_subs}
+    return {"merge": merges, "pushes": pushes, "git": git_subs}
 
 
 def _command(tool_input):
@@ -362,8 +398,11 @@ def subagent_decide(hook, root):
         if branches:
             integration = config.get("integration_branch", "main")
             targets = list(dict.fromkeys(branches + ([integration] if isinstance(integration, str) else [])))
-            if any(_pushes_to(rest, targets) for rest in flags["pushes"]):
-                raise Refuse("%s never pushes to %s (I3)" % (agent, " or ".join(targets)))
+            for rest in flags["pushes"]:
+                if not _push_allowed(rest, targets):
+                    raise Refuse("%s pushes only as: git push [-u] origin <branch>, a plain branch name that is "
+                                 "not %s; %r is not that form (I3)"
+                                 % (agent, " or ".join(targets), "git push " + " ".join(rest)))
         if entry.get("no_commit_or_push") is True and flags["git"] & set(REVIEWER_GIT_REFUSED):
             raise Refuse("%s changes nothing it reviews: no %s (I4)"
                          % (agent, ", ".join(sorted(flags["git"] & set(REVIEWER_GIT_REFUSED)))))

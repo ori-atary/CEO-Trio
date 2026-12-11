@@ -42,8 +42,14 @@ directory.
 - A sub-agent type the config does not name (`general-purpose`, a made-up type) gets the strictest rules: no governing
   or CEO-gated write, no record folders, no merge, no push to the integration branch. Held: I3, I6. Strength: enforced
   for the file tools; commands: drift guard.
-- A worker runs no `git merge`, `gh pr merge` or `merge.py`, and pushes nothing to the integration branch. Held: I3.
-  Strength: drift guard: the command text is read.
+- A worker (and a sub-agent type the config does not name) runs no `git merge`, `gh pr merge` or `merge.py`, and
+  pushes in one form only: `git push [-u|--set-upstream] origin <branch>`, optionally after any git options
+  (`-C <folder>`, `-c k=v`; the scanner skips them all) and followed by redirects, where the branch is a literal plain
+  name (letters, digits, `/`, `-`, `_`, `.`) that is not the integration branch (case-folded), `HEAD`, `refs/...` or a
+  `..` name. Every other push is refused with that form in
+  the reason: an implicit push, a substitution (`$(...)`, backticks, `$VAR`), a refspec (`a:b`, `+x`, `:x`), another
+  remote, `--all`, `--mirror`, tags, `--force` and any other option. Held: I3. Strength: drift guard: the command
+  text is read, and one form is allowed instead of every bad form being named.
 - A reviewer runs none of `git commit`, `push`, `merge`, `rebase`, `cherry-pick`, `am`, `revert`, `checkout`, `reset`,
   `switch`, `restore`, `stash`, `clean`. Held: I4. Strength: drift guard.
 - A replaced holder's `git merge`, `git push`, `gh pr merge` or `merge.py`. Held: I8. Strength: drift guard.
@@ -74,11 +80,24 @@ config refuses; there is no default config.
 - A seat is judged at the call; a call already admitted completes (STANDARD section 2, I8).
 - A worktree made by the harness (`isolation: worktree`) sits under `.claude/worktrees/`, so its paths class governing
   and a worker there is refused every write. The trio's workers use `.worktrees/<slug>`, made by the TL.
-- A push that names no branch (`git push`, `git push origin HEAD`) is not caught, so one made from a checkout that
-  sits on the integration branch goes through. The guard reads the command text and does not ask git which branch
-  is checked out. Filed by the review for a follow-up lane, before the guards are armed.
-- Any command that names `merge.py` is refused as a merge for a worker and for a replaced holder, even one that only
-  reads the file (`cat tools/merge.py`). It refuses too much. Filed with the item above.
+- The merge tool is flagged where it runs: as the program, or as the script an interpreter or a variable
+  (`"$PY" tools/merge.py`) is given. Reading or staging it (`cat`, `git diff`, `git add`, a commit message) is not a
+  merge. A runner the scanner does not know by name (`make`, `uv run`) is not flagged.
+- A push made through a git alias, a script, or a shell function is not seen as a push, so the one-form rule does not
+  apply to it. The scanner reads command text, as for every command rule.
+- `git push origin heads/main` updates main: the branch check refuses a name that starts with `refs/`, not the short
+  `heads/` form.
+- Git settings can redirect the allowed form to main: an inline `git -c remote.origin.push=... push origin <branch>`,
+  or `push.default=upstream` (or `tracking`) with a branch that tracks `origin/main`. The trio's flow is safe because
+  the TL makes worktrees from local `main`, which has no upstream, and the machine uses git's default. A project that
+  sets either option should not rely on this rule.
+- A push run through another program is not recognised as a push: `timeout`, `nice`, `xargs`, `env -i`, an unquoted
+  `cmd /c`, `eval`, `pwsh -c`, `iex` or `Invoke-Expression`, `Start-Process`.
+- The merge tool is not flagged when it is run through `cmd /c python tools/merge.py` or `"$PY" -m merge`, and an
+  editor named by a variable (`$EDITOR tools/merge.py`) is refused as if it ran the tool. A heredoc's body is scanned
+  as commands, so a merge line inside a heredoc is flagged.
+- Under `claude --agent` (backlog item 6) a role window might carry an `agent_type` and be treated as an unnamed
+  sub-agent type; untested.
 - Not tested on Linux or macOS.
 
 ## Live test record
