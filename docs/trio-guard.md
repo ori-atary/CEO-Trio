@@ -74,11 +74,16 @@ config refuses; there is no default config.
 - A seat is judged at the call; a call already admitted completes (STANDARD section 2, I8).
 - A worktree made by the harness (`isolation: worktree`) sits under `.claude/worktrees/`, so its paths class governing
   and a worker there is refused every write. The trio's workers use `.worktrees/<slug>`, made by the TL.
-- A push that names no branch (`git push`, `git push origin HEAD`) is not caught, so one made from a checkout that
-  sits on the integration branch goes through. The guard reads the command text and does not ask git which branch
-  is checked out. Filed by the review for a follow-up lane, before the guards are armed.
-- Any command that names `merge.py` is refused as a merge for a worker and for a replaced holder, even one that only
-  reads the file (`cat tools/merge.py`). It refuses too much. Filed with the item above.
+- A push that names no branch (`git push`, `git push origin HEAD`, `@`) is judged by the branch checked out in the
+  hook's `cwd`, moved by each `git -C <folder>` in the command, read with `git symbolic-ref`. An unreadable branch is
+  refused for a worker and an unnamed type. What remains: a command that runs in another folder by other means (`cd`
+  in the same command, a script, a git alias, an environment variable such as `GIT_DIR`) is judged by the hook's cwd,
+  not by the folder it runs in.
+- The merge tool is flagged where it runs: as the program, or as the script an interpreter or a variable
+  (`"$PY" tools/merge.py`) is given. Reading or staging it (`cat`, `git diff`, `git add`, a commit message) is not a
+  merge. A runner the scanner does not know by name (`make`, `uv run`) is not flagged.
+- Under `claude --agent` (backlog item 6) a role window might carry an `agent_type` and be treated as an unnamed
+  sub-agent type; untested.
 - Not tested on Linux or macOS.
 
 ## Live test record
