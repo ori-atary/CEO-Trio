@@ -531,25 +531,17 @@ flowchart TD
 
 ### Context resets. Organisational knowledge persists.
 
-The following graph illustrates repeated context cycles throughout a project's lifetime.
+Each leadership role periodically preserves its operational
+state, undergoes context compaction, reconstructs its
+understanding and resumes work within the same session.
 
-```mermaid
-xychart-beta
-    title "Conceptual context lifecycle"
-    x-axis "Project lifetime" ["Start", "Work", "55%", "60%", "65%", "Reboot", "Work", "55%", "60%", "65%", "Reboot"]
-    y-axis "Context utilisation (%)" 0 --> 100
-    line [10, 35, 55, 60, 65, 10, 40, 55, 60, 65, 10]
-```
 
-| Threshold             | Behaviour                                                                                        |
-| --------------------- | ------------------------------------------------------------------------------------------------ |
-| **55%**               | The role is advised not to start another long operation.                                         |
-| **60%**               | The role prepares an in-place handover and preserves its operational state.                      |
-| **Approximately 65%** | The reference harness automatically compacts the conversation.                                   |
-| **After compaction**  | The role reboots, restores its state, verifies project reality and resumes its responsibilities. |
+<img width="1800" height="900" alt="ceo-trio-context-lifecycle-technical" src="https://github.com/user-attachments/assets/e3a34467-54de-418e-9e86-cc82d8419aae" />
 
-The graph is conceptual, not recorded telemetry. The post-compaction context size is illustrative, and the reference thresholds depend on the model and validated harness configuration.
 
+The illustration is conceptual, not recorded telemetry.
+Thresholds and recovery behaviour depend on the validated
+harness configuration.
 ### What survives a handover?
 
 Each persistent role maintains its own durable state file, including relevant:
