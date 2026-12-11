@@ -113,7 +113,9 @@ against a mistake (an agent that redirects into `.claude/settings.local.json` to
 determined agent.
 
 - **Refused:** a write to a `settings.local.json` in any folder (it outranks the committed settings and can switch every
-  guard off), for every caller, inside the repository or not. The rule covers the shell wherever the file is; the
+  guard off), for every role window and every sub-agent, inside the repository or not. A plain main window, one
+  that no role command was typed in, is judged by neither guard, so the CEO's own window can still write the file
+  ("Locked out"). The rule covers the shell wherever the file is; the
   file tools are judged by the path rules alone, so a Write outside the repository is not refused. Also refused: a
   write to a governing or CEO-gated path, for a role's main window, for a sub-agent whose `no_write` names that class
   (the worker's names `governing`), and for an agent marked `write_only_outside_repo` (the reviewer gets both
