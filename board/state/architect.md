@@ -33,8 +33,8 @@ name a file outside the repository by a placeholder, never a machine path.
 ## Work in flight (agent task ids, brief ids)
 - `ceo-trio-20261211-2`: consult `/2` (profile, capacity, gauge failures, installer) answered in
   `docs/consults/ceo-trio-20261211-2-2.md`. Still expected: a consult on `/trio`'s setup report (lane T). The docs
-  agent's citations are in `docs/harness-facts.md`. Open with the TL: whether it adopts the single Python installer
-  and the one-file profile, both of which differ from its proposals.
+  agent's citations are in `docs/harness-facts.md`. The TL adopted the answer whole, `install.py` included, and
+  takes the brief's "small shell installer" wording to the CTO. Lanes G and I build from that file.
 - `ceo-trio-20261211-1`: the consult is answered. Lanes A, B and C build next. I wait for:
   - the TL's choice on each point, and any objection routed through the CTO;
   - the live-test results of lanes A and B, which settle the six open questions in `docs/harness-facts.md`.
