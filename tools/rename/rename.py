@@ -36,7 +36,7 @@ def plan(repo, nm):
         if lib.file_kind(full, path, nm) == "bad":
             raise UnreadableFile("%s is tracked, is not strict UTF-8 text (or holds a NUL byte) and is not on the map's binary list: "
                                  "the script cannot convert it. Convert it to UTF-8 or list it in binary_paths, then run again." % path)
-        text = lib.read_text(full)
+        text = lib.read_text(full, path, nm)
         new_text = lib.transform_text(text, nm, path) if text is not None else None
         new_path = lib.transform_path(path, nm)
         if new_path != path or (new_text is not None and new_text != text):
@@ -59,7 +59,7 @@ def review_lines(old_text, new_text):
     if old_text is None or new_text is None:
         return []
     out = []
-    for n, (a, b) in enumerate(zip(old_text.splitlines(), new_text.splitlines()), 1):
+    for n, (a, b) in enumerate(zip([b for b, _ in lib.split_lines(old_text)], [b for b, _ in lib.split_lines(new_text)]), 1):
         if a != b and ON_PURPOSE.search(a):
             out.append((n, a.strip(), b.strip()))
     return out
@@ -95,7 +95,8 @@ def make_patch(changes):
             sim = int(100 * difflib.SequenceMatcher(None, old, new).quick_ratio())
             out.append("similarity index %d%%\nrename from %s\nrename to %s\n" % (sim, a, b))
         if old != new:
-            al, bl = old.splitlines(keepends=True), new.splitlines(keepends=True)
+            al = [b + e for b, e in lib.split_lines(old)]
+            bl = [b + e for b, e in lib.split_lines(new)]
             body = []
             for line in difflib.unified_diff(al, bl, "a/" + a, "b/" + b, n=3):
                 body.append(line if line.endswith("\n") else line + "\n\\ No newline at end of file\n")

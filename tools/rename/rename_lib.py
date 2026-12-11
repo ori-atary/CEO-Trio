@@ -3,6 +3,7 @@
 Standard library only. Everything here is a pure function of the map and the text, so a second run changes nothing.
 """
 import fnmatch
+import unicodedata
 import json
 import re
 import subprocess
@@ -37,8 +38,7 @@ class NameMap:
         self.keep_lines = [(k["paths"], re.compile(k["pattern"])) for k in data.get("keep_lines", [])]
         self.pending = data["pending_governing"]
         self.dormant_while = data["dormant_while_tracked"]
-        km = data["keep_markers"]
-        self.k_line, self.k_begin, self.k_end = km["line"], km["begin"], km["end"]
+        self.stop_tokens = [re.compile(t["pattern"]) for t in data["stop_tokens"]]
         self.protected = [re.compile(p["pattern"], _flags(p)) for p in data["protected"]]
         self.kept_prose = [re.compile(p["pattern"], _flags(p)) for p in data["kept_prose"]]
         self.rules = [(re.compile(r["pattern"], _flags(r)), r["replace"]) for r in data["rules"]]
@@ -178,64 +178,59 @@ def _align(old, new):
     return new
 
 
-_MARKER_SHAPE = re.compile(r"rename\s*[:=_-]\s*keep[A-Za-z_-]*(?: +(?:begin|end)\b)?", re.I)
-
-
-def scan_markers(lines, nm, path=None):
-    """Walk the lines once and return, per line, whether it lies inside a begin/end block or carries a marker.
-
-    Every marker-shaped token, in any spelling, must be one of the three exact markers of the map, and begin and end
-    must pair. A misspelled marker, a second marker on one line, a lone end, a lone or nested begin and a block still
-    open at the end of the file raise KeepRegionError: nothing is exempted silently. Returns a list of booleans,
-    True for lines that are kept as written."""
-    exact = {nm.k_line: "line", nm.k_begin: "begin", nm.k_end: "end"}
-    kept = []
-    open_at = None
-    where = path or "text"
-    for i, line in enumerate(lines, 1):
-        tokens = [m.group(0) for m in _MARKER_SHAPE.finditer(line)]
-        if len(tokens) > 1:
-            raise KeepRegionError("%s:%d: more than one rename marker on a line: %s" % (where, i, tokens))
-        kind = None
-        if tokens:
-            kind = exact.get(tokens[0])
-            if kind is None:
-                raise KeepRegionError("%s:%d: '%s' looks like a rename marker but is not one of %s"
-                                      % (where, i, tokens[0], sorted(exact)))
-        if kind == "begin":
-            if open_at is not None:
-                raise KeepRegionError("%s:%d: %s inside the block opened at line %d" % (where, i, nm.k_begin, open_at))
-            open_at = i
-            kept.append(True)
-        elif kind == "end":
-            if open_at is None:
-                raise KeepRegionError("%s:%d: %s with no %s before it" % (where, i, nm.k_end, nm.k_begin))
-            open_at = None
-            kept.append(True)
+def split_lines(text):
+    """The one line model of both tools: lines end at LF only (a CRLF is one ending); a CR, a form feed or U+2028
+    inside a line is not a break. Returns (body, ending) pairs that join back to the text."""
+    out = []
+    for raw in re.findall(r"[^\n]*\n|[^\n]+", text):
+        if raw.endswith("\r\n"):
+            out.append((raw[:-2], "\r\n"))
+        elif raw.endswith("\n"):
+            out.append((raw[:-1], "\n"))
         else:
-            kept.append(open_at is not None or kind == "line")
-    if open_at is not None:
-        raise KeepRegionError("%s:%d: %s has no %s: the rest of the file would be exempted unread"
-                              % (where, open_at, nm.k_begin, nm.k_end))
-    return kept
+            out.append((raw, ""))
+    return out
+
+
+_LOOKALIKES = str.maketrans({"\u0430": "a", "\u0435": "e", "\u043a": "k", "\u043e": "o", "\u0440": "p", "\u0441": "c",
+                             "\u0456": "i", "\u0455": "s", "\u03bf": "o", "\u03b1": "a", "\u03ba": "k", "\u03c1": "p"})
+
+
+def _fold(line):
+    """NFKC, lower case, common Cyrillic and Greek look-alikes to Latin, format characters (zero-width, soft hyphen,
+    direction marks) dropped: the form the stop tokens look at."""
+    kept = (c for c in unicodedata.normalize("NFKC", line).lower() if unicodedata.category(c) != "Cf")
+    return "".join(kept).translate(_LOOKALIKES)
+
+
+def find_stop_tokens(bodies, nm, path=None):
+    """Hand markers are gone: the map is the only way to keep text. Where 'rename' and 'keep' stand near each other,
+    in any spelling, raise KeepRegionError naming the line, so nothing is silently converted or exempted. The whole
+    text is searched, line breaks included, and the line named is the one where the match starts."""
+    where = path or "text"
+    joined = "\n".join(_fold(b) for b in bodies)
+    for pat in nm.stop_tokens:
+        m = pat.search(joined)
+        if m:
+            line = joined.count("\n", 0, m.start()) + 1
+            raise KeepRegionError("%s:%d: '%s' looks like a hand marker; hand markers are gone, keep text through the "
+                                  "map (keep_lines, keep_regions, record_sections)" % (where, line, m.group(0).replace("\n", "\\n")))
 
 
 def transform_text(text, nm, path=None):
     """Transform a whole file's text. Lines inside keep markers, and lines carrying one, are left as written."""
     out = []
-    raws = text.splitlines(keepends=True)
-    bodies = [r.rstrip("\r\n") for r in raws]
-    marked = scan_markers(bodies, nm, path)
+    parts = split_lines(text)
+    bodies = [b for b, _ in parts]
+    find_stop_tokens(bodies, nm, path)
     rec = record_lines(path, bodies, nm) if path else set()
     fenced = False
-    for idx, raw in enumerate(raws):
-        body = bodies[idx]
+    for idx, (body, ending) in enumerate(parts):
         is_fence = body.lstrip().startswith(("```", "~~~"))
         if is_fence:
             fenced = not fenced
-        ending = raw[len(body):]
-        if idx in rec or marked[idx] or keep_line(path, body, nm):
-            out.append(raw)
+        if idx in rec or keep_line(path, body, nm):
+            out.append(body + ending)
         else:
             new = transform_line(body, nm)
             for paths, pat, rep in nm.path_rules:
@@ -265,7 +260,7 @@ def file_kind(path, rel=None, nm=None):
         data = Path(path).read_bytes()
     except OSError:
         return "missing"
-    if nm is not None and rel is not None and any(_glob_match(rel.lower(), g) for g in nm.binary):
+    if nm is not None and rel is not None and any(fnmatch.fnmatchcase(rel.rsplit('/', 1)[-1].lower(), g) for g in nm.binary):
         return "binary"
     if b"\0" in data:
         return "bad"
@@ -276,8 +271,11 @@ def file_kind(path, rel=None, nm=None):
     return "text"
 
 
-def read_text(path):
-    """Return the file's text, or None when it is not UTF-8 text."""
+def read_text(path, rel=None, nm=None):
+    """Return the file's text, or None when it is not UTF-8 text or the map lists it as binary (a listed file is
+    never read as text, even when it happens to decode)."""
+    if nm is not None and rel is not None and any(fnmatch.fnmatchcase(rel.rsplit("/", 1)[-1].lower(), g) for g in nm.binary):
+        return None
     try:
         data = Path(path).read_bytes()
     except OSError:
@@ -296,7 +294,9 @@ _TRIO = re.compile(r"(?<![A-Za-z])trio(?![A-Za-z])", re.I)
 # any spelling of atrio as a word other than exactly "atrio" or "ATRIO" is a mixed form
 # camel case: CEOTrio, MyTrio (a capital T and lower-case rio after a letter)
 _CAMEL = re.compile(r"(?<=[A-Za-z])Trio(?![a-z])|(?<![A-Za-z])Trio(?=[A-Z])")
-_CEOTRIO = re.compile(r"(?<![A-Za-z])ceotrio(?![a-z])", re.I)
+_ARTICLE = re.compile(r"(?<![A-Za-z0-9])[Aa]\s+[`*\[\"]*/atrio\b")
+_CEOTRIO = re.compile(r"(?<![A-Za-z])ceotrio", re.I)
+_OLDJOINED = re.compile(r"(?<![A-Za-z])trio(?=[Gg]uard|[Pp]aths)")
 _MIXED = re.compile(r"(?<![A-Za-z])(?!atrio(?![A-Za-z])|ATRIO(?![A-Za-z]))[Aa][Tt][Rr][Ii][Oo](?![A-Za-z])")
 
 
@@ -328,6 +328,10 @@ def _findings(masked, is_path=False):
         yield m.start(), "old name 'trio'"
     for m in _CEOTRIO.finditer(masked):
         yield m.start(), "old name '%s' (CEOTrio form)" % m.group(0)
+    for m in _OLDJOINED.finditer(masked):
+        yield m.start(), "old name joined to a word ('%s')" % m.group(0)
+    for m in _ARTICLE.finditer(masked):
+        yield m.start(), "'a /atrio': the article is 'an' before the vowel"
     for m in _CAMEL.finditer(masked):
         yield m.start(), "camel-case form of the old name '%s'" % masked[max(0, m.start() - 3):m.end()]
     for m in _MIXED.finditer(masked):
@@ -337,13 +341,13 @@ def _findings(masked, is_path=False):
 
 
 def text_violations(text, nm, path=None):
-    """Yield (line number, message) for each violation. Lines under a keep marker are blanked first; the kept
+    """Yield (line number, message) for each violation. Lines kept by the map are blanked first; the kept
     prose is matched across a line break too."""
-    lines = text.split("\n")
-    marked = scan_markers(lines, nm, path)
+    lines = [b for b, _ in split_lines(text)]
+    find_stop_tokens(lines, nm, path)
     rec = record_lines(path, lines, nm) if path else set()
     for i, body in enumerate(lines):
-        if i in rec or marked[i] or keep_line(path, body, nm):
+        if i in rec or keep_line(path, body, nm):
             lines[i] = ""
     masked = _blank("\n".join(lines), nm.protected + nm.kept_prose + nm.kept_upper)
     for pos, msg in _findings(masked):
@@ -380,7 +384,7 @@ def check_repo(repo, nm):
         kind = file_kind(Path(repo) / path, path, nm)
         if kind == "bad":
             bad.append("%s: not strict UTF-8 text (or it holds a NUL byte): it cannot be checked; convert it, or list it in the map's binary_paths" % path)
-        text = read_text(Path(repo) / path)
+        text = read_text(Path(repo) / path, path, nm)
         if text is None:
             continue
         for n, msg in text_violations(text, nm, path):

@@ -31,12 +31,6 @@
     "unless_tracked": ".claude/atrio.json",
     "reason": "governing: the script never writes it into the branch; lane N3's patch renames it. The name check exempts it only until that patch has landed (the tracked file .claude/atrio.json exists)."
   },
-  "keep_markers": {
-    "line": "rename:keep",
-    "begin": "rename:keep-begin",
-    "end": "rename:keep-end",
-    "reason": "a line or block that must hold the old names on purpose, e.g. the installer's old-generation row (lane N1). Both the script and the check leave it alone."
-  },
   "protected": [
     {
       "pattern": "issue[/-]ceo-trio-\\d{8}-\\d+[A-Za-z0-9._/-]*",
@@ -101,9 +95,9 @@
   "rules": [
     {
       "id": "article-before-command",
-      "pattern": "(?<![A-Za-z0-9])([Aa]) (`?/(?:ceo-)?trio(?![A-Za-z]))",
-      "replace": "\\1n \\2",
-      "reason": "'a /trio' becomes 'an /atrio': the new command starts with a vowel (the Architect's rule, architect/5). The capital is kept ('A `/trio`' becomes 'An `/atrio`'), with or without backticks. It runs before the command is renamed, so a second run finds no old command to match"
+      "pattern": "(?<![A-Za-z0-9])([Aa])(\\s+[`*\\[\"]*/(?:ceo-)?trio(?![A-Za-z]))",
+      "replace": "\\1n\\2",
+      "reason": "'a /trio' becomes 'an /atrio': the new command starts with a vowel (the Architect's rule, architect/5). The capital is kept, and the gap may be several spaces or a tab, with backticks, asterisks, a bracket or a quote before the slash. A break between the article and the command is not seen line by line: the check flags it for a human. It runs before the command is renamed, so a second run finds no old command to match"
     },
     {
       "id": "role-skill",
@@ -131,7 +125,7 @@
     },
     {
       "id": "camel-code",
-      "pattern": "(?<=class )CEOTrio|(?<=def )CEOTrio|(?<=import )CEOTrio|(?<== )CEOTrio(?![A-Za-z])|CEOTrio(?=\\(|\\.[A-Za-z]|\\s*=[^=]|:\\s*$|\\))",
+      "pattern": "(?<=class )CEOTrio|(?<=def )CEOTrio|(?<=import )CEOTrio|(?<=return )CEOTrio|(?<=@)CEOTrio|(?<== )CEOTrio(?![A-Za-z])|CEOTrio(?=\\(|\\.[A-Za-z]|\\[|[0-9_]|\\s*=[^=]|:\\s*$|\\))",
       "replace": "atrio",
       "reason": "the camel-case old name in code position (a class, a call, an assignment, an attribute) is an identifier: atrio"
     },
@@ -183,6 +177,12 @@
       "pattern": "(?<![A-Za-z])trio(?=/)",
       "replace": "atrio",
       "reason": "a folder entry in a tree or a path: trio/, trio/PROFILE.md"
+    },
+    {
+      "id": "joined-guard",
+      "pattern": "(?<![A-Za-z])trio(?=[Gg]uard|[Pp]aths)",
+      "replace": "atrio",
+      "reason": "trioGuard, trioguard, triopaths: the old name opening a joined identifier"
     },
     {
       "id": "joined-name",
@@ -304,6 +304,13 @@
       ],
       "pattern": "skills/trio or skills/atrio",
       "reason": "the installer's docstring names both generations of the entry skill (lane N1); keyed on its own text"
+    },
+    {
+      "paths": [
+        "skills/compaction-roleopt/test_roleopt_differential.py"
+      ],
+      "pattern": "^        for d in \\(self\\.root / 'proj' / '\\.claude' / 'trio' / 'seats',",
+      "reason": "the differential test reads the base gauge's old seat folder on purpose (lane N2a); keyed on the line's own text, no marker"
     }
   ],
   "kept_upper": [
@@ -389,5 +396,11 @@
       "reason": "an image or a document: binary by nature (the README's logo is the first expected). Only its name is checked and renamed; its bytes are never read as text"
     }
   ],
-  "_binary_paths_note": "Tracked files that are binary, by extension (matched without regard to case, at any depth) or by path, as {glob, reason} entries. No tracked file is binary today, so this seeds the extensions expected first. A tracked file that is not strict UTF-8, or holds a NUL byte, and is not listed here stops the script and fails the check; add an entry with a reason for any other binary type."
+  "_binary_paths_note": "Tracked files that are binary, by extension (matched without regard to case, at any depth) or by path, as {glob, reason} entries. No tracked file is binary today, so this seeds the extensions expected first. A tracked file that is not strict UTF-8, or holds a NUL byte, and is not listed here stops the script and fails the check; add an entry with a reason for any other binary type.",
+  "stop_tokens": [
+    {
+      "pattern": "rename[^a-z]{0,40}keep|keep[^a-z]{0,40}rename",
+      "reason": "hand markers are gone: the map is the only way to keep text. Any place where 'rename' and 'keep' stand near each other (only non-letters between them, up to 40, across line breaks too), in any spelling, separator or case (rename:keep, RENAME KEEP, rename.keep-begin, renamekeep, rename::keep:begin, with en dashes, tabs or zero-width characters), is a marker someone meant to work. Both tools stop and name the line"
+    }
+  ]
 }

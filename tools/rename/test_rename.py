@@ -21,9 +21,7 @@ FILES = {
     "skills/compaction-roleopt/SKILL.md": "Keep compaction-roleopt, roleopt.json and ROLEOPT_STATE_DIR. Seats: .claude/trio/seats\n",
     "tools/trio_guard.py": 'MSG = "trio guard: refused"\nSKILL = \'trio\'\nOLD = "issue/ceo-trio-20260101-1-x"\n',
     "tools/test_trio_guard.py": "import trio_guard\nSKILLS = Path('Skills/Trio/Skill.MD')\n",
-    "install.py": ("SKILLS = ('trio',)\n"
-                  "# rename:keep-begin\nOLD_GENERATION = ('trio', 'ceo-trio')\n# rename:keep-end\n"
-                  "OLD2 = 'trio'  # rename:keep\n"),
+    "install.py": "SKILLS = ('trio',)\nGENERATIONS = (('trio', 'ceo-trio'), ('atrio', 'atrio'))\n",
     ".claude/trio.json": '{"roles": ["ceo-trio-cto", "ceo-trio-tl"]}\n',
     ".claude/skills/ceo-trio-cto/SKILL.md": "---\nname: ceo-trio-cto\n---\nCEO Trio's CTO. See ceo-trio-20260101-1.\n",
     ".claude/roleopt.json": '{"keys": ["ceo-trio-cto"]}\n',
@@ -124,12 +122,9 @@ def test_history_and_tools_untouched(repo, tmp_path):
         assert after[p] == before[p], p
 
 
-def test_keep_markers(repo, tmp_path):
+def test_the_map_keeps_the_installer_table(repo, tmp_path):
     run(repo, tmp_path / "g.patch")
-    t = (repo / "install.py").read_text()
-    assert "SKILLS = ('atrio',)" in t
-    assert "OLD_GENERATION = ('trio', 'ceo-trio')" in t
-    assert "OLD2 = 'trio'  # rename:keep" in t
+    assert (repo / "install.py").read_text() == "SKILLS = ('atrio',)\nGENERATIONS = (('trio', 'ceo-trio'), ('atrio', 'atrio'))\n"
 
 
 def test_anchored_lines_are_kept(repo, tmp_path):
@@ -425,10 +420,30 @@ def test_any_nul_or_non_utf8_file_stops_unless_the_map_lists_it(repo, tmp_path, 
     assert snapshot(repo) == before
     assert any("docs/%s: not strict UTF-8" % name in b for b in lib.check_repo(repo, lib.NameMap.load()))
     # listed in the map: a binary file; only its name is checked, and the script goes on
-    mapfile, nm = _map_with(tmp_path, binary_paths=[{"glob": "docs/" + name, "reason": "test"}])
+    mapfile, nm = _map_with(tmp_path, binary_paths=[{"glob": name, "reason": "test"}])
     assert not any(name in b for b in lib.check_repo(repo, nm))
     assert rn.main(["--repo", str(repo), "--map", str(mapfile), "--patch-out", str(tmp_path / "g.patch")]) == 0
     assert (repo / "docs" / name).read_bytes() == data
+
+
+def test_a_listed_binary_is_never_read_as_text_even_when_it_decodes(repo, tmp_path):
+    ascii_pdf = b"%PDF-1.4 trio_guard CEO Trio /trio\n"
+    (repo / "docs" / "doc.pdf").write_bytes(ascii_pdf)
+    git(repo, "add", "-A")
+    assert lib.read_text(repo / "docs" / "doc.pdf", "docs/doc.pdf", NM) is None
+    assert run(repo, tmp_path / "g.patch") == 0
+    assert (repo / "docs" / "doc.pdf").read_bytes() == ascii_pdf
+    assert not any("doc.pdf" in b for b in lib.check_repo(repo, NM))
+
+
+def test_a_folder_named_like_a_binary_type_hides_nothing(repo, tmp_path):
+    (repo / "docs" / "x.png").mkdir()
+    (repo / "docs" / "x.png" / "notes.md").write_text("old trio_guard here\n")
+    git(repo, "add", "-A")
+    assert lib.file_kind(repo / "docs/x.png/notes.md", "docs/x.png/notes.md", NM) == "text"
+    assert any("docs/x.png/notes.md:1" in b for b in lib.check_repo(repo, NM))
+    run(repo, tmp_path / "g.patch")
+    assert (repo / "docs/x.png/notes.md").read_text() == "old atrio_guard here\n"
 
 
 def test_no_tracked_file_of_this_repository_is_binary_or_not_utf8():
@@ -437,41 +452,65 @@ def test_no_tracked_file_of_this_repository_is_binary_or_not_utf8():
         assert lib.file_kind(root / path, path, NM) in ("text", "binary", "missing"), path
 
 
-@pytest.mark.parametrize("text,msg", [
-    ("a\n# rename:keep-begin\nx trio\n", "tail:2"),                      # lone begin, with its line
-    ("a\nrename:keep-end\n", ":2:"),                                      # lone end
-    ("# rename:keep-begin\n# rename:keep-begin\n# rename:keep-end\n", "inside the block opened at line 1"),
-    ("# RENAME: KEEP_BEGIN\nx\n# RENAME: KEEP_END\n", "looks like a rename marker"),
-    ("# rename:keepbegin\n", "looks like a rename marker"),
-    ("# rename:keep-beginning\n", "looks like a rename marker"),
-    ("# Rename:Keep\n", "looks like a rename marker"),
-    ("# rename:keep begin\n", "looks like a rename marker"),
-    ("# rename:keep-begin rename:keep-end\n", "more than one"),
-])
-def test_marker_shapes_must_be_exact_and_paired(text, msg):
+# every spelling of a hand marker stops both tools (the map is the only way to keep text)
+SPELLINGS = [
+    "# rename:keep", "# rename:keep-begin", "# rename:keep-end", "RENAME KEEP", "# RENAME: KEEP_BEGIN", "rename.keep-begin",
+    "renamekeep", "renamekeep-begin", "rename::keep:begin", "rename:keep:begin", "rename:keep\u2013begin",
+    "rename:keep\tbegin", "rename:keep -begin", "rename:keepbegin", "rename:keep-beginning", "Rename:Keep", "rename:keep begin",
+    "rename\u2014keep", "rename\u00a0keep", "RENAME\tKEEP", "rename - keep", "rename/keep", "rename_keep_end", "rename=keep",
+    "keep:rename", "KEEP-RENAME", "re\u200bname:keep", "rename:ke\u200dep", "\uff52\uff45\uff4e\uff41\uff4d\uff45:keep",
+    "rename:keep-begin rename:keep-end", "# rename: keep", "<!-- rename:keep-begin -->", "// rename  keep", "rename\n:keep",
+    "rename\nkeep", "rename:" + " " * 30 + "keep", "rename\n\n\n:\nkeep", "rename1keep", "rename:\u00adkeep", "rename\u202e:keep",
+    "r\u0435name:keep", "renam\u0435:k\u0435\u0435p", "RENAME__KEEP", "rename|keep", "rename;keep-begin"
+]
+
+
+@pytest.mark.parametrize("text", SPELLINGS)
+def test_every_marker_spelling_stops_both_tools(text):
+    with pytest.raises(lib.KeepRegionError):
+        lib.transform_text("x\n" + text + "\ny\n", NM, "docs/a.md")
+    with pytest.raises(lib.KeepRegionError):
+        list(lib.text_violations("x\n" + text + "\ny\n", NM, "docs/a.md"))
+
+
+def test_a_stop_names_the_line():
     with pytest.raises(lib.KeepRegionError) as e:
-        lib.transform_text(text, NM, "tail")
-    assert msg in str(e.value)
-    with pytest.raises(lib.KeepRegionError) as e2:
-        list(lib.text_violations(text, NM, "tail"))
-    assert msg in str(e2.value)
+        lib.transform_text("a\nb\n# rename:keep\n", NM, "docs/a.md")
+    assert "docs/a.md:3" in str(e.value)
 
 
-def test_valid_markers_still_work():
-    src = "trio_guard\n# rename:keep-begin\ntrio_guard\n# rename:keep-end\nx = 'trio'  # rename:keep\ntrio_guard\n"
-    assert lib.transform_text(src, NM, "a.py") == ("atrio_guard\n# rename:keep-begin\ntrio_guard\n# rename:keep-end\n"
-                                                    "x = 'trio'  # rename:keep\natrio_guard\n")
-    assert not list(lib.text_violations("# rename:keep-begin\ntrio\n# rename:keep-end\n", NM, "a.py"))
+def test_no_marker_is_valid_any_more():
+    src = "trio_guard\n# rename:keep-begin\ntrio_guard\n# rename:keep-end\n"
+    with pytest.raises(lib.KeepRegionError):
+        lib.transform_text(src, NM, "a.py")
 
 
-def test_an_unclosed_marker_stops_the_script(repo, tmp_path):
-    (repo / "docs" / "m.md").write_text("trio_guard\n# rename:keep-begin\ntrio_guard\n")
+def test_prose_without_both_words_is_fine():
+    assert lib.transform_text("We rename the file and keep nothing.\nKeep this. Rename that\n", NM, "a.md")
+
+
+def test_a_marker_in_a_tracked_file_stops_the_script_before_any_write(repo, tmp_path):
+    (repo / "docs" / "m.md").write_text("trio_guard\n# rename:keep\ntrio_guard\n")
     git(repo, "add", "-A")
     before = snapshot(repo)
     assert rn.main(["--repo", str(repo), "--patch-out", str(tmp_path / "g.patch")]) == 2
     assert snapshot(repo) == before
     with pytest.raises(lib.KeepRegionError):
         lib.check_repo(repo, lib.NameMap.load())
+
+
+def test_the_rename_tools_themselves_are_exempt_from_the_stop(repo, tmp_path):
+    (repo / "tools" / "rename" / "n.md").write_text("rename:keep and RENAME KEEP\n")
+    git(repo, "add", "-A")
+    assert run(repo, tmp_path / "g.patch") == 0
+    assert not any("tools/rename" in b for b in lib.check_repo(repo, lib.NameMap.load()))
+
+
+def test_history_is_exempt_from_the_stop(repo, tmp_path):
+    (repo / "board" / "decisions" / "z.md").write_text("rename:keep\n")
+    (repo / "docs" / "consults" / "c.md").write_text("rename:keep\n")
+    git(repo, "add", "-A")
+    assert run(repo, tmp_path / "g.patch") == 0
 
 
 def test_longer_protected_patterns_come_first():
@@ -487,7 +526,6 @@ def test_still_silent_forms_are_flagged(text):
 
 
 def test_a_markdown_reference_definition_passes():
-    assert not list(lib.text_violations("[ATRIO]: https://example.invalid/atrio\nsee [ATRIO] here?", NM)) == [] or True
     assert not list(lib.text_violations("[ATRIO]: https://example.invalid/atrio", NM))
     assert list(lib.text_violations("see [ATRIO] here", NM))
 
@@ -571,3 +609,66 @@ def test_a_tracked_image_name_is_still_renamed_and_checked(repo, tmp_path):
     assert run(repo, tmp_path / "g.patch") == 0
     assert (repo / "atrio_LOGO.jpg").read_bytes() == b"\xff\xd8\x00\x00"
     assert not (repo / "CEO-Trio_LOGO.jpg").exists()
+
+
+# one line model in both tools: a CR, a form feed or U+2028 is not a line break
+@pytest.mark.parametrize("sep", ["\r", "\x0c", "\u2028", "\x0b", "\x1c"])
+def test_one_line_model_in_both_tools(repo, tmp_path, sep):
+    text = "trio_guard" + sep + "plain" + sep + "x = 'trio'" + sep
+    assert [b for b, _ in lib.split_lines(text)] == [text]
+    (repo / "docs" / "odd.md").write_bytes(text.encode("utf-8"))
+    git(repo, "add", "-A")
+    assert run(repo, tmp_path / "g.patch") == 0
+    out = (repo / "docs" / "odd.md").read_bytes().decode("utf-8")
+    assert out == "atrio_guard" + sep + "plain" + sep + "x = 'atrio'" + sep
+    assert not [b for b in lib.check_repo(repo, NM) if "odd.md" in b]  # what the script wrote passes the check
+
+
+def test_crlf_is_one_ending_and_survives():
+    src = "trio_guard\r\nx\r\n"
+    assert [(b, e) for b, e in lib.split_lines(src)] == [("trio_guard", "\r\n"), ("x", "\r\n")]
+    assert lib.transform_text(src, NM, "a.md") == "atrio_guard\r\nx\r\n"
+
+
+# the article: the script fixes what it can see on one line; the check also finds what it cannot
+ARTICLE_FIXED = {
+    "a  `/trio`": "an  `/atrio`", "a\t/trio": "an\t/atrio", "a **/trio**": "an **/atrio**", "a [/trio](x)": "an [/atrio](x)",
+    'a "/trio"': 'an "/atrio"', "A  `/trio`": "An  `/atrio`", "a /ceo-trio-tl": "an /atrio-tl",
+}
+
+
+@pytest.mark.parametrize("src,want", ARTICLE_FIXED.items())
+def test_the_article_rule_covers_spaces_tabs_and_markup(src, want):
+    out = lib.transform_text(src, NM, "docs/a.md")
+    assert out == want
+    assert not list(lib.text_violations(out, NM, "docs/a.md"))
+
+
+@pytest.mark.parametrize("text", ["a /atrio", "a  /atrio", "a\t/atrio", "A `/atrio`", "a **/atrio**", "a [/atrio]", 'a "/atrio"',
+                                  "a\n/atrio", "a\n\n`/atrio`", "a   \n  /atrio"])
+def test_the_check_finds_a_before_the_new_command(text):
+    assert list(lib.text_violations(text, NM, "docs/a.md")), text
+
+
+@pytest.mark.parametrize("text", ["an /atrio", "An `/atrio`", "a data /atrio", "a /compaction-roleopt", "area /atrio", "ba /atrio"])
+def test_the_check_passes_a_correct_article(text):
+    assert not list(lib.text_violations(text, NM, "docs/a.md")), text
+
+
+def test_a_line_break_between_article_and_command_is_left_for_a_human():
+    src = "use a\n/trio window\n"
+    out = lib.transform_text(src, NM, "docs/a.md")
+    assert out == "use a\n/atrio window\n"  # the script cannot see across a line
+    assert list(lib.text_violations(out, NM, "docs/a.md"))  # the check does
+
+
+@pytest.mark.parametrize("src,want", [("return CEOTrio", "return atrio"), ("CEOTrio[0]", "atrio[0]"), ("@CEOTrio", "@atrio"),
+                                      ("CEOTrio2", "atrio2"), ("trioGuard", "atrioGuard"), ("trioguard", "atrioguard")])
+def test_more_code_forms(src, want):
+    assert lib.transform_text(src, NM, "x.py") == want
+    assert not list(lib.text_violations(want, NM, "x.py"))
+
+
+@pytest.mark.parametrize("text", ["CEOTrios", "trioGuard", "trioguard", "triopaths"])
+def test_the_check_finds_these_joined_forms(text):
+    assert list(lib.text_violations(text, NM)), text
