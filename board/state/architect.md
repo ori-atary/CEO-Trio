@@ -66,15 +66,18 @@ name a file outside the repository by a placeholder, never a machine path.
   `docs/harness-facts.md` record it. The drill's own record is in N5's runbook,
   `docs/atrio-cutover-runbook.md`, on its branch under review: when it merges, cite it from the section, keep it
   true and link it from the migration page. A10 (the standard ties role names to a folder name) is item 19, P2.
-- Coming, from the TL: lane N6 moves a refusal of shell writes to governing paths into the guard (redirect,
-  tee, cp, mv and the PowerShell forms), with a short section for `docs/trio-guard.md` from its worker. Check
-  that section against the code when it lands; it changes the "Named limits" and the "Locked out" sentence
-  that a shell command is not covered.
+- Lane N6 merged (`a11ea75`: the guard refuses plain shell writes to protected paths). Its section in
+  `docs/trio-guard.md` was read against the code and holds; one sentence tightened (`603cbe3`).
+- `docs/harness-facts.md` has cited rows for the hook matcher, frontmatter hooks, `onFailure` and `env`
+  (`888c3c7`), asked for by the review of lane N3+D, and four open questions. If the TL runs the fixture test I
+  advised, move its results into the facts table.
 - No sub-agents running.
 
 ## Messages received, not yet handled
 
 ## Messages sent, not yet acknowledged
+- `ceo-trio-20261211-4/architect/7` to the TL: the matcher rows, three open points and a one-run test to settle
+  them before arming.
 
 ## Message ids handled since the last hand-over
 - `ceo-trio-20261211-1/3` (the TL's consult): answered by file and acked.
