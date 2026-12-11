@@ -48,7 +48,9 @@ building.
 - **`ceo-trio-20261211-3` (board contract; $80).** S is merged. V2 is building. K, T', D and R' fold into the lanes
   above.
 - **Spend** read about 05:00: about $118 across all three briefs (the TL window plus 28 sub-agents; approximate).
-  Brief 1 projects near its $160 alarm. Ask the TL for a per-brief split at its next report.
+  The TL's split, apportioned and approximate: brief 1 about $79, projected $135 of $180, with the alarm at the
+  first second-round FAIL on A2 or C; brief 2 about $32, projected $170 of $200; brief 3 about $8, projected $40 of
+  $80.
 - **Taffine:** its CTO's note was read where it lives. Adopted: estimates as ranges with $ derived, light estimates
   for S, close-time measures (brief 3 `/5`), and eight `/trio` adoption rules (brief 2 `/3`). Taffine was thanked;
   nothing is asked of it until M1.
