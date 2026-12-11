@@ -72,6 +72,24 @@ settles it.
 | When `CLAUDE_CONFIG_DIR` is set, are user skills and settings loaded from that folder? The docs read name the variable and no more. | the installer; an isolated adoption run |
 | Which form of `file_path` does a PreToolUse hook receive: the path as the model wrote it, or the path the tool will write? | the guards' path handling |
 
+## Claimed by a live test, under review
+
+Lane A2 of brief `ceo-trio-20261211-1` (the guards) reports these from its live tests: Claude Code 2.1.345, Windows,
+headless runs in `bypassPermissions`, in a fixture outside the repository. Its branch is not reviewed or merged
+yet, so nothing may rely on them. When the lane merges, each moves into the table of facts, and the open questions
+it answers are closed.
+
+| Claim | Open question it would answer |
+|---|---|
+| A PreToolUse hook that exits 2 blocks the call | exit code 2 in `bypassPermissions` |
+| A hook command sees a variable set in a settings file's `env` block | settings `env` and hook commands |
+| For a sub-agent working in a worktree, `CLAUDE_PROJECT_DIR` is the main checkout | `CLAUDE_PROJECT_DIR` in a worktree |
+| Inside a sub-agent, the hook input's `session_id` is its parent's | a sub-agent's `session_id` |
+| `onFailure: block` blocks the call when the hook fails to start and when it times out; without it the call proceeds | `onFailure: block` |
+| PreToolUse's `file_path` is an absolute drive path with backslashes, whatever form the model wrote | the form of `file_path` |
+| A skill's frontmatter hooks do not apply inside a sub-agent | already a fact above, from an earlier live test |
+| A worktree the harness makes for `isolation: worktree` lives under `.claude/worktrees/` | none; new |
+
 ## A trap when testing on Windows
 
 This one is Git Bash, not Claude Code. Git Bash rewrites an argument that starts with `/`, such as a typed
