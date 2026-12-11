@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="skills/trio/STANDARD.md"><img src="https://img.shields.io/badge/Standard-v2.1-blue" alt="Standard"></a>
+  <a href="skills/atrio/STANDARD.md"><img src="https://img.shields.io/badge/Standard-v2.1-blue" alt="Standard"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-green" alt="License"></a>
   <img src="https://img.shields.io/badge/Reference-Claude%20Code-orange" alt="Claude Code">
   <img src="https://img.shields.io/badge/Status-Experimental-yellow" alt="Experimental">
@@ -18,7 +18,7 @@
 <p align="center">
   <a href="#getting-started">Getting Started</a> |
   <a href="#the-organisation">Architecture</a> |
-  <a href="skills/trio/STANDARD.md">The Standard</a> |
+  <a href="skills/atrio/STANDARD.md">The Standard</a> |
   <a href="#persistence-and-context-management">Persistence</a> |
   <a href="#known-limitations">Limitations</a>
 </p>
@@ -44,12 +44,12 @@ project knowledge across tasks and context compactions.
 You remain responsible for the vision, direction and consequential
 decisions. The organisation handles the execution.
 
-CEO Trio provides a canonical operating standard and a
+ATRIO provides a canonical operating standard and a
 Claude Code reference implementation that can establish,
 audit and maintain this organisation within an existing
 software project.
 
-This repository is itself being developed using CEO Trio.
+This repository is itself being developed using ATRIO.
 
 Created by [Ori Atary](https://github.com/ori-atary).
 
@@ -71,7 +71,7 @@ I do not think the answer is to use AI less. I think we need to learn how to use
 
 To me, what matters is building valuable things that reflect our real intentions, judgment and influence. I want to benefit from the full power of AI while remaining connected to what I am creating, understanding the important decisions behind it and being able to challenge them.
 
-This is what led me to develop CEO Trio.
+This is what led me to develop ATRIO.
 
 ## The idea
 
@@ -101,10 +101,10 @@ The Claude Code reference implementation is built around two skills.
 
 | Skill                                                       | Responsibility                                                                    |
 | ----------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| [`/trio`](skills/trio/SKILL.md)                             | Establish, audit and govern a project's engineering organisation.                 |
+| [`/atrio`](skills/atrio/SKILL.md)                             | Establish, audit and govern a project's engineering organisation.                 |
 | [`/compaction-roleopt`](skills/compaction-roleopt/SKILL.md) | Configure context monitoring, controlled handovers and in-place session recovery. |
 
-You normally start with `/trio`. It configures the organisation and invokes `/compaction-roleopt` as part of the setup.
+You normally start with `/atrio`. It configures the organisation and invokes `/compaction-roleopt` as part of the setup.
 
 ### 1. Prerequisites
 
@@ -116,14 +116,14 @@ You will need:
 - Git.
 - Python and pytest for the context gauge and its tests.
 - Git Bash for the reference hook configuration.
-- A Git repository to which you want to introduce CEO Trio.
+- A Git repository to which you want to introduce ATRIO.
 - An installation profile describing your local environment.
 
-CEO Trio relies on specific Claude Code capabilities, particularly persistent sessions, sub-agents, hooks, context compaction and communication between sessions.
+ATRIO relies on specific Claude Code capabilities, particularly persistent sessions, sub-agents, hooks, context compaction and communication between sessions.
 
 See [Harness facts](docs/harness-facts.md) for verified behaviours, version dependencies and open technical questions.
 
-### 2. Install CEO Trio
+### 2. Install ATRIO
 
 Clone the repository:
 
@@ -136,7 +136,7 @@ Create the local configuration directories if they do not already exist:
 
 ```powershell
 New-Item -ItemType Directory -Force "$HOME\.claude\skills"
-New-Item -ItemType Directory -Force "$HOME\.claude\ceo-trio"
+New-Item -ItemType Directory -Force "$HOME\.claude\atrio"
 ```
 
 Run the installer:
@@ -149,11 +149,11 @@ The installer links the two skills into your personal Claude Code skills directo
 
 ```text
 ~/.claude/skills/
-    trio/
+    atrio/
     compaction-roleopt/
 ```
 
-On Windows, these are directory junctions pointing to the cloned CEO Trio repository.
+On Windows, these are directory junctions pointing to the cloned ATRIO repository.
 
 Existing conflicting skill installations are backed up rather than silently overwritten.
 
@@ -164,7 +164,7 @@ Keep this installation checkout on the `main` branch. Since the installed skills
 The current implementation expects a private installation profile at:
 
 ```text
-~/.claude/ceo-trio/LOCAL.md
+~/.claude/atrio/LOCAL.md
 ```
 
 This file describes your local environment, including:
@@ -177,7 +177,7 @@ This file describes your local environment, including:
 
 The installer does not currently generate this file automatically. First-time profile configuration is still a manual step.
 
-The required configuration is described in the [standard](skills/trio/STANDARD.md) and the two skill definitions.
+The required configuration is described in the [standard](skills/atrio/STANDARD.md) and the two skill definitions.
 
 Keep personal paths, credentials and private configuration out of public repositories.
 
@@ -193,7 +193,7 @@ claude
 Inside Claude Code, run:
 
 ```text
-/trio
+/atrio
 ```
 
 If the project does not already have a Trio, the skill studies its:
@@ -210,11 +210,11 @@ The generated configuration includes the three leadership roles, their context h
 
 A fresh reviewer checks the result against the canonical standard.
 
-At the end, `/trio` reports what was configured, which mechanisms have been verified, and the three commands needed to launch your leadership sessions.
+At the end, `/atrio` reports what was configured, which mechanisms have been verified, and the three commands needed to launch your leadership sessions.
 
 ### 5. Launch the organisation
 
-Open three terminal windows and use the launch commands provided by `/trio`.
+Open three terminal windows and use the launch commands provided by `/atrio`.
 
 Each window runs its respective project-specific role:
 
@@ -242,7 +242,7 @@ You remain available for meaningful decisions, rather than managing each operati
 
 ### 7. Audit an existing organisation
 
-Running `/trio` again in a project with an existing Trio initiates an audit.
+Running `/atrio` again in a project with an existing Trio initiates an audit.
 
 The skill identifies deviations from the canonical standard, prepares a report and waits for the CEO's approval before applying corrections.
 
@@ -250,7 +250,7 @@ This provides an upgrade path for existing organisations as the standard evolves
 
 ## The organisation
 
-CEO Trio consists of one human CEO, three persistent leadership agents, and workers and reviewers instantiated as needed.
+ATRIO consists of one human CEO, three persistent leadership agents, and workers and reviewers instantiated as needed.
 
 ```mermaid
 flowchart TD
@@ -435,7 +435,7 @@ One of the things I find particularly important is that a review should not begi
 
 A reviewer can spend a significant amount of time improving an implementation that should never have existed in the first place.
 
-For that reason, CEO Trio divides the review into two stages.
+For that reason, ATRIO divides the review into two stages.
 
 ### Stage 1: Value and placement
 
@@ -486,7 +486,7 @@ Sometimes the right engineering decision is to write more code. Sometimes it is 
 
 ## Persistence and context management
 
-Persistence is one of the central ideas behind CEO Trio.
+Persistence is one of the central ideas behind ATRIO.
 
 The more a role works with a project, the more it learns about its architecture, decisions, limitations and history. That accumulated understanding is valuable, but it cannot depend entirely on a conversation window.
 
@@ -536,7 +536,7 @@ state, undergoes context compaction, reconstructs its
 understanding and resumes work within the same session.
 
 
-<img width="1800" height="900" alt="ceo-trio-context-lifecycle-technical" src="https://github.com/user-attachments/assets/e3a34467-54de-418e-9e86-cc82d8419aae" />
+<img width="1800" height="900" alt="atrio-context-lifecycle-technical" src="https://github.com/user-attachments/assets/e3a34467-54de-418e-9e86-cc82d8419aae" />
 
 
 The illustration is conceptual, not recorded telemetry.
@@ -557,7 +557,7 @@ Runtime session ownership is maintained separately from institutional knowledge.
 
 This distinction allows a role's accumulated knowledge to survive even when its underlying session needs to be replaced.
 
-The surrounding harness is responsible for supporting the actual persistence behaviour. CEO Trio does not assume that every agent environment provides the same guarantees.
+The surrounding harness is responsible for supporting the actual persistence behaviour. ATRIO does not assume that every agent environment provides the same guarantees.
 
 See [Harness facts](docs/harness-facts.md) and [Seat files](docs/seat-files.md) for the technical details.
 
@@ -567,7 +567,7 @@ A persistent agentic organisation is, in practice, a distributed system whose pa
 
 Sessions can disappear. Messages can be delayed or duplicated. Reviews can become outdated. Multiple agents can operate on shared resources.
 
-CEO Trio treats these as engineering problems rather than problems that can always be solved by writing better prompts.
+ATRIO treats these as engineering problems rather than problems that can always be solved by writing better prompts.
 
 The standard defines mechanisms for:
 
@@ -630,7 +630,7 @@ The standard also establishes limits on autonomous learning. Agents can improve 
 
 ## The standard and its implementation
 
-The canonical [CEO Trio Standard](skills/trio/STANDARD.md) defines the organisation, its authority, engineering process, governance and recovery mechanisms.
+The canonical [ATRIO Standard](skills/atrio/STANDARD.md) defines the organisation, its authority, engineering process, governance and recovery mechanisms.
 
 It separates three layers.
 
@@ -657,7 +657,7 @@ Different environments may provide different levels of enforcement and reliabili
 ## Repository structure
 
 ```text
-CEO-Trio/
+atrio/
 ├── README.md
 ├── LICENSE
 ├── NOTICE
@@ -665,7 +665,7 @@ CEO-Trio/
 ├── install.ps1
 │
 ├── skills/
-│   ├── trio/
+│   ├── atrio/
 │   │   ├── SKILL.md
 │   │   └── STANDARD.md
 │   │
@@ -689,11 +689,11 @@ The two skills establish and maintain it.
 
 The supporting implementation provides the practical mechanisms, while the tests and technical documentation help establish what can actually be relied upon.
 
-The `.claude` and `board` directories also reflect the organisation used to develop CEO Trio itself.
+The `.claude` and `board` directories also reflect the organisation used to develop ATRIO itself.
 
 ## What success looks like
 
-My objective with CEO Trio is to maximise sustained product value per unit of human attention, time and money, without compromising correctness, security or maintainability.
+My objective with ATRIO is to maximise sustained product value per unit of human attention, time and money, without compromising correctness, security or maintainability.
 
 The standard begins with a small set of operational measurements:
 
@@ -710,21 +710,21 @@ I also do not consider every human interaction to be overhead. Time spent unders
 
 The objective is not to remove the human from software engineering. It is to make human involvement more meaningful.
 
-## CEO Trio is built with CEO Trio
+## ATRIO is built with ATRIO
 
-This repository is itself being developed using the CEO Trio methodology.
+This repository is itself being developed using the ATRIO methodology.
 
 Its CTO, Architect, Team Lead, workers and reviewers operate according to the same standard that the project offers to others.
 
 This allows the project to serve as a practical testing ground for its own ideas, including persistent leadership, delegated execution, independent verification, controlled handovers and institutional learning.
 
-When the organisation encounters a problem while developing CEO Trio, that experience can inform future improvements.
+When the organisation encounters a problem while developing ATRIO, that experience can inform future improvements.
 
 I believe this is important. An operating model for engineering organisations should be challenged through actual engineering work, not only through theoretical discussion.
 
 ## Known limitations
 
-CEO Trio is an experimental engineering project.
+ATRIO is an experimental engineering project.
 
 There are several important limitations to understand before adopting it.
 
@@ -768,7 +768,7 @@ Other operating systems and agent environments should not be considered supporte
 
 ### Empirical validation
 
-CEO Trio originated from practical experimentation, but its effectiveness, economics and reliability require further measurement and independent validation.
+ATRIO originated from practical experimentation, but its effectiveness, economics and reliability require further measurement and independent validation.
 
 I do not currently claim that it is universally faster, cheaper or more reliable than alternative agentic development approaches.
 
@@ -780,8 +780,8 @@ The organisational philosophy is established. My intention is to evolve it based
 
 ### Available
 
-- [x] Canonical CEO Trio operating standard.
-- [x] `/trio` organisation setup and audit skill.
+- [x] Canonical ATRIO operating standard.
+- [x] `/atrio` organisation setup and audit skill.
 - [x] `/compaction-roleopt` lifecycle management skill.
 - [x] Context gauge implementation and tests.
 - [x] Windows skill-linking installer.
@@ -820,9 +820,9 @@ Areas where contributions would be particularly valuable include:
 
 Criticism is welcome. I would rather discover a fundamental problem with the model than continue developing it around a flawed assumption.
 
-If you try CEO Trio, I would love to hear what worked, what failed and what you would do differently.
+If you try ATRIO, I would love to hear what worked, what failed and what you would do differently.
 
-You can open an [issue](https://github.com/ori-atary/CEO-Trio/issues) or submit a pull request.
+You can open an [issue](https://github.com/ori-atary/atrio/issues) or submit a pull request.
 
 ## A final thought
 
@@ -830,16 +830,16 @@ We have been given a technology that significantly expands what an individual ca
 
 I want to build things that matter to me, understand the important decisions behind them, influence their development and remain accountable for what I create.
 
-CEO Trio is my attempt to do that at a scale that would have been difficult to imagine only a few years ago.
+ATRIO is my attempt to do that at a scale that would have been difficult to imagine only a few years ago.
 
 ## Author
 
 [Ori Atary](https://github.com/ori-atary)
 
-Creator and maintainer of CEO Trio.
+Creator and maintainer of ATRIO.
 
 ## License
 
-CEO Trio is licensed under the [Apache License 2.0](LICENSE).
+ATRIO is licensed under the [Apache License 2.0](LICENSE).
 
 See [NOTICE](NOTICE) for third-party attribution.

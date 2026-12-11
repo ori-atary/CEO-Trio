@@ -48,8 +48,8 @@ class H:
         self.env.pop('CLAUDE_CODE_SESSION_ID', None)
 
     def set_profile(self, text: str) -> None:
-        (self.cfgdir / 'ceo-trio').mkdir(parents=True, exist_ok=True)
-        (self.cfgdir / 'ceo-trio' / 'LOCAL.md').write_text(text, 'utf-8')
+        (self.cfgdir / 'atrio').mkdir(parents=True, exist_ok=True)
+        (self.cfgdir / 'atrio' / 'LOCAL.md').write_text(text, 'utf-8')
 
     def raw(self, mode: str, sid: str, used: int | None = None, **more: Any) -> subprocess.CompletedProcess[bytes]:
         if used is not None:
@@ -196,8 +196,8 @@ def test_the_heading_level_and_a_later_heading_end_the_section(h: H) -> None:
 
 def test_config_dir_follows_the_environment_variable(h: H) -> None:
     other = h.tmp / 'other-cfg'
-    (other / 'ceo-trio').mkdir(parents=True)
-    (other / 'ceo-trio' / 'LOCAL.md').write_text(profile(values(window=2_000_000, autocompact=1_300_000)), 'utf-8')
+    (other / 'atrio').mkdir(parents=True)
+    (other / 'atrio' / 'LOCAL.md').write_text(profile(values(window=2_000_000, autocompact=1_300_000)), 'utf-8')
     h.set_profile(profile(values(window=1_000_000)))
     h.env['CLAUDE_CONFIG_DIR'] = str(other)
     boot(h)
@@ -380,7 +380,7 @@ Each seat's window is launched with its model and compaction value from the bloc
 
 
 def test_the_public_example_profile_section_is_read(h: H) -> None:
-    """A copy of the values section of skills/trio/LOCAL.example.md (lane I); no dependence on that branch."""
+    """A copy of the values section of skills/atrio/LOCAL.example.md (lane I); no dependence on that branch."""
     h.set_profile('# Local profile\n\nOwner and rules.\n\n' + EXAMPLE_SECTION)
     boot(h)
     assert h.said('post-tool', 'S', 10) == ''

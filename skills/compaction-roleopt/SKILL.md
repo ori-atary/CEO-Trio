@@ -4,19 +4,19 @@ description: >
   Compaction role optimisation: sets up, or verifies, the in-place hand-over cycle for a project's role windows (CTO,
   Architect, Team lead). At 60 % of context the role runs its old-to-new in place, Claude Code compacts it near 65 %
   into a pointer-only summary, and the window boots again as the same role from its state file, with no window
-  closed. Use when the CEO runs /compaction-roleopt, when /trio finishes, or when asked to make a project's roles
+  closed. Use when the CEO runs /compaction-roleopt, when /atrio finishes, or when asked to make a project's roles
   "hand over by themselves", "cycle in place" or "survive the night".
 ---
 
 # /compaction-roleopt
 
-The rules are in `../trio/STANDARD.md` §8; read it first. This skill installs them. Read
-`~/.claude/ceo-trio/LOCAL.md` for the machine's interpreter (`<PY>` below) and launch lines. Work from the project's
+The rules are in `../atrio/STANDARD.md` §8; read it first. This skill installs them. Read
+`~/.claude/atrio/LOCAL.md` for the machine's interpreter (`<PY>` below) and launch lines. Work from the project's
 main checkout; `<p>` is its folder name in lower case.
 
 ## 1. Find the roles
 - List `.claude/skills/<p>-cto`, `<p>-architect`, `<p>-tl` and their `-oldtonew` folders.
-- A role without its skill is not set up: run `/trio` first.
+- A role without its skill is not set up: run `/atrio` first.
 
 ## 2. The gauge: one per project, never two
 - **The project already has its own context gauge** with in-place support (an `in_place_roles` style config):

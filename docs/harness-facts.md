@@ -13,7 +13,7 @@ relying on one.
 |---|---|
 | A PreToolUse hook's `deny` blocks the call, even in `bypassPermissions` mode | live test |
 | Inside a sub-agent, PreToolUse input carries `agent_type` (the definition's name) and `agent_id`; in the main window both are absent | live test |
-| A skill's frontmatter `hooks` apply to the main window from its invocation on, and not to the sub-agents it spawns | live test; again on 2.1.345 (`docs/trio-guard.md`) |
+| A skill's frontmatter `hooks` apply to the main window from its invocation on, and not to the sub-agents it spawns | live test; again on 2.1.345 (`docs/atrio-guard.md`) |
 | Skill hooks end at `/clear` or `/resume`; survival across `/compact` is not documented | docs (hooks) |
 | A skill's frontmatter `hooks` use the same format as hooks in a settings file | docs (hooks reference, "Hooks in skills and agents"), read 2026-12-11 |
 | `disallowedTools: Bash(<pattern>)` in an agent definition removes the whole Bash tool | live test, docs |
@@ -50,13 +50,13 @@ relying on one.
 | Exit code 2 from a UserPromptSubmit hook rejects the prompt, and from a PreCompact hook blocks the compaction | docs (hooks reference, "Exit code 2", "PreCompact output"), read 2026-12-11 |
 | A command hook may run 600 seconds by default, 30 for UserPromptSubmit; at its timeout it is cancelled and its output discarded | docs (hooks reference, "Timeouts"), read 2026-12-11 |
 | `disable-model-invocation: true` in a skill's frontmatter: the model cannot invoke the skill, and its description is not in context. `user-invocable: false` is the reverse: only the model invokes it | docs (skills, "Control who invokes a skill"), read 2026-12-11 |
-| A PreToolUse hook that exits with code 2 blocks the call in `bypassPermissions` too, and the model sees its stderr | live test on 2.1.345 (`docs/trio-guard.md`, "Live test record") |
-| A hook command sees a variable set in a settings file's `env` block | live test on 2.1.345 (`docs/trio-guard.md`, "Live test record") |
-| For a sub-agent working in a worktree, `CLAUDE_PROJECT_DIR` is the main checkout, and the hook input's `cwd` is the worktree | live test on 2.1.345 (`docs/trio-guard.md`, "Live test record") |
-| Inside a sub-agent, the hook input's `session_id` is its parent's | live test on 2.1.345 (`docs/trio-guard.md`, "Live test record") |
-| A hook with `onFailure` set to `block` blocks the call when its command cannot start and when it times out; without it the call proceeds | live test on 2.1.345 (`docs/trio-guard.md`, "Live test record") |
-| PreToolUse's `file_path` is an absolute drive path with backslashes, whatever form the model wrote: relative, forward slashes or a Git Bash path | live test on 2.1.345 (`docs/trio-guard.md`, "Live test record") |
-| A worktree the harness makes for `isolation: worktree` lives under `.claude/worktrees/` | live test on 2.1.345 (`docs/trio-guard.md`, "Live test record") |
+| A PreToolUse hook that exits with code 2 blocks the call in `bypassPermissions` too, and the model sees its stderr | live test on 2.1.345 (`docs/atrio-guard.md`, "Live test record") |
+| A hook command sees a variable set in a settings file's `env` block | live test on 2.1.345 (`docs/atrio-guard.md`, "Live test record") |
+| For a sub-agent working in a worktree, `CLAUDE_PROJECT_DIR` is the main checkout, and the hook input's `cwd` is the worktree | live test on 2.1.345 (`docs/atrio-guard.md`, "Live test record") |
+| Inside a sub-agent, the hook input's `session_id` is its parent's | live test on 2.1.345 (`docs/atrio-guard.md`, "Live test record") |
+| A hook with `onFailure` set to `block` blocks the call when its command cannot start and when it times out; without it the call proceeds | live test on 2.1.345 (`docs/atrio-guard.md`, "Live test record") |
+| PreToolUse's `file_path` is an absolute drive path with backslashes, whatever form the model wrote: relative, forward slashes or a Git Bash path | live test on 2.1.345 (`docs/atrio-guard.md`, "Live test record") |
+| A worktree the harness makes for `isolation: worktree` lives under `.claude/worktrees/` | live test on 2.1.345 (`docs/atrio-guard.md`, "Live test record") |
 | Idle compaction: an interactive session with auto-compact on, on the one-hour prompt-cache lifetime, whose context has passed a threshold (200,000 tokens by default), is compacted about an hour after its last request, and the terminal shows a notice. The next message then sends the summary, not the history | docs (settings reference, `idleCompaction`; prompt caching, "Compacting the conversation"), read 2026-12-11 through the docs search, not the whole page |
 | `"idleCompaction": false` in any settings file turns idle compaction off, from 2.1.290; turning auto-compact off (`autoCompactEnabled`, or `DISABLE_AUTO_COMPACT` for one session) turns it off too. `CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS` sets the threshold. No CLI flag was found | docs (settings reference, `idleCompaction` and `autoCompactEnabled`; environment variables), read 2026-12-11 through the docs search; not tested |
 | A role window compacted while idle runs no turn by itself. The gauge's SessionStart line reaches the model with the next turn, and a peer session's message starts that turn | seen on 2026-12-11 with 2.1.345 installed: three role windows sat compacted for about two hours (backlog item 16), and two of them were then woken by a peer's message. Not a designed test |
@@ -87,8 +87,8 @@ relying on one.
 | `/reload-skills` scans the skill and command folders again, so skills added or changed on disk during the session become available; it reports how many were added or removed | docs (commands, the built-in commands table), read 2026-12-11 through the docs agent, so paraphrased. No version is named |
 | A skill folder may be a symbolic link to a folder elsewhere; the skill is read from the target and loaded once | docs (skills page), read 2026-12-11 through the docs agent, so paraphrased. Windows directory junctions are not mentioned; that they load at a session's start is seen daily on the reference machine |
 | When a personal skill and a project skill share a name, the personal one runs | docs (skills page), read 2026-12-11 through the docs agent, so paraphrased |
-| A session started one folder above a project does not run the hooks in that project's `.claude/settings.json`, for a Bash command, a Read of a project file by its path or a Write of one, and does not load the project's `CLAUDE.md` or `.claude/` | live test on 2.1.345, headless (`docs/trio-guard.md`, "Locked out") |
-| With `"disableAllHooks": true` in a project's `.claude/settings.local.json`, a session inside the project runs none of the hooks in the committed `.claude/settings.json`, and still loads `CLAUDE.md` | live test on 2.1.345, headless (`docs/trio-guard.md`, "Locked out") |
+| A session started one folder above a project does not run the hooks in that project's `.claude/settings.json`, for a Bash command, a Read of a project file by its path or a Write of one, and does not load the project's `CLAUDE.md` or `.claude/` | live test on 2.1.345, headless (`docs/atrio-guard.md`, "Locked out") |
+| With `"disableAllHooks": true` in a project's `.claude/settings.local.json`, a session inside the project runs none of the hooks in the committed `.claude/settings.json`, and still loads `CLAUDE.md` | live test on 2.1.345, headless (`docs/atrio-guard.md`, "Locked out") |
 
 ## Not documented, so not relied on until tested
 
@@ -100,8 +100,8 @@ settles it.
 | Do a skill's frontmatter hooks survive a compaction? | the role guard's re-arm |
 | Does a session continue its turn by itself after an automatic compaction? A live test on 2.1.340 says yes for a compaction during a turn; the docs are silent. After an idle compaction it does not (the facts table). | the hand-over in place |
 | After an idle compaction, does a finished sub-agent's notice start the turn, as a peer's message does? And do PreCompact and SessionStart (`compact`) fire for it as for any automatic compaction? The docs list idle compaction under PreCompact's `auto` matcher and say nothing of SessionStart; the gauge's SessionStart line did arrive in the case seen. | the hand-over in place (backlog item 16) |
-| Can a sub-agent invoke a skill that sets `disable-model-invocation`? The docs say only that such a skill is not preloaded into sub-agents. | the authority of `/trio` |
-| From a session started one folder above a project: does a shell `cd` into the project run the project's hooks? A Bash command, a Read and a Write by path do not (the facts table) | the road back from a broken guard (`docs/trio-guard.md`, "Locked out") |
+| Can a sub-agent invoke a skill that sets `disable-model-invocation`? The docs say only that such a skill is not preloaded into sub-agents. | the authority of `/atrio` |
+| From a session started one folder above a project: does a shell `cd` into the project run the project's hooks? A Bash command, a Read and a Write by path do not (the facts table) | the road back from a broken guard (`docs/atrio-guard.md`, "Locked out") |
 | Does a running session pick up a skill that is newly linked into the personal skills folder, by a junction or a symbolic link, without `/reload-skills`? The docs say a watcher sees a skill that is added, and do not say whether it sees a new link | the rename's cut-over: running the new skill in the window that installed it (lane N5 rehearses it) |
 | When `CLAUDE_CONFIG_DIR` is set, are user skills and settings loaded from that folder? The docs read name the variable and no more. | the installer; an isolated adoption run |
 

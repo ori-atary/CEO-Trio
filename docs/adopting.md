@@ -1,6 +1,6 @@
-# Adopting CEO Trio: install, status and layout
+# Adopting ATRIO: install, status and layout
 
-The README says why CEO Trio exists and how to start ("Getting started"). This page holds the detail an adopter
+The README says why ATRIO exists and how to start ("Getting started"). This page holds the detail an adopter
 needs around that: how to install it, what is built today and what is not, and where things live. It is kept by the
 Architect and changes with every merge.
 
@@ -21,10 +21,10 @@ Architect and changes with every merge.
 2. **Run the installer** from the checkout, with the Python you want the tools to use:
    `<python> install.py` (on Windows also `.\install.ps1 -Python <python>`, which calls it). It checks first, prints
    its plan, then acts; a failed check changes nothing. Add `--dry-run` to see the plan only.
-3. **Edit the installation profile,** `ceo-trio/LOCAL.md` in your Claude Code config folder (`~/.claude`, or the
-   folder `CLAUDE_CONFIG_DIR` names). The installer creates it from `skills/trio/LOCAL.example.md` when you have
+3. **Edit the installation profile,** `atrio/LOCAL.md` in your Claude Code config folder (`~/.claude`, or the
+   folder `CLAUDE_CONFIG_DIR` names). The installer creates it from `skills/atrio/LOCAL.example.md` when you have
    none, with your interpreter filled in, and never edits one that exists. It is private and stays out of every
-   repository. The skills read it from `~/.claude/ceo-trio/LOCAL.md` (their text names that path, not yet the
+   repository. The skills read it from `~/.claude/atrio/LOCAL.md` (their text names that path, not yet the
    config-folder variable), so with another config folder they still read the home one. Replace the `<...>`
    placeholders. It holds:
    - who the owner is and how they want to be told things;
@@ -34,10 +34,10 @@ Architect and changes with every merge.
      confirmed them; the model must have a 1,000,000-token window and Claude Code must be 2.1.340 or later). The
      launch line is `claude --model <id> --autocompact <tokens>`, then the role's command;
    - measured prices, and the harness behaviours verified on that machine.
-4. **In the project you want to run,** open Claude Code at its root and run `/trio`. The README's "Getting started"
+4. **In the project you want to run,** open Claude Code at its root and run `/atrio`. The README's "Getting started"
    takes it from there.
 
-**What the installer does, exactly.** It links `skills/trio` and `skills/compaction-roleopt` into `skills/` of the
+**What the installer does, exactly.** It links `skills/atrio` and `skills/compaction-roleopt` into `skills/` of the
 config folder: a directory junction on Windows (no privilege needed), a symbolic link elsewhere. It creates the
 profile if none exists. It changes nothing else: no settings, no hooks, no other skill. It prints what it changed.
 
@@ -70,7 +70,7 @@ than 2.1.340, the lowest verified, is a warning), and on Windows Git for Windows
 | a link to this checkout | no change | removes it |
 | a real folder, or a link elsewhere | refuses, changes nothing, exits non-zero | leaves it, says so |
 
-`--replace` moves what is in the way to `ceo-trio/backup-<date-time>/` in the config folder, then links. It is also
+`--replace` moves what is in the way to `atrio/backup-<date-time>/` in the config folder, then links. It is also
 the way to upgrade a copied install made by the old script. Running the installer again is safe.
 
 **What the link means.** The skills on the machine are this checkout's files, not a copy.
@@ -120,13 +120,13 @@ Nothing here is called built before it is merged and its tests pass.
 
 | Part | State |
 |---|---|
-| The standard, v2.2 (`skills/trio/STANDARD.md`) | Published. v2.2 added the board contract, §13, on 2026-12-11. |
-| The board contract in practice (STANDARD §13) | Not adopted yet, here or by `/trio`. This repository's board still has three roles writing the backlog, no page for the CEO and no cap check. |
-| `/trio`: set up or audit a project's trio | Published. Its audit of an older trio has not been run in an adopting project yet. |
+| The standard, v2.3 (`skills/atrio/STANDARD.md`) | Published. v2.2 added the board contract, §13, on 2026-12-11. |
+| The board contract in practice (STANDARD §13) | Not adopted yet, here or by `/atrio`. This repository's board still has three roles writing the backlog, no page for the CEO and no cap check. |
+| `/atrio`: set up or audit a project's trio | Published. Its audit of an older trio has not been run in an adopting project yet. |
 | `/compaction-roleopt` and the context gauge | Built and tested. The hand-over cycle ran end to end on 2026-12-10. Since 2026-12-11 the gauge reads each seat's capacity from the installation profile, says once in the window when it fails, and has a `status` command. See `docs/gauge-failures.md`. The cycle's end-to-end check on the current Claude Code version is in progress. |
 | Seat files, written by the gauge | Built and tested; merged on 2026-12-11. See `docs/seat-files.md`. |
-| The path-class module (`tools/trio_paths.py`) | Built and tested; merged on 2026-12-11. It decides whether a path is governing, CEO-gated, code or docs, for the guards and the merge tool. See `docs/path-classes.md`. |
-| The role guard and the sub-agent guard (`tools/trio_guard.py`) | Built and tested; merged on 2026-12-11, with a live-test record from a fixture project. **Not armed** in this repository or anywhere else: arming changes governing files, which waits for the CEO's `/trio` window. Until then the roles' limits are policy the roles keep themselves. See `docs/trio-guard.md`. |
+| The path-class module (`tools/atrio_paths.py`) | Built and tested; merged on 2026-12-11. It decides whether a path is governing, CEO-gated, code or docs, for the guards and the merge tool. See `docs/path-classes.md`. |
+| The role guard and the sub-agent guard (`tools/atrio_guard.py`) | Built and tested; merged on 2026-12-11, with a live-test record from a fixture project. **Not armed** in this repository or anywhere else: arming changes governing files, which waits for the CEO's `/atrio` window. Until then the roles' limits are policy the roles keep themselves. See `docs/atrio-guard.md`. |
 | The installer (`install.py`, with `install.ps1` as a Windows wrapper) | Built and tested; merged on 2026-12-11. See "Install" above. |
 | The merge tool | Not built. Merges follow the standard's conditions by hand, as the project profile describes. |
 | Measurement and the spend gate | Not built. |
@@ -152,18 +152,18 @@ of the questions still open.
 ```
 README.md                    the vision, written by the CEO
 skills/                      what install.py links into ~/.claude/skills
-  trio/
+  atrio/
     STANDARD.md              the standard: the organisation, its authority and its process
     LOCAL.example.md         the public example of the installation profile
-    SKILL.md                 /trio: sets a project up to the standard, or audits it
+    SKILL.md                 /atrio: sets a project up to the standard, or audits it
   compaction-roleopt/
     SKILL.md                 /compaction-roleopt: installs the in-place hand-over cycle
     roleopt_gauge.py         the context gauge and the seat claim: one hook script for every project
     test_roleopt_*.py        its tests
 tools/                       the repository's own tools
-  trio_paths.py              path classes, for the guards and the merge tool
-  trio_guard.py              the role guard and the sub-agent guard, called from hooks
-  test_trio_*.py             their tests
+  atrio_paths.py             path classes, for the guards and the merge tool
+  atrio_guard.py             the role guard and the sub-agent guard, called from hooks
+  test_atrio_*.py            their tests
   test_install.py            the installer's tests
 install.py                   the installer: links the two skills, creates the profile, --uninstall
 install.ps1                  Windows wrapper: takes the interpreter, calls install.py
@@ -173,7 +173,7 @@ docs/                        the architecture docs, kept by the Architect
   seat-files.md              the seat file: format, claim, lock, limits
   gauge-failures.md          the gauge: where its capacity comes from, and how a failure shows
   path-classes.md            how a path gets its class, and the named limits
-  trio-guard.md              the guards: each rule, its strength, the limits, the live-test record
+  atrio-guard.md             the guards: each rule, its strength, the limits, the live-test record
   standard-vs-readme.md      where the standard and the README disagree, for the CEO to decide
   architect-findings.md      the Architect's findings, for the CTO to rank
   migrating-to-atrio.md      the rename to ATRIO: what changes, how to move over and how to go back (planned)
@@ -187,12 +187,12 @@ board/                       the working record of this repository's own trio
 .claude/                     this repository's own trio, in the shape of STANDARD §12
   skills/                    the three role skills and their hand-over skills
   agents/                    the worker and reviewer definitions
-  trio.json                  path classes and write allowlists, for the guards
+  atrio.json                 path classes and write allowlists, for the guards
   roleopt.json               the roles the gauge watches
-  trio/PROFILE.md            the project profile: stack, commands, merge road, hard rules
+  atrio/PROFILE.md           the project profile: stack, commands, merge road, hard rules
 CLAUDE.md                    what every session in this repository reads first
 NOTICE, LICENSE              Apache-2.0, and the notice for the ideas adapted from Ponytail
 ```
 
-A project that adopts the standard gets its own `.claude/` and board from `/trio`, shaped like the ones above
+A project that adopts the standard gets its own `.claude/` and board from `/atrio`, shaped like the ones above
 (STANDARD §12). It does not copy `skills/`: those stay here and reach it through the link.

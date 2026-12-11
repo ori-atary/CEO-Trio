@@ -1,11 +1,11 @@
-# CEO Trio installation profile (example)
+# ATRIO installation profile (example)
 
-This is the public example of the installation profile. `install.py` copies it to `ceo-trio/LOCAL.md` in your Claude
+This is the public example of the installation profile. `install.py` copies it to `atrio/LOCAL.md` in your Claude
 Code config folder (`~/.claude`, or the folder `CLAUDE_CONFIG_DIR` names) when you have none, and fills in the
 interpreter you ran it with. It never edits a profile that exists. The real profile is private: keep it out of every
 repository.
 
-Everything marked `<...>` is a placeholder for you to replace. The skills (`/trio`, `/compaction-roleopt`) read the
+Everything marked `<...>` is a placeholder for you to replace. The skills (`/atrio`, `/compaction-roleopt`) read the
 prose of this file before they act. The `json` block under "Values the tools read" is the form the context gauge will
 read once the gauge change that adopts it has landed; until then it is a record that nothing yet reads.
 

@@ -29,8 +29,8 @@ def load() -> Any:
 
 
 @pytest.mark.parametrize('key, seat', [
-    ('ceo-trio-tl', 'tl'), ('ceo-trio-cto', 'cto'), ('ceo-trio-architect', 'architect'),
-    ('ceo-trio-tl-oldtonew', None), ('x-lead', None), ('tl', None), ('', None), ('a-b-TL', None)])
+    ('atrio-tl', 'tl'), ('atrio-cto', 'cto'), ('atrio-architect', 'architect'),
+    ('atrio-tl-oldtonew', None), ('x-lead', None), ('tl', None), ('', None), ('a-b-TL', None)])
 def test_mapping(key: str, seat: str | None) -> None:
     assert load().seat_of(key) == seat
 
@@ -40,7 +40,7 @@ class P:
         self.root = tmp / 'proj'
         (self.root / '.claude').mkdir(parents=True)
         (self.root / '.claude' / 'roleopt.json').write_text(json.dumps({'roles': KEYS}), 'utf-8')
-        self.seats = self.root / '.claude' / 'trio' / 'seats'
+        self.seats = self.root / '.claude' / 'atrio' / 'seats'
         self.env = dict(os.environ, CLAUDE_PROJECT_DIR=str(self.root),
                         ROLEOPT_STATE_DIR=str(tmp / 'state'), PYTHONIOENCODING='utf-8')
 

@@ -1,10 +1,10 @@
 """The trio's guards: a role guard and a sub-agent guard, both called from PreToolUse hooks.
 
-They stop drift and accidents, not a determined agent (STANDARD section 2). `docs/trio-guard.md` says, for each
+They stop drift and accidents, not a determined agent (STANDARD section 2). `docs/atrio-guard.md` says, for each
 rule, whether it is enforced (a file or Agent tool call is refused) or a drift guard (a command pattern).
 
-Entry points (the hook command: `"$TRIO_PY" -I "$CLAUDE_PROJECT_DIR/tools/trio_guard.py" <entry> <arg> || exit 2`)
-  role <skill>   the main window of a role, `<skill>` as a key of `write_allowlist` (for example ceo-trio-tl).
+Entry points (the hook command: `"$ATRIO_PY" -I "$CLAUDE_PROJECT_DIR/tools/atrio_guard.py" <entry> <arg> || exit 2`)
+  role <skill>   the main window of a role, `<skill>` as a key of `write_allowlist` (for example atrio-tl).
                  Held: I1, I2 (file writes only on the role's `write_allowlist`), I1 (the CTO and the Architect spawn
                  only `readonly_agent_types`), I6 (no governing or CEO-gated path), I8 (the call's session id must be
                  the seat file's).
@@ -13,19 +13,19 @@ Entry points (the hook command: `"$TRIO_PY" -I "$CLAUDE_PROJECT_DIR/tools/trio_g
 
 Behaviour
   - The hook input is JSON on stdin. The main checkout is `$CLAUDE_PROJECT_DIR`, never the session's cwd; the
-    config is `<main checkout>/.claude/trio.json`; the seat files are `<main checkout>/.claude/trio/seats/`.
+    config is `<main checkout>/.claude/atrio.json`; the seat files are `<main checkout>/.claude/atrio/seats/`.
   - A refusal prints a PreToolUse `deny` decision on stdout and exits 0. Anything unexpected (a crash, bad input)
     prints to stderr and exits 2, which blocks the call too: the guard fails closed.
   - Config missing, invalid or lacking what the rule needs: refuse. Never a default config.
-  - File paths go through trio_paths.to_repo_relative and classify. A path it cannot place is refused ("give a
+  - File paths go through atrio_paths.to_repo_relative and classify. A path it cannot place is refused ("give a
     full drive path"). A path outside the repository is not the guard's business for a role or a worker; for a
     reviewer it is the only place a write may go.
-  - Grants match with exact case (trio_paths.match_any exact=True); protection folds ASCII case.
+  - Grants match with exact case (atrio_paths.match_any exact=True); protection folds ASCII case.
   - Commands (Bash, PowerShell) are scanned for `git merge`, `git push` and the like. That is a drift guard: it
     reads the command text, and a determined agent gets past it.
 
 Importing: the hook runs this file with `-I`, so the file adds its own folder to sys.path before importing
-trio_paths. A test imports it as `import trio_guard` after adding `tools/` to sys.path.
+atrio_paths. A test imports it as `import atrio_guard` after adding `tools/` to sys.path.
 """
 import json
 import os
@@ -37,7 +37,7 @@ sys.dont_write_bytecode = True  # a hook must leave no __pycache__ in the checko
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import trio_paths as tp  # noqa: E402
+import atrio_paths as tp  # noqa: E402
 
 SEATS = ("cto", "architect", "tl")
 SPAWN_LIMITED = ("cto", "architect")  # roles whose Agent spawns are limited to readonly_agent_types
@@ -49,7 +49,7 @@ AGENT_TOOLS = ("Agent", "Task")
 MESSAGE_TOOLS = ("SendMessage",)
 REVIEWER_GIT_REFUSED = ("commit", "push", "merge", "rebase", "cherry-pick", "am", "revert",
                         "checkout", "reset", "switch", "restore", "stash", "clean")
-# An agent_type that trio.json does not name (general-purpose, a made-up type) gets the strictest rules: no
+# An agent_type that atrio.json does not name (general-purpose, a made-up type) gets the strictest rules: no
 # governing or CEO-gated write, no record folders, no merge, no push to the integration branch.
 UNNAMED_AGENT = {"no_write": ["governing", "ceo_gated"], "no_merge": True, "no_push_to": ["main"]}
 SHELLS = ("bash", "sh", "zsh", "dash", "pwsh", "powershell", "cmd", "eval")
@@ -69,16 +69,16 @@ class Refuse(Exception):
 
 def _config(root):
     try:
-        return tp.load_config(os.path.join(root, ".claude", "trio.json"))
+        return tp.load_config(os.path.join(root, ".claude", "atrio.json"))
     except tp.ConfigError as exc:
-        raise Refuse("the guard cannot read .claude/trio.json in the main checkout (%s); every guarded call is "
-                     "refused until it is fixed in a /trio window" % exc) from None
+        raise Refuse("the guard cannot read .claude/atrio.json in the main checkout (%s); every guarded call is "
+                     "refused until it is fixed in a /atrio window" % exc) from None
 
 
 def _patterns(config, section, key):
     table = config.get(section)
     if not isinstance(table, dict) or key not in table:
-        raise Refuse("trio.json has no %s.%s; the guard refuses" % (section, key))
+        raise Refuse("atrio.json has no %s.%s; the guard refuses" % (section, key))
     try:
         tp.check_patterns("%s.%s" % (section, key), table[key])
     except tp.ConfigError as exc:
@@ -118,7 +118,7 @@ def _check_seat(role, session_id, root):
     seat = seat_of(role)
     if seat is None:
         raise Refuse("role %r holds no seat (cto, architect or tl); the guard refuses" % role)
-    path = os.path.join(root, ".claude", "trio", "seats", seat + ".json")
+    path = os.path.join(root, ".claude", "atrio", "seats", seat + ".json")
     type_it = "type your role command (/%s) in this window to take the seat" % role
     record = None
     for attempt in range(SEAT_READ_TRIES):
@@ -317,7 +317,7 @@ def role_decide(role, hook, root):
             return  # outside the repository (memory, scratch): not the repository's allowlist
         cls = _class_of(rel, config)
         if cls == "governing":
-            raise Refuse("%s is a governing path: it changes only in a /trio window the CEO opens (I6)" % rel)
+            raise Refuse("%s is a governing path: it changes only in a /atrio window the CEO opens (I6)" % rel)
         if cls == "ceo_gated":
             raise Refuse("%s is a CEO-gated path: it changes only on a branch with the CEO's recorded go (I6)" % rel)
         if not tp.match_any(rel, allow, exact=True):
@@ -341,10 +341,10 @@ def role_decide(role, hook, root):
 def _entry(config, agent):
     table = config.get("sub_agents")
     if not isinstance(table, dict):
-        raise Refuse("trio.json has no sub_agents section; the guard refuses")
+        raise Refuse("atrio.json has no sub_agents section; the guard refuses")
     entry = table.get(agent)
     if entry is not None and not isinstance(entry, dict):
-        raise Refuse("trio.json sub_agents.%s is malformed; the guard refuses" % agent)
+        raise Refuse("atrio.json sub_agents.%s is malformed; the guard refuses" % agent)
     return entry
 
 
@@ -356,7 +356,7 @@ def _name_list(entry, key, agent):
         return [value]
     if isinstance(value, list) and all(isinstance(v, str) for v in value):
         return value
-    raise Refuse("trio.json sub_agents.%s.%s is malformed; the guard refuses" % (agent, key))
+    raise Refuse("atrio.json sub_agents.%s.%s is malformed; the guard refuses" % (agent, key))
 
 
 def subagent_decide(hook, root):
@@ -412,14 +412,14 @@ def subagent_decide(hook, root):
 
 def _deny(reason):
     return json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
-                                              "permissionDecisionReason": "trio guard: " + reason}})
+                                              "permissionDecisionReason": "atrio guard: " + reason}})
 
 
 def main(argv, stdin_text, env, out, err):
     """Run one hook call; return the exit code. 0 allows or denies (a deny decision printed); 2 blocks."""
     try:
         if len(argv) < 1 or argv[0] not in ("role", "subagent") or (argv[0] == "role") != (len(argv) == 2):
-            raise ValueError("usage: trio_guard.py role <skill> | trio_guard.py subagent")
+            raise ValueError("usage: atrio_guard.py role <skill> | atrio_guard.py subagent")
         hook = json.loads(stdin_text)
         if not isinstance(hook, dict):
             raise ValueError("hook input is not a JSON object")
@@ -440,7 +440,7 @@ def main(argv, stdin_text, env, out, err):
         out.write(_deny(str(refusal)) + "\n")
         return 0
     except Exception as exc:  # a crash must block, not pass
-        err.write("trio guard failed closed: %s: %s\n" % (type(exc).__name__, exc))
+        err.write("atrio guard failed closed: %s: %s\n" % (type(exc).__name__, exc))
         return 2
     return 0
 
