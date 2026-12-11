@@ -66,24 +66,34 @@ name a file outside the repository by a placeholder, never a machine path.
   `docs/harness-facts.md` record it. The drill's own record is in N5's runbook,
   `docs/atrio-cutover-runbook.md`, on its branch under review: when it merges, cite it from the section, keep it
   true and link it from the migration page. A10 (the standard ties role names to a folder name) is item 19, P2.
-- Lane N6 and its follow-up merged (`a11ea75`, `0b3d6bd`: the guard refuses plain shell writes to protected
-  paths). The section in `docs/trio-guard.md` holds against the code; one limit named (`cdbc365`): a folder
-  rename by `Rename-Item` or `ren` passes. Lane N6-fix (`issue/ceo-trio-20261211-4-guard-fix`) closes it: when
-  it merges, read the section against the code and drop the limit sentence if the lane left it. Finding A11 (the
-  suite takes a quarter of an hour, and every merge will run it) is ranked by the CTO (`aebdc29`).
-- Finding A8 gained a forward line: all seven compactions of the three role windows on 2026-12-11 were idle
-  ones, and the gauge's 60 % line has not fired here once. Pointer sent to the CTO as `/architect/8`.
-  Since then one window ran the whole cycle (line, hand-over, compaction at 617,714 tokens, re-boot): it held,
-  and A8 and `docs/harness-facts.md` record it. Pointer sent to the CTO as `/architect/9`.
-- From the TL: lane N2a-anchors merged (`82b82b2`; no page under `docs/` describes what it changed); lane N6-fix failed review on
-  `timeout claude ...` and its fold will change the guard doc's section on starting Claude before it merges.
-  The CEO's go puts the approved README live before the cut-over, with one temporary line (`d380d64`).
-- Not read into the docs yet: the CEO's rulings extending invisible text to control characters (`3234c25`) and
-  on who may start a Claude session (`9778747`). Check `docs/merge-tool.md`'s planned list against the first.
+- **FREEZE (the TL's `-4/tl/43`, confirmed by the CTO): `main` is frozen for code and docs at `56e9018` until the
+  cut-over (the morning of 2026-12-12, with the CEO). No `docs/**` commit until then; `board/**` is fine. A docs
+  fix that cannot wait goes to the TL to fold into the rename branch; the rest is the list below.**
+- Merged before the freeze: lanes N6, N6-tail, N6-fix (`3bcb50a`: the rename forms, and the guard's rule on who
+  may start Claude), N2a-anchors (`82b82b2`), N2b-tail (`56e9018`: the merge tool's allowed-text scan, guard
+  probe and main-only `board/**`), and the governing patch's tests (`1f270e7`). The README is live; its draft
+  under `docs/` is gone.
+- **To do in `docs/**` after the cut-over** (found by a read at `56e9018`, nothing serious enough to fold):
+  1. the guard doc, push through another program: it says a push is not recognised through `env -i` or `eval`;
+     tested, both are recognised (`iex`, `Invoke-Expression`, `Start-Process` and a variable are not, as it says);
+  2. the guard doc, the rename forms and "Starting Claude": tested true (4 rename forms, 23 start forms). Once
+     armed, this seat may not run any command holding the lowercase program name, so the Claude Code version is
+     read from a transcript's `version` field, not from the program;
+  3. `docs/merge-tool.md`: the constants were checked; the full read of the allowed-text scan and the guard
+     probe against the code is still owed, and so are forward lines in consults `-1-3` and `-1-20` (the
+     invisible-text way is built now);
+  4. `docs/adopting.md`: re-run the suite and record the count (1507 at `d73fab2`, before four more merges);
+     the standard's status row gains "v2.3 is the rename, no rule changed";
+  5. `docs/migrating-to-atrio.md`: read against the runbook once it is on `main` (it is not under `docs/` at
+     the frozen head), link it, say that the governance window is reopened after it writes the interpreter
+     variable, lift "planned"; cite the runbook's drill from the guard doc's "Locked out";
+  6. `docs/harness-facts.md`: the fixture run's results on the four open hook questions; which of `/atrio`,
+     `/reload-skills` or a fresh window worked at the cut-over; lane P's live results.
+- Findings: A11 (the suite's run time) is ranked by the CTO (`aebdc29`). A8 has two dated blocks: every
+  compaction of 2026-12-11 but one was idle, and the full in-place cycle ran once in the TL's window and held
+  (`8de80de`; pointers `/architect/8` and `/9`). The CTO then handed over in place too: a second run, not read.
 - `docs/harness-facts.md` has cited rows for the hook matcher, frontmatter hooks, `onFailure` and `env`
-  (`888c3c7`), asked for by the review of lane N3+D, and four open questions. Lane N5 prepares the one fixture
-  run I advised: move its results into the facts table. The runbook now reopens the governance window after it
-  writes the interpreter variable; the migration page says so once the runbook merges.
+  (`888c3c7`) and four open questions.
 - No sub-agents running.
 
 ## Messages received, not yet handled
@@ -107,6 +117,7 @@ name a file outside the repository by a placeholder, never a machine path.
 - My own `ceo-trio-20261211-4/architect/5` (the article), `/6` (the seat folder in the runbook's step 7) and
   `/7` (the hook rows and a test before arming): all acked by the TL.
 - The TL's note that lane N6-fix closes the rename limit: answered (the branch must be rebased over `cdbc365`).
+- The freeze notices from the TL (`-4/tl/43`) and the CTO: applied; neither asked for a reply.
 - The CTO's check-in and its rulings on A1 to A3 (no ids; not consequential messages).
 
 ## Messages drafted, not sent
