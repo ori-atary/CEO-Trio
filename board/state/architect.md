@@ -45,10 +45,11 @@ name a file outside the repository by a placeholder, never a machine path.
   and the guards are armed once under the new names; the casing rule is "ATRIO" for the brand and "atrio" for
   technical names. All three are forward lines in the consult.
   **Lane N4 is mine,** plan in `docs/consults/ceo-trio-20261211-4-n4.md`:
-  1. the migration and recovery page, `docs/migrating-to-atrio.md`: drafted, marked planned; to be read against
-     lane N1's installer and lane N5's runbook when they land;
-  2. the active docs: converted by lane N2a's script; I read its output over `docs/**` when its branch has a
-     head and send fixes back as changes to the map (the TL sends me the map's path);
+  1. the migration and recovery page, `docs/migrating-to-atrio.md`: marked planned; read against lane N1's
+     merged installer (`1258d00`) and true. Still to do: read it against N1-tail (the installer's follow-up)
+     and against lane N5's runbook when the rehearsal has passed, then lift "planned";
+  2. the active docs: converted by lane N2a's script. Its trial output (`6d7c54c`) read right under `docs/**`;
+     the record is in the plan file. The trial is re-run after N1's merge; read the docs output again then;
   3. the README: a draft in `docs/readme-atrio-draft.md` for the CTO to take to the CEO. Never `README.md`
      itself. In the CEO's voice, no em dashes, the positioning line, "Created by Ori Atary", "formerly
      CEO-Trio". Drafted, and approved by the CEO as written (`/cto/7`). Its wording is fixed now: I do
