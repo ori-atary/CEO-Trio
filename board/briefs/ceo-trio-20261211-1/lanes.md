@@ -140,3 +140,7 @@ merge tool, **any name outside the plain set classes `governing`**, which the me
 add `~` and trailing dot or space to what puts a name outside the set. No honest name in the repository's history or
 in a 24,517-name repository falls outside the set (round-4 evidence), so honest work is not blocked; a crafted name
 can then never merge through the tool at all. The guard side is unchanged. Then a 6th review scoped to `classify`.
+- Config gap (A1 round 7, Should fix 1; the CEO's call as a security item, before lane C ships): `**/.claude/**`
+  governing and `**/CLAUDE.md` CEO-gated in `.claude/trio.json`; consider `.mcp.json`.
+- Lane C's brief takes the Architect's three merge items (`docs/consults/ceo-trio-20261211-1-20.md`) and lists names
+  with `git diff --raw -z --no-renames`; its reviewer judges "no crafted name merges unreviewed" strictly.
