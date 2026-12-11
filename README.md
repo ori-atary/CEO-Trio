@@ -85,6 +85,75 @@ For code changes, the author, reviewer and merger are separate roles.
 
 The distinction between persistent leadership and temporary execution is central to CEO Trio. I am not trying to assemble a new team every time I have a task. I want a team that already knows the product.
 
+## Getting started
+
+The Claude Code reference implementation is built around two skills.
+
+| Skill | Purpose |
+| --- | --- |
+| `/trio` | Establish, audit and maintain a project's engineering organisation according to the CEO Trio standard. |
+| `/compaction-roleopt` | Configure the in-place context handover and recovery cycle of its persistent leadership roles. |
+
+### Establishing an organisation
+
+Once CEO Trio is installed and configured, open Claude Code from the root of the project you want to work on and run:
+
+```
+/trio
+```
+
+If the project does not have an existing Trio, the skill studies its architecture, technology stack, development conventions, tests, CI and release process.
+
+It then generates a project-specific organisation, including:
+
+- CTO, Architect and Team Lead skills.
+- Context handover skills for each persistent role.
+- Worker and reviewer sub-agent definitions.
+- Role permissions and guard configuration.
+- Persistent role state files.
+- Context monitoring and compaction configuration.
+
+The generated configuration is independently reviewed against the canonical standard.
+
+At the end of the setup, you receive three launch commands, one for each persistent leadership role, together with a report of which governance mechanisms have been installed and verified.
+
+### Working with the organisation
+
+Open the three leadership sessions and initialise their respective roles.
+
+From that point, your primary interface with the organisation is the CTO.
+
+You can discuss product ideas, request features, challenge architectural decisions, review progress and establish priorities without manually coordinating the underlying workers.
+
+The CTO delegates execution to the Team Lead, which manages implementation, independent review and integration.
+
+The Architect provides technical consultation when needed.
+
+### Keeping the organisation alive
+
+Individual AI sessions have finite context windows. Long-lived engineering projects do not.
+
+The `/compaction-roleopt` skill configures a controlled handover cycle for the three leadership roles.
+
+In the reference configuration:
+
+- At 55% context utilisation, the role is advised not to begin another long operation.
+- At 60%, it prepares an in-place handover, preserving decisions, responsibilities, pending work and lessons.
+- Near 65%, Claude Code compacts its context.
+- The role then reconstructs its operational state from durable project records and resumes its responsibilities in the same session.
+
+These thresholds depend on the model and harness configuration. The underlying runtime behaviour must be verified against the installed Claude Code version.
+
+The intention is to preserve the organisation across context compactions without requiring the CEO to manually manage its sessions.
+
+### Auditing an existing organisation
+
+Running `/trio` again on an existing Trio initiates an audit.
+
+The skill identifies deviations from the current standard, presents its findings and waits for the CEO's approval before applying corrections.
+
+This provides an upgrade path for existing organisations as the standard evolves.
+
 ## The five principles
 
 ### 1. Autonomous in execution, never in intent
