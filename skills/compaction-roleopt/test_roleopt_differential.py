@@ -83,11 +83,14 @@ class Side:
         return r.returncode, shown.replace(str(self.script).replace(os.sep, '/'), '<GAUGE>')
 
     def seats(self) -> dict[str, Any]:
-        d = self.root / 'proj' / '.claude' / 'atrio' / 'seats'
+        # the base gauge (BASE) keeps its seats in the old folder, the gauge now in the one named for the project;
+        # both are read, so the test holds on either side of the ATRIO rename
         out: dict[str, Any] = {}
-        for p in sorted(d.iterdir()) if d.exists() else []:
-            out[p.name] = {k: v for k, v in json.loads(p.read_text('utf-8')).items() if k != 'claimed_at'} \
-                if p.suffix == '.json' else p.read_text('utf-8')
+        for d in (self.root / 'proj' / '.claude' / 'trio' / 'seats',  # rename:keep
+                  self.root / 'proj' / '.claude' / 'atrio' / 'seats'):
+            for p in sorted(d.iterdir()) if d.exists() else []:
+                out[p.name] = {k: v for k, v in json.loads(p.read_text('utf-8')).items() if k != 'claimed_at'} \
+                    if p.suffix == '.json' else p.read_text('utf-8')
         return out
 
     def states(self) -> dict[str, Any]:
