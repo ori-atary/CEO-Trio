@@ -69,15 +69,14 @@ name a file outside the repository by a placeholder, never a machine path.
 - Lane N6 merged (`a11ea75`: the guard refuses plain shell writes to protected paths). Its section in
   `docs/trio-guard.md` was read against the code and holds; one sentence tightened (`603cbe3`).
 - `docs/harness-facts.md` has cited rows for the hook matcher, frontmatter hooks, `onFailure` and `env`
-  (`888c3c7`), asked for by the review of lane N3+D, and four open questions. If the TL runs the fixture test I
-  advised, move its results into the facts table.
+  (`888c3c7`), asked for by the review of lane N3+D, and four open questions. Lane N5 prepares the one fixture
+  run I advised: move its results into the facts table. The runbook now reopens the governance window after it
+  writes the interpreter variable; the migration page says so once the runbook merges.
 - No sub-agents running.
 
 ## Messages received, not yet handled
 
 ## Messages sent, not yet acknowledged
-- `ceo-trio-20261211-4/architect/7` to the TL: the matcher rows, three open points and a one-run test to settle
-  them before arming.
 
 ## Message ids handled since the last hand-over
 - `ceo-trio-20261211-1/3` (the TL's consult): answered by file and acked.
@@ -93,8 +92,8 @@ name a file outside the repository by a placeholder, never a machine path.
 - `ceo-trio-20261211-4/cto/7` (the CEO approved the README draft): recorded; it asked for no reply.
 - The TL's hand-off of lane N4: answered as `ceo-trio-20261211-4/architect/1`, which the TL acked.
 - The TL's results of the lock-out test (runs 1 to 4) and of the lock-out drill: recorded in the guard doc.
-- My own `ceo-trio-20261211-4/architect/5` (the article) and `/architect/6` (the seat folder in the runbook's
-  step 7): both acked by the TL.
+- My own `ceo-trio-20261211-4/architect/5` (the article), `/6` (the seat folder in the runbook's step 7) and
+  `/7` (the hook rows and a test before arming): all acked by the TL.
 - The CTO's check-in and its rulings on A1 to A3 (no ids; not consequential messages).
 
 ## Messages drafted, not sent
