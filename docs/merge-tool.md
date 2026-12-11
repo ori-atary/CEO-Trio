@@ -40,7 +40,8 @@ docs-only branch, which has no verdict to take the brief from. When a verdict ex
 
 - **A PR** is the branch `issue/<slug>` on `origin` at a named head. The tool fetches and refuses unless the branch
   is at the head given.
-- **A required check** is the invisible-text scan and the guard probe below, then the full suite, `python -m pytest skills tools -q -p no:cacheprovider`, run by the tool
+- **A required check** is the invisible-text scan and the guard probe (below), then the full suite,
+  `python -m pytest skills tools -q -p no:cacheprovider`, run by the tool
   with its own interpreter and `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1`, in a scratch worktree, on the merge of that head
   into the current `origin/main`. It must exit 0 and end in a `N passed` line, and must leave no tracked file
   changed. The tool then pushes that exact merge commit with a plain push. A rejected push means the base moved; the
