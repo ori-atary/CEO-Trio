@@ -975,3 +975,52 @@ def test_a_here_document_fed_to_a_shell_is_read_as_commands(root, command):
 def test_a_here_document_fed_to_a_shell_with_honest_commands_passes(root):
     tg.role_decide("ceo-trio-tl", call("Bash", command="bash <<'EOF'\necho hi > /tmp/x\ncat .claude/trio.json\nEOF",
                                        cwd=root), str(root))
+
+
+# -- lane N6-fix: renames, delimiter edge cases, which shell reads a body --------------------------------------------------
+
+@pytest.mark.parametrize("command", ["Rename-Item skills/trio trio-old", "Rename-Item -Path skills\\trio -NewName trio-old",
+                                     "rni skills/trio trio-old", "ren skills\\trio trio-old", "rename skills/trio trio-old",
+                                     "Rename-Item .claude old-claude", "Rename-Item CLAUDE.md OLD.md"])
+def test_renaming_a_protected_folder_or_file_is_refused(root, command):
+    cfg = json.loads(json.dumps(CONFIG))
+    cfg["sub_agents"][W]["no_write"] = ["governing", "ceo_gated"]
+    put_config(root, cfg)
+    for tool in ("Bash", "PowerShell"):
+        refused(tg.role_decide, "ceo-trio-tl", call(tool, command=command, cwd=root), str(root))
+        refused(tg.subagent_decide, call(tool, agent=R, command=command, cwd=root), str(root))
+        refused(tg.subagent_decide, call(tool, agent=W, command=command, cwd=root), str(root))
+
+
+@pytest.mark.parametrize("command", ["Rename-Item tools/a.py b.py", "rni docs/a.md b.md", "ren tools\\a.py b.py"])
+def test_renaming_an_unprotected_file_passes(root, command):
+    tg.role_decide("ceo-trio-tl", call("PowerShell", command=command, cwd=root), str(root))
+    tg.subagent_decide(call("PowerShell", agent=W, command=command, cwd=root), str(root))
+
+
+@pytest.mark.parametrize("command", ["echo $((1<<2)) > .claude/trio.json", "x=$((1<<2)); echo x > .claude/trio.json\ny",
+                                     "echo $((x<<y))\necho x > .claude/trio.json",
+                                     "cat <<\\EOF\nquoted\nEOF\necho x > .claude/trio.json",
+                                     "cat <<\\END-1\nquoted\nEND-1\necho x > .claude/trio.json"])
+def test_arithmetic_shifts_and_backslash_delimiters_do_not_hide_a_later_write(root, command):
+    refused(tg.subagent_decide, call("Bash", agent=W, command=command, cwd=root), str(root))
+
+
+def test_a_backslash_delimiter_still_skips_its_body(root):
+    tg.subagent_decide(call("Bash", agent=W, command="cat > n.md <<\\EOF\necho x > .claude/trio.json\nEOF\n", cwd=root),
+                       str(root))
+
+
+def test_a_shell_elsewhere_on_the_line_does_not_make_the_body_commands(root):
+    for command in ("bash -c 'echo start' ; cat > n.md <<'EOF'\nmv .claude old\nEOF",
+                    "sh -c true && cat > n.md <<'EOF'\nmv .claude old\nEOF",
+                    "cat > n.md <<'EOF' ; bash -c true\nmv .claude old\nEOF",
+                    "echo hi | cat > n.md <<'EOF'\nmv .claude old\nEOF"):
+        tg.subagent_decide(call("Bash", agent=W, command=command, cwd=root), str(root))
+        tg.role_decide("ceo-trio-tl", call("Bash", command=command, cwd=root), str(root))
+
+
+def test_a_shell_fed_by_the_heredoc_or_its_pipe_still_reads_the_body(root):
+    for command in ("bash <<'EOF'\nmv .claude old\nEOF", "cat <<'EOF' | bash\nmv .claude old\nEOF",
+                    "cat <<EOF | tee /tmp/x | sh\nmv .claude old\nEOF", "echo a; sh <<EOF\nmv .claude old\nEOF"):
+        refused(tg.subagent_decide, call("Bash", agent=W, command=command, cwd=root), str(root))

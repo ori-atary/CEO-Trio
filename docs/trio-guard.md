@@ -133,22 +133,22 @@ determined agent.
   `cd .claude && echo x > trio.json` is refused, and so is `cd <scratch> && echo x > CLAUDE.md`, because the `cwd`
   reading is protected too. That is kept on purpose: a `cd` in the line may not run first. The reason for a relative
   name says it was read against the session folder; a full path outside the repository, such as in scratch, passes.
-- **Folders:** `rm`, `mv`, `Remove-Item` and `Move-Item` are also refused on a folder that holds protected files
-  (`rm -rf skills/trio`, `mv .claude ...`; for a move, the source, not the destination; a folder on the way to a
-  pattern such as `skills/*/SKILL.md`), and on the repository root (`rm -rf .`). Removing a worktree folder,
-  `.worktrees/<slug>`, passes; `git worktree remove` is the clean way.
+- **Folders:** `rm`, `mv`, `Remove-Item`, `Move-Item` and the renames (`Rename-Item`, `rni`, `ren`, `rename`) are also
+  refused on a folder or file that holds protected files (`rm -rf skills/trio`, `mv .claude ...`, `Rename-Item
+  skills/trio old`; for a move or a rename, the source, not the destination; a folder on the way to a pattern such as
+  `skills/*/SKILL.md`), and on the repository root (`rm -rf .`). Removing a worktree folder, `.worktrees/<slug>`,
+  passes; `git worktree remove` is the clean way.
 - **Passes:** commands that only read a governing file (`cat`, `grep`, `diff`), and `cp .claude/x /tmp/y`, whose
   target is not protected.
 - **Limits (named, not closed):** a target built by a variable, a glob, `~`, a command substitution or a script
-  (`python -c`, a here-document piped to an interpreter, `xargs`, `find -exec`; so `rm -rf *` is not read); a `cd`
-  whose folder is a variable, or taken in a subshell or a branch that the line's text does not show; a path outside
-  the plain name set that cannot be placed in the repository; a rename of a folder that only holds protected files
-  further down, by `Rename-Item` or `ren` (tested: `Rename-Item skills/trio ...` passes, where `mv` and `Move-Item`
-  are refused; the rename forms are read as writes to the names given, not as removals); .NET file calls from
-  PowerShell (`[IO.File]::WriteAllText`) and other interpreters' file calls; and the git forms that rewrite the
-  working tree (`git checkout <ref> -- <path>`, `git restore`, `git rm`, `git mv`). `Set-Content` given `-Value`
-  that merely mentions a governing path is not a write. The guard reads
-  text; a command that decides its target at run time gets past it.
+  (`python -c`, a here-document piped to an interpreter other than a shell, `xargs`, `find -exec`; so `rm -rf *` is
+  not read); a `cd` whose folder is a variable, or taken in a subshell or a branch that the line's text does not show;
+  a path outside the plain name set that cannot be placed in the repository; .NET file calls from PowerShell
+  (`[IO.File]::WriteAllText`) and other interpreters' file calls; and the git forms that rewrite the working tree
+  (`git checkout <ref> -- <path>`, `git restore`, `git rm`, `git mv`). A here-document body counts as fed to a shell
+  only when the `<<` itself or a pipe from its command feeds one; a shell elsewhere on the line does not. A delimiter
+  that starts with a digit is not a delimiter (`$((1<<2))`). `Set-Content` given `-Value` that merely mentions a
+  governing path is not a write. The guard reads text; a command that decides its target at run time gets past it.
 
 ## Locked out
 

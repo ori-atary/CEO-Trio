@@ -292,7 +292,7 @@ def _powershell_targets(program, args):
     if program in ("new-item", "ni") and named_name:
         return [((path[0] if path else ".") + "/" + named_name[0], False)]  # `-Path . -Name X` is `./X`
     if program in PS_SLOTS_0:
-        return [(n, program in ("remove-item", "ri")) for n in path]
+        return [(n, program in ("remove-item", "ri", "rename-item", "rni")) for n in path]
     if program in PS_SLOTS_BOTH:
         return [(n, True) for n in path] + [(n, False) for n in dest]  # the source goes away
     return [(n, False) for n in dest]  # copy-item
@@ -342,9 +342,46 @@ def _program_targets(program, args):
     return []
 
 
-_HEREDOC = re.compile(r"(?<!<)<<(-?)\s*(['\"]?)([^\s'\"<>;&|()]+)\2")
-DESTRUCTIVE = ("rm", "del", "erase", "unlink", "rmdir")  # every argument is removed (mv: the sources, see MOVES)
+# `<<[-]WORD`, quoted or not, a leading backslash allowed (`<<\EOF`); a word that starts with a digit is not a
+# delimiter (`$((1<<2))` is arithmetic)
+_HEREDOC = re.compile(r"(?<!<)<<(-?)\s*(['\"]?)\\?([^\s'\"<>;&|()\\0-9][^\s'\"<>;&|()]*)\2")
+# every argument is removed or renamed away (mv: the sources, see MOVES)
+DESTRUCTIVE = ("rm", "del", "erase", "unlink", "rmdir", "ren", "rename")
 CD_PROGRAMS = ("cd", "pushd", "chdir", "set-location", "sl", "push-location")
+
+
+def _feeds_shell(line):
+    """True when the here-document on this line is read by a shell: the command holding the `<<` is a shell, or a
+    shell follows it in the same pipeline (`cat <<EOF | sh`). A shell elsewhere on the line does not count."""
+    lex = shlex.shlex(line, posix=True, punctuation_chars=True)
+    lex.whitespace_split = True
+    lex.commenters = ""
+    lex.escape = ""
+    try:
+        tokens = list(lex)
+    except ValueError:
+        return True  # a line the scanner cannot split: read the body, which is the cautious way
+    commands, current = [], []  # (words, piped into the next command)
+    for token in tokens + [";"]:
+        if token and all(c in ";&|()" for c in token):
+            if current:
+                commands.append((current, token == "|"))
+            current = []
+        else:
+            current.append(token)
+    for i, (words, _) in enumerate(commands):
+        if not any(w.startswith("<<") and all(c in "<>&" for c in w) for w in words):
+            continue
+        j = i
+        while True:
+            for prog, _args in _simple_commands(" ".join(commands[j][0])):
+                if prog in SHELLS:
+                    return True
+            if not commands[j][1] or j + 1 >= len(commands):
+                break
+            j += 1
+        return False
+    return False
 
 
 def _strip_heredocs(command):
@@ -359,8 +396,8 @@ def _strip_heredocs(command):
             continue
         out.append(line)
         match = _HEREDOC.search(line)
-        if match and not any(prog in SHELLS for prog, _ in _simple_commands(line)):
-            end, strip_tabs = match.group(3), bool(match.group(1))  # a body fed to a shell is read as commands
+        if match and "((" not in line[:match.start()] and not _feeds_shell(line):
+            end, strip_tabs = match.group(3), bool(match.group(1))
     return "\n".join(out)
 
 
