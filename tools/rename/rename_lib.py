@@ -1,0 +1,238 @@
+"""Shared core of the ATRIO rename: the map, the transform and the name check (brief ceo-trio-20261211-4, lane N2a).
+
+Standard library only. Everything here is a pure function of the map and the text, so a second run changes nothing.
+"""
+import fnmatch
+import json
+import re
+import subprocess
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+DEFAULT_MAP = HERE / "name_map.json"
+
+_FLAGS = {"i": re.I, "m": re.M}
+
+
+def _flags(spec):
+    out = 0
+    for ch in spec.get("flags", ""):
+        out |= _FLAGS[ch]
+    return out
+
+
+class NameMap:
+    def __init__(self, data):
+        self.data = data
+        self.history = [h["glob"] for h in data["history_paths"]]
+        self.tools = [t["glob"] for t in data["exempt_paths"]]
+        self.sections = data.get("record_sections", [])
+        self.pending = data["pending_governing"]
+        self.dormant_until = data["dormant_until_tracked"]
+        km = data["keep_markers"]
+        self.k_line, self.k_begin, self.k_end = km["line"], km["begin"], km["end"]
+        self.protected = [re.compile(p["pattern"], _flags(p)) for p in data["protected"]]
+        self.kept_prose = [re.compile(p["pattern"], _flags(p)) for p in data["kept_prose"]]
+        self.rules = [(re.compile(r["pattern"], _flags(r)), r["replace"]) for r in data["rules"]]
+
+    @classmethod
+    def load(cls, path=None):
+        with open(path or DEFAULT_MAP, encoding="utf-8") as f:
+            return cls(json.load(f))
+
+
+def _glob_match(path, glob):
+    """fnmatch with '**' meaning any depth; a bare 'dir/prefix*' also matches everything below it."""
+    if glob.endswith("/**"):
+        return path == glob[:-3] or path.startswith(glob[:-2])
+    if fnmatch.fnmatchcase(path, glob):
+        return True
+    parts = path.split("/")
+    for i in range(1, len(parts)):
+        if fnmatch.fnmatchcase("/".join(parts[:i]), glob):
+            return True
+    return False
+
+
+def is_history(path, nm):
+    return any(_glob_match(path, g) for g in nm.history)
+
+
+def is_tool(path, nm):
+    return any(_glob_match(path, g) for g in nm.tools)
+
+
+def is_governing(path, nm):
+    return _glob_match(path, nm.pending["glob"])
+
+
+def _mask(text, patterns):
+    held = []
+
+    def stash(m):
+        held.append(m.group(0))
+        return "\x00%d\x00" % (len(held) - 1)
+
+    for p in patterns:
+        text = p.sub(stash, text)
+    return text, held
+
+
+def _unmask(text, held):
+    return re.sub("\x00(\\d+)\x00", lambda m: held[int(m.group(1))], text)
+
+
+def transform_line(line, nm):
+    """Apply the protected list and then the rules to one line, without its line ending."""
+    masked, held = _mask(line, nm.protected)
+    for pat, rep in nm.rules:
+        masked = pat.sub(rep, masked)
+    return _unmask(masked, held)
+
+
+def record_lines(path, lines, nm):
+    """Indexes of the lines of a record section inside an active file: from its heading to the next heading of the
+    same or a higher level."""
+    keep = set()
+    for sec in nm.sections:
+        if path not in sec["paths"]:
+            continue
+        start = level = None
+        for i, line in enumerate(lines):
+            m = re.match(r"(#+)\s+(.*)", line)
+            if not m:
+                if start is not None:
+                    keep.add(i)
+                continue
+            if start is not None and len(m.group(1)) <= level:
+                start = None
+            if start is None and m.group(2).startswith(sec["heading"]):
+                start, level = i, len(m.group(1))
+            if start is not None:
+                keep.add(i)
+    return keep
+
+
+def transform_text(text, nm, path=None):
+    """Transform a whole file's text. Lines inside keep markers, and lines carrying one, are left as written."""
+    out = []
+    in_block = False
+    raws = text.splitlines(keepends=True)
+    rec = record_lines(path, [r.rstrip("\r\n") for r in raws], nm) if path else set()
+    for idx, raw in enumerate(raws):
+        body = raw.rstrip("\r\n")
+        if idx in rec:
+            out.append(raw)
+            continue
+        ending = raw[len(body):]
+        if nm.k_begin in body:
+            in_block = True
+            out.append(raw)
+        elif nm.k_end in body:
+            in_block = False
+            out.append(raw)
+        elif in_block or nm.k_line in body:
+            out.append(raw)
+        else:
+            out.append(transform_line(body, nm) + ending)
+    return "".join(out)
+
+
+def transform_path(path, nm):
+    if is_history(path, nm) or is_tool(path, nm):
+        return path
+    return transform_line(path, nm)
+
+
+def tracked_files(repo):
+    r = subprocess.run(["git", "ls-files", "-z"], cwd=str(repo), capture_output=True, check=True)
+    return [p for p in r.stdout.decode("utf-8").split("\0") if p]
+
+
+def read_text(path):
+    """Return the file's text, or None when it is not UTF-8 text."""
+    try:
+        data = Path(path).read_bytes()
+    except OSError:
+        return None
+    if b"\0" in data:
+        return None
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+
+
+# ---------------------------------------------------------------- the name check
+
+_TRIO = re.compile(r"(?<![A-Za-z])trio(?![A-Za-z])", re.I)
+# any spelling of atrio as a word other than exactly "atrio" or "ATRIO" is a mixed form
+_MIXED = re.compile(r"(?<![A-Za-z])(?!atrio(?![A-Za-z])|ATRIO(?![A-Za-z]))[Aa][Tt][Rr][Ii][Oo](?![A-Za-z])")
+
+
+def _blank(text, patterns):
+    """Replace every match by filler of the same length (newlines kept), so offsets and line numbers hold."""
+    for p in patterns:
+        text = p.sub(lambda m: re.sub(r"[^\n]", "\x01", m.group(0)), text)
+    return text
+
+
+def _findings(masked):
+    for m in _TRIO.finditer(masked):
+        yield m.start(), "old name 'trio'"
+    for m in _MIXED.finditer(masked):
+        yield m.start(), "mixed-case form '%s'" % m.group(0)
+
+
+def text_violations(text, nm, path=None):
+    """Yield (line number, message) for each violation. Lines under a keep marker are blanked first; the kept
+    prose is matched across a line break too."""
+    lines = text.split("\n")
+    in_block = False
+    rec = record_lines(path, lines, nm) if path else set()
+    for i, body in enumerate(lines):
+        if i in rec:
+            lines[i] = ""
+        elif nm.k_begin in body:
+            in_block, lines[i] = True, ""
+        elif nm.k_end in body:
+            in_block, lines[i] = False, ""
+        elif in_block or nm.k_line in body:
+            lines[i] = ""
+    masked = _blank("\n".join(lines), nm.protected + nm.kept_prose)
+    for pos, msg in _findings(masked):
+        yield masked.count("\n", 0, pos) + 1, msg
+
+
+def path_violations(path, nm):
+    masked = _blank(path, nm.protected)
+    return [msg for _, msg in _findings(masked)]
+
+
+def name_check_is_live(files, nm):
+    """The check is dormant while the old names are live: it turns on once the renamed skill folder is tracked."""
+    return nm.dormant_until in set(files)
+
+
+def governing_pending(files, nm):
+    return nm.pending["unless_tracked"] not in set(files)
+
+
+def check_repo(repo, nm):
+    """Return a list of 'path[:line]: message' strings for every violation in the tracked files."""
+    files = tracked_files(repo)
+    pending = governing_pending(files, nm)
+    bad = []
+    for path in files:
+        if is_history(path, nm) or is_tool(path, nm):
+            continue
+        if pending and is_governing(path, nm):
+            continue
+        for msg in path_violations(path, nm):
+            bad.append("%s: path: %s" % (path, msg))
+        text = read_text(Path(repo) / path)
+        if text is None:
+            continue
+        for n, msg in text_violations(text, nm, path):
+            bad.append("%s:%d: %s" % (path, n, msg))
+    return bad

@@ -1,0 +1,196 @@
+"""Tests for the rename script and the transform on a small fixture repository (brief ceo-trio-20261211-4, N2a)."""
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import rename as rn  # noqa: E402
+import rename_lib as lib  # noqa: E402
+
+NM = lib.NameMap.load()
+
+FILES = {
+    "README.md": "# CEO Trio\r\n\r\nCEO Trio gives a project's trio a standard.\r\nClone github.com/x/CEO-Trio.git then `cd CEO-Trio`.\r\n",
+    "CLAUDE.md": "Holds the CEO trio standard (`skills/trio/STANDARD.md`). Run /trio. Its own\ntrio is here.\n",
+    "skills/trio/SKILL.md": "---\nname: trio\n---\nUse TRIO_PY and ~/.claude/ceo-trio/LOCAL.md.\n",
+    "skills/trio/STANDARD.md": "# The CEO trio standard\nSee tools/trio_guard.py, .claude/trio.json, .claude/trio/seats and trio_paths.\n",
+    "skills/compaction-roleopt/SKILL.md": "Keep compaction-roleopt, roleopt.json and ROLEOPT_STATE_DIR. Seats: .claude/trio/seats\n",
+    "tools/trio_guard.py": 'MSG = "trio guard: refused"\nSKILL = \'trio\'\nOLD = "issue/ceo-trio-20260101-1-x"\n',
+    "tools/test_trio_guard.py": "import trio_guard\nSKILLS = Path('Skills/Trio/Skill.MD')\n",
+    "install.py": ("SKILLS = ('trio',)\n"
+                  "# rename:keep-begin\nOLD_GENERATION = ('trio', 'ceo-trio')\n# rename:keep-end\n"
+                  "OLD2 = 'trio'  # rename:keep\n"),
+    ".claude/trio.json": '{"roles": ["ceo-trio-cto", "ceo-trio-tl"]}\n',
+    ".claude/skills/ceo-trio-cto/SKILL.md": "---\nname: ceo-trio-cto\n---\nCEO Trio's CTO. See ceo-trio-20260101-1.\n",
+    ".claude/roleopt.json": '{"keys": ["ceo-trio-cto"]}\n',
+    "docs/trio-guard.md": "# trio guard\nThe trio's guard. A trio of roles.\n## Live test record\nran trio_guard.py\n### sub\ntrio.json\n## After\nsee trio.json\n",
+    "docs/migrating-to-atrio.md": "from trio to atrio, formerly CEO Trio\n",
+    "docs/standard-vs-readme.md": "CEO Trio as it was\n",
+    "docs/consults/atrio-x.md": "trio.json\n",
+    "README2.md": "ATRIO, formerly CEO Trio.\n",
+    "board/briefs/ceo-trio-20260101-1.md": "# Brief ceo-trio-20260101-1 of CEO Trio\n",
+    "board/briefs/ceo-trio-20260101-1/lanes.md": "trio trio\n",
+    "board/reviews/issue-ceo-trio-20260101-1-x.md": "review of the trio guard\n",
+    "board/decisions/2026-01-01-a.md": "CEO-Trio ruling, ceo-trio-cto\n",
+    "docs/consults/ceo-trio-20260101-1-1.md": "consult about trio.json\n",
+    "board/BACKLOG.md": "Item for ceo-trio-20260101-1 and the ceo-trio-tl role. See docs/consults/ceo-trio-20260101-1-1.md\n",
+    "tools/rename/note.md": "the old name trio stays in the rename tools\n",
+}
+
+
+def git(repo, *a):
+    return subprocess.run(["git"] + list(a), cwd=str(repo), check=True, capture_output=True, text=True).stdout
+
+
+@pytest.fixture
+def repo(tmp_path):
+    r = tmp_path / "repo"
+    r.mkdir()
+    git(r, "init", "-q")
+    git(r, "config", "user.email", "t@example.invalid")
+    git(r, "config", "user.name", "t")
+    git(r, "config", "core.autocrlf", "false")
+    for p, text in FILES.items():
+        f = r / p
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_bytes(text.encode("utf-8"))
+    git(r, "add", "-A")
+    git(r, "commit", "-qm", "fixture")
+    return r
+
+
+def snapshot(r):
+    return {p: (r / p).read_bytes() for p in lib.tracked_files(r)}
+
+
+def run(r, patch):
+    return rn.main(["--repo", str(r), "--patch-out", str(patch)])
+
+
+def test_paths_are_renamed_with_git(repo, tmp_path):
+    assert run(repo, tmp_path / "g.patch") == 0
+    files = set(lib.tracked_files(repo))
+    assert "skills/atrio/SKILL.md" in files and "skills/trio/SKILL.md" not in files
+    assert "tools/atrio_guard.py" in files and "tools/test_atrio_guard.py" in files
+    assert "docs/atrio-guard.md" in files
+    assert git(repo, "status", "--porcelain").count(" -> ") >= 4  # git saw renames
+
+
+def test_identifiers_and_casing(repo, tmp_path):
+    run(repo, tmp_path / "g.patch")
+    r = lambda p: (repo / p).read_bytes().decode("utf-8")
+    assert r("README.md") == ("# ATRIO\r\n\r\nATRIO gives a project's trio a standard.\r\n"
+                              "Clone github.com/x/atrio.git then `cd atrio`.\r\n")  # CRLF kept
+    assert r("CLAUDE.md") == "Holds the ATRIO standard (`skills/atrio/STANDARD.md`). Run /atrio. Its own\ntrio is here.\n"
+    s = r("skills/atrio/SKILL.md")
+    assert "name: atrio" in s and "ATRIO_PY" in s and "~/.claude/atrio/LOCAL.md" in s
+    std = r("skills/atrio/STANDARD.md")
+    assert "# The ATRIO standard" in std and "tools/atrio_guard.py" in std and ".claude/atrio.json" in std
+    assert ".claude/atrio/seats" in std and "atrio_paths" in std
+    g = r("tools/atrio_guard.py")
+    assert '"atrio guard: refused"' in g and "SKILL = 'atrio'" in g
+    assert "issue/ceo-trio-20260101-1-x" in g  # an old branch name is history
+    assert "Skills/ATRIO/Skill.MD" in r("tools/test_atrio_guard.py")
+    assert ".claude/atrio/seats" in r("skills/compaction-roleopt/SKILL.md")
+    assert "Keep compaction-roleopt, roleopt.json and ROLEOPT_STATE_DIR." in r("skills/compaction-roleopt/SKILL.md")
+    d = r("docs/atrio-guard.md")
+    assert d == ("# atrio guard\nThe trio's guard. A trio of roles.\n## Live test record\nran trio_guard.py\n"
+                 "### sub\ntrio.json\n## After\nsee atrio.json\n")  # the record section is kept to its end
+    assert (repo / "docs/migrating-to-atrio.md").read_text() == FILES["docs/migrating-to-atrio.md"]
+    assert (repo / "docs/standard-vs-readme.md").read_text() == FILES["docs/standard-vs-readme.md"]
+    assert (repo / "docs/consults/atrio-x.md").read_text() == FILES["docs/consults/atrio-x.md"]
+    assert (repo / "README2.md").read_text() == FILES["README2.md"]
+    allfiles = "".join(r(p) for p in lib.tracked_files(repo) if lib.read_text(repo / p) is not None
+                       and not lib.is_history(p, NM) and not lib.is_tool(p, NM))
+    import re
+    assert not re.search(r"(?<![A-Za-z])(?!atrio|ATRIO)[Aa][Tt][Rr][Ii][Oo](?![A-Za-z])", allfiles)
+
+
+def test_history_and_tools_untouched(repo, tmp_path):
+    before = snapshot(repo)
+    run(repo, tmp_path / "g.patch")
+    after = snapshot(repo)
+    for p in before:
+        if lib.is_history(p, NM) or lib.is_tool(p, NM):
+            assert after[p] == before[p], p
+    assert "board/briefs/ceo-trio-20260101-1.md" in after
+    assert "board/briefs/ceo-trio-20260101-1/lanes.md" in after
+    b = after["board/BACKLOG.md"].decode()
+    assert "ceo-trio-20260101-1 and the atrio-tl role" in b
+    assert "docs/consults/ceo-trio-20260101-1-1.md" in b  # a link into history stays
+
+
+def test_keep_markers(repo, tmp_path):
+    run(repo, tmp_path / "g.patch")
+    t = (repo / "install.py").read_text()
+    assert "SKILLS = ('atrio',)" in t
+    assert "OLD_GENERATION = ('trio', 'ceo-trio')" in t
+    assert "OLD2 = 'trio'  # rename:keep" in t
+
+
+def test_idempotent(repo, tmp_path):
+    run(repo, tmp_path / "g.patch")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "after the first run")
+    before = snapshot(repo)
+    head = git(repo, "rev-parse", "HEAD")
+    assert run(repo, tmp_path / "g2.patch") == 0
+    assert snapshot(repo) == before
+    assert git(repo, "rev-parse", "HEAD") == head
+    assert git(repo, "status", "--porcelain") == ""
+    assert (tmp_path / "g.patch").read_text() == (tmp_path / "g2.patch").read_text()  # same governing patch
+
+
+def test_claude_goes_to_the_patch_only(repo, tmp_path):
+    patch = tmp_path / "g.patch"
+    run(repo, patch)
+    # nothing under .claude changed in the working tree
+    assert (repo / ".claude" / "trio.json").read_text() == FILES[".claude/trio.json"]
+    assert not (repo / ".claude" / "atrio.json").exists()
+    assert (repo / ".claude" / "skills" / "ceo-trio-cto" / "SKILL.md").exists()
+    assert git(repo, "status", "--porcelain", "--", ".claude") == ""
+    text = patch.read_text()
+    assert "rename to .claude/atrio.json" in text
+    assert "rename to .claude/skills/atrio-cto/SKILL.md" in text
+    assert "+name: atrio-cto" in text and "+CEO Trio" not in text and "+ATRIO's CTO. See ceo-trio-20260101-1." in text
+    # roleopt.json is kept as a name, but its role keys change
+    assert '+{"keys": ["atrio-cto"]}' in text
+    # and the patch applies to the checkout it came from
+    git(repo, "apply", "--check", str(patch))
+    git(repo, "apply", str(patch))
+    assert (repo / ".claude" / "atrio.json").read_text() == '{"roles": ["atrio-cto", "atrio-tl"]}\n'
+    assert not (repo / ".claude" / "trio.json").exists()
+
+
+def test_needs_a_patch_path_when_governing_files_change(repo):
+    assert rn.main(["--repo", str(repo)]) == 2
+
+
+def test_dry_run_changes_nothing(repo):
+    before = snapshot(repo)
+    assert rn.main(["--repo", str(repo), "--dry-run"]) == 0
+    assert snapshot(repo) == before and git(repo, "status", "--porcelain") == ""
+
+
+def test_refuses_to_overwrite(repo, tmp_path):
+    (repo / "docs" / "atrio-guard.md").write_text("mine\n")
+    git(repo, "add", "-A")
+    with pytest.raises(SystemExit):
+        run(repo, tmp_path / "g.patch")
+
+
+@pytest.mark.parametrize("old,new", [
+    ("ceo-trio-architect-oldtonew", "atrio-architect-oldtonew"),
+    ("/ceo-trio-worker", "/atrio-worker"),
+    ("TRIO_PY=1", "ATRIO_PY=1"),
+    ("see CEO-Trio/issues and CEO-TRIO", "see atrio/issues and ATRIO"),
+    ("a trio here", "a trio here"),
+    ("compaction-roleopt", "compaction-roleopt"),
+    ("ceo-trio-test", "ceo-trio-test"),
+    ("skills/trio/", "skills/atrio/"),
+])
+def test_transform_cases(old, new):
+    assert lib.transform_text(old, NM) == new

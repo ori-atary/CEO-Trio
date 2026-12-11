@@ -1,0 +1,228 @@
+{
+  "_about": "The ATRIO rename map (brief ceo-trio-20261211-4, lane N2a). Read by rename.py (the script) and test_name_check.py (the name check). Rules run in order, on one line at a time. Casing (CEO ruling, board/decisions/2026-12-11-atrio-casing.md): ATRIO for the brand, the standard's name and titles; atrio for identifiers; ATRIO_ only as the prefix of an environment variable (ruling cto/6); no mixed form.",
+  "history_paths": [
+    {
+      "glob": "board/briefs/ceo-trio-*",
+      "reason": "past briefs and their folders: the brief id is the name"
+    },
+    {
+      "glob": "board/reviews/**",
+      "reason": "past review verdicts"
+    },
+    {
+      "glob": "board/decisions/**",
+      "reason": "past rulings"
+    },
+    {
+      "glob": "docs/consults/ceo-trio-*",
+      "reason": "past consults, named by their brief id"
+    },
+    {
+      "glob": "docs/consults/**",
+      "reason": "all consults are records (Architect's table, docs/consults/ceo-trio-20261211-4-n4.md)"
+    },
+    {
+      "glob": "docs/standard-vs-readme.md",
+      "reason": "a record: quotes the README and the standard as they were when compared"
+    },
+    {
+      "glob": "docs/architect-findings.md",
+      "reason": "a record: dated findings and their forward lines; new findings use the new names"
+    }
+  ],
+  "pending_governing": {
+    "glob": ".claude/**",
+    "unless_tracked": ".claude/atrio.json",
+    "reason": "governing: the script never writes it into the branch; lane N3's patch renames it. The name check exempts it only until that patch has landed (the tracked file .claude/atrio.json exists)."
+  },
+  "dormant_until_tracked": "skills/atrio/SKILL.md",
+  "keep_markers": {
+    "line": "rename:keep",
+    "begin": "rename:keep-begin",
+    "end": "rename:keep-end",
+    "reason": "a line or block that must hold the old names on purpose, e.g. the installer's old-generation row (lane N1). Both the script and the check leave it alone."
+  },
+  "protected": [
+    {
+      "pattern": "ceo-trio-\\d{8}-\\d+",
+      "reason": "an old brief id: history"
+    },
+    {
+      "pattern": "issue[/-]ceo-trio-[A-Za-z0-9._/-]*",
+      "reason": "an old branch name or the review file named after it: history"
+    },
+    {
+      "pattern": "(?:board/(?:briefs|reviews|decisions)|docs/consults)/[A-Za-z0-9._/-]*ceo-trio-[A-Za-z0-9._-]*",
+      "reason": "a link into the history paths"
+    },
+    {
+      "pattern": "ceo-trio-test\\b",
+      "reason": "the WSL test distribution: a machine-local item, kept (consult section 4)"
+    },
+    {
+      "pattern": "formerly\\s+CEO[ -]Trio",
+      "flags": "i",
+      "reason": "the 'formerly CEO Trio' line, for findability (the README and NOTICE)"
+    }
+  ],
+  "kept_prose": [
+    {
+      "pattern": "(?<![A-Za-z])(?:a|an|the|its|own|older|new|existing|first|no|agentic|your|their|my|this|each|one|project's|repository's)\\s+trio(?![A-Za-z_-])",
+      "flags": "i",
+      "reason": "the plain word for the three roles (a project's trio, an older trio, The Agentic Trio): the CEO's ruling that 'trio' stays as a word"
+    }
+  ],
+  "kept_names": [
+    {
+      "name": "compaction-roleopt",
+      "reason": "holds no old name; every hook entry on the machine reaches the gauge through it"
+    },
+    {
+      "name": "roleopt.json",
+      "reason": "holds no old name"
+    },
+    {
+      "name": "ROLEOPT_STATE_DIR",
+      "reason": "holds no old name"
+    }
+  ],
+  "rules": [
+    {
+      "id": "role-skill",
+      "pattern": "ceo-trio-(cto|architect|tl|worker|reviewer)",
+      "replace": "atrio-\\1",
+      "reason": "<p>-<role>, and <p> becomes atrio; covers the -oldtonew skills and both agents"
+    },
+    {
+      "id": "ceo-trio",
+      "pattern": "ceo-trio",
+      "replace": "atrio",
+      "reason": "every other lower-case identifier: <config>/ceo-trio/, the brief-id prefix, branch prefixes written as examples"
+    },
+    {
+      "id": "repo-path",
+      "pattern": "(?<=[/\\\\])CEO-Trio|CEO-Trio(?=[/\\\\]|\\.git)|(?<=cd )CEO-Trio",
+      "replace": "atrio",
+      "reason": "the repository as a path, a URL or a folder: an identifier"
+    },
+    {
+      "id": "brand",
+      "pattern": "(?<![A-Za-z])CEO[ -]Trio(?![A-Za-z])",
+      "flags": "i",
+      "replace": "ATRIO",
+      "reason": "the product and the standard's name, in prose and titles"
+    },
+    {
+      "id": "env-prefix",
+      "pattern": "(?<![A-Za-z])TRIO_(?=[A-Z])",
+      "replace": "ATRIO_",
+      "reason": "environment variables keep the upper-case shell convention (ruling cto/6): TRIO_PY becomes ATRIO_PY"
+    },
+    {
+      "id": "path-segment",
+      "pattern": "(?<=[/\\\\])trio(?![A-Za-z])",
+      "replace": "atrio",
+      "reason": "a path segment or a slash command: skills/trio, .claude/trio/, /trio"
+    },
+    {
+      "id": "path-segment-cap",
+      "pattern": "(?<=[/\\\\])Trio(?![A-Za-z])",
+      "replace": "ATRIO",
+      "reason": "a capitalised path segment in a case-insensitivity test"
+    },
+    {
+      "id": "joined-name",
+      "pattern": "(?<![A-Za-z])trio(?=[_-][A-Za-z]|\\.(?:json|py|md)\\b)",
+      "replace": "atrio",
+      "reason": "trio_guard, trio_paths, trio-guard, trio.json, trio_audit_..., trio_backup_..."
+    },
+    {
+      "id": "quoted-name",
+      "pattern": "(?<=['\"`])trio(?=['\"`])",
+      "replace": "atrio",
+      "reason": "a name quoted as a string: 'trio', \"trio\", `trio`"
+    },
+    {
+      "id": "frontmatter-name",
+      "pattern": "^(name: )trio$",
+      "replace": "\\1atrio",
+      "reason": "the skill's name field"
+    },
+    {
+      "id": "guard-message",
+      "pattern": "(?<![A-Za-z])trio(?= guard)",
+      "replace": "atrio",
+      "reason": "the refusal prefix names the tool: 'trio guard:' becomes 'atrio guard:'"
+    }
+  ],
+  "map_summary": [
+    [
+      "CEO Trio, CEO-Trio, the CEO trio standard",
+      "ATRIO, the ATRIO standard"
+    ],
+    [
+      "repository CEO-Trio",
+      "atrio"
+    ],
+    [
+      "skills/trio/, name: trio, /trio",
+      "skills/atrio/, name: atrio, /atrio"
+    ],
+    [
+      "<config>/ceo-trio/",
+      "<config>/atrio/"
+    ],
+    [
+      ".claude/trio.json, .claude/trio/, .claude/trio_audit_*, .claude/trio_backup_*",
+      ".claude/atrio.json, .claude/atrio/, .claude/atrio_audit_*, .claude/atrio_backup_*"
+    ],
+    [
+      "tools/trio_guard.py, tools/trio_paths.py and their tests",
+      "tools/atrio_guard.py, tools/atrio_paths.py and their tests"
+    ],
+    [
+      "TRIO_PY",
+      "ATRIO_PY (ruled: upper case stays for environment variables)"
+    ],
+    [
+      "refusal prefix 'trio guard:'",
+      "'atrio guard:'"
+    ],
+    [
+      "docs/trio-guard.md",
+      "docs/atrio-guard.md"
+    ],
+    [
+      "ceo-trio-{cto,architect,tl}[-oldtonew], ceo-trio-worker, ceo-trio-reviewer",
+      "atrio-..."
+    ],
+    [
+      "brief-id prefix ceo-trio-<date>-<n> (new briefs)",
+      "atrio-<date>-<n>"
+    ],
+    [
+      "NOTICE: the CEO-Trio contributors",
+      "the ATRIO contributors"
+    ]
+  ],
+  "exempt_paths": [
+    {
+      "glob": "tools/rename/**",
+      "reason": "the rename tools hold the old names as data and as test fixtures"
+    },
+    {
+      "glob": "docs/migrating-to-atrio.md",
+      "reason": "the migration page names old and new on purpose"
+    }
+  ],
+  "record_sections": [
+    {
+      "paths": [
+        "docs/trio-guard.md",
+        "docs/atrio-guard.md"
+      ],
+      "heading": "Live test record",
+      "reason": "a record of commands as they were run, inside an active file; left as written, to the end of the section"
+    }
+  ]
+}
