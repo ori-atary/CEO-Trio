@@ -44,8 +44,9 @@ directory.
   for the file tools; commands: drift guard.
 - A worker (and a sub-agent type the config does not name) runs no `git merge`, `gh pr merge` or `merge.py`, and
   pushes in one form only: `git push [-u|--set-upstream] origin <branch>`, optionally after any git options
-  (`-C <folder>`, `-c k=v`; the scanner skips them all) and followed by redirects, where the branch is a literal plain name (letters, digits, `/`, `-`, `_`, `.`) that is not the
-  integration branch (case-folded), `HEAD`, `refs/...` or a `..` name. Every other push is refused with that form in
+  (`-C <folder>`, `-c k=v`; the scanner skips them all) and followed by redirects, where the branch is a literal plain
+  name (letters, digits, `/`, `-`, `_`, `.`) that is not the integration branch (case-folded), `HEAD`, `refs/...` or a
+  `..` name. Every other push is refused with that form in
   the reason: an implicit push, a substitution (`$(...)`, backticks, `$VAR`), a refspec (`a:b`, `+x`, `:x`), another
   remote, `--all`, `--mirror`, tags, `--force` and any other option. Held: I3. Strength: drift guard: the command
   text is read, and one form is allowed instead of every bad form being named.
