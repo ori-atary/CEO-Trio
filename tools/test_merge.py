@@ -16,6 +16,9 @@ sys.path.insert(0, str(TOOLS))
 import merge as mt  # noqa: E402
 
 TODAYS_CONFIG = json.loads((TOOLS.parent / ".claude" / "trio.json").read_text(encoding="utf-8"))
+# The config as it was before the governing patch: the seven required patterns taken out again.
+for _klass, _patterns in mt.REQUIRED_PATTERNS.items():
+    TODAYS_CONFIG["paths"][_klass] = [p for p in TODAYS_CONFIG["paths"][_klass] if p not in _patterns]
 # the config the tool needs: today's, plus the CEO's ruling on nested instruction files (lane D's patch)
 REAL_CONFIG = json.loads(json.dumps(TODAYS_CONFIG))
 for _klass, _patterns in mt.REQUIRED_PATTERNS.items():
