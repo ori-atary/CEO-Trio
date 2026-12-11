@@ -4,9 +4,12 @@
 exact head. It is the standard-library implementation of §6's "merge tool", for a repository with no pull-request
 host and no CI.
 
-**Status: not in use yet, and the tool enforces it.** Until lane D's patch is applied to `.claude/trio.json`, merges
-stay on the interim road in `.claude/trio/PROFILE.md`. The tool refuses to run unless the config on `origin/main`
-lists these patterns (one constant, `REQUIRED_PATTERNS` in `tools/merge.py`):
+**Status: merged on 2026-12-11 (`009c578`) and not in use yet; the tool enforces that itself.** Until the governing
+patch that adds the patterns below is applied to `.claude/trio.json`, merges stay on the interim road in
+`.claude/trio/PROFILE.md`. That patch is lane D's content; since the CEO's ruling
+`board/decisions/2026-12-11-rename-before-arming.md` it is applied once, with the rename's governing changes, at the
+cut-over to ATRIO. The tool refuses to run unless the config on `origin/main` lists these patterns (one constant,
+`REQUIRED_PATTERNS` in `tools/merge.py`):
 
 - governing: `**/.claude/**`, `**/.mcp.json`, `**/.worktreeinclude`, `**/.gitattributes`;
 - CEO-gated: `**/CLAUDE.md`, `**/CLAUDE.local.md`, `**/AGENTS.md`.
@@ -72,7 +75,8 @@ missing or malformed does not count. Only `.md` files directly inside `board/rev
 
 `stage` is 1 or 2. `must_fix` holds finding numbers; `ceo_only` (optional) lists the security or data-loss ones and
 must be a subset. A PASS or PASS-WITH-MINORS with a Must-fix, and a stage-2 FAIL with none, do not count. The tool
-matches on the front matter; the file name is for people. Two files for one branch and head is a refusal.
+matches on the front matter; the file name is for people. Two files for one branch and head is a refusal (with
+`--brief`, two that also name that brief).
 
 **Waiver**, by the CTO (or the CEO), one per finding:
 
@@ -134,7 +138,7 @@ refusal to merge: it may still fast-forward the main checkout.)
 
 - The branch is not `issue/<slug>`, the head is not a full lower-case sha, or the brief id is malformed.
 - `origin` has no such branch, or the branch is not at the head named.
-- `origin/main` has no readable `.claude/trio.json`.
+- `origin/main` has no readable `.claude/trio.json`, or that config names an integration branch other than `main`.
 - The branch shares no history with `main`.
 - **A governing path**, or any name outside the plain set (see `docs/path-classes.md`), in any commit or in the net
   diff. Always refused, even with a verdict and a go.
@@ -224,3 +228,11 @@ relied on, and the suite's literal result line.
 It is a drift guard, not a security boundary (STANDARD §2). It does not call a hook, hold a lock between two runs of
 itself, or check who wrote a record. It reads the class of a path from `docs/path-classes.md`'s rules and never
 guesses at what a name outside them imitates.
+
+**Planned, not built** (the rename brief's lane that changes the tool next):
+- a check that the guard's script still starts on the merge result, so a merge cannot lock the project
+  (`docs/trio-guard.md`, "Locked out"; backlog item 18);
+- refusing a merge result in which a CEO-gated, governing or instruction file holds an invisible, private-use,
+  unassigned or surrogate character (`board/decisions/2026-12-11-invisible-text.md`);
+- refusing any branch that touches `board/**`, which the roles write on `main` only (the same decision file). Today
+  only `board/reviews/**` and `board/decisions/**` are refused.

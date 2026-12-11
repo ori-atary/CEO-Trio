@@ -1,8 +1,9 @@
 # The guards
 
 `tools/trio_guard.py` holds the invariants of STANDARD section 2 at the tool-call boundary. It is built and tested; it
-is **not armed** in this repository until lane D's patch is applied in a `/trio` window, and no document calls it live
-before its live tests have passed there. The design record is `docs/consults/ceo-trio-20261211-1-3.md` section 5.
+is **not armed** in this repository until the governing patch that arms it is applied in the CEO's governance window,
+at the cut-over to ATRIO (`docs/migrating-to-atrio.md`), and no document calls it live before its live tests have
+passed there. The design record is `docs/consults/ceo-trio-20261211-1-3.md` section 5.
 
 Guards stop drift and accidents, not a determined agent, and are never a security boundary. The bar a review judges
 them against is `board/decisions/2026-12-11-guard-review-bar.md`.
@@ -107,6 +108,7 @@ config refuses; there is no default config.
 ## Locked out
 
 **What it looks like.** Every tool call in every window of the project is refused, with a failed hook as the reason.
+The reason quotes the script's own error (seen in the drill below: a syntax error in the guard, quoted in full).
 
 **Why it can happen.** Once the guards are armed, `.claude/settings.json` runs the sub-agent guard on every tool call
 of every session in the project, and a command that fails blocks the call. That is fail-closed on purpose. So one
@@ -158,11 +160,30 @@ Prefer the first road. It needs nothing switched off.
 | 4 | one folder up | wrote a new file inside the project by its path | the file was written; no hook ran; nothing was refused |
 | 3 | inside the project, with the local line above | a prompt and a tool call | no hook ran; `CLAUDE.md` was loaded |
 
-**Not tested:** a shell `cd` into the project from one folder up; an interactive window in place of a headless run;
-whether a window already open picks the local line up without a restart (the docs say a settings edit reaches a
-running session); a skill's own frontmatter hooks under the local line; and the whole drill in one piece, from a
-broken guard to a session inside the project that works again. The rehearsal of the rename runs that drill, and
-this section is updated from its result.
+**The whole drill in one piece,** on the same day and version, headless, in a second fixture project with the
+guards armed: its own copy of the guard, the config and a worker definition, and the sub-agent guard on every tool
+call.
+
+| Step | Where the session started | What it did | Result |
+|---|---|---|---|
+| D1 | inside the project | a worker sub-agent wrote a docs file, then a governing file | the first was written; the guard refused the second |
+| D2 | inside, with the guard script broken by a syntax error | a main-window Write | refused; the hook's error quoted the syntax error |
+| D3 | one folder up | one shell copy of the good script over the broken one, by full path, with no `/cd` | the file was repaired; no hook ran |
+| D4 | inside, after the repair | the same two writes as D1 | written and refused, as in D1 |
+
+So the first road works from a locked project back to working guards. The second road was not needed in the drill;
+its one test is run 3. The drill's own record is the cut-over runbook of the rename, which is on its branch under
+review and not merged yet.
+
+**Not tested:**
+- the repair as steps 2 to 4 write it, a `git -C <project>` revert and a push: the drill repaired by copying one
+  file, and run 4 wrote one file;
+- a role window's own skill hooks in the locked project: the drill's windows were a plain main window and a worker;
+- a shell `cd` into the project from one folder up;
+- an interactive window in place of a headless run;
+- whether a window already open picks the local line up without a restart (the docs say a settings edit reaches a
+  running session);
+- a skill's own frontmatter hooks under the local line.
 
 **What keeps it from happening.** A check in the merge tool that the guard's script starts on the merge result is
 planned (backlog item 18); it is not built.

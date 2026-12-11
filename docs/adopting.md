@@ -128,7 +128,7 @@ Nothing here is called built before it is merged and its tests pass.
 | The path-class module (`tools/trio_paths.py`) | Built and tested; merged on 2026-12-11. It decides whether a path is governing, CEO-gated, code or docs, for the guards and the merge tool. See `docs/path-classes.md`. |
 | The role guard and the sub-agent guard (`tools/trio_guard.py`) | Built and tested; merged on 2026-12-11, with a live-test record from a fixture project. **Not armed** in this repository or anywhere else: arming changes governing files, which waits for the CEO's `/trio` window. Until then the roles' limits are policy the roles keep themselves. See `docs/trio-guard.md`. |
 | The installer (`install.py`, with `install.ps1` as a Windows wrapper) | Built and tested; merged on 2026-12-11. See "Install" above. |
-| The merge tool | Not built. Merges follow the standard's conditions by hand, as the project profile describes. |
+| The merge tool (`tools/merge.py`) | Built and tested; merged on 2026-12-11. **Not in use:** it refuses to run until the project's config lists seven path patterns, which arrive with the same governing change that arms the guards. Until then merges follow the standard's conditions by hand, as the project profile describes. See `docs/merge-tool.md`. |
 | Measurement and the spend gate | Not built. |
 | A guide for a project with an older trio | Not written. |
 
@@ -163,7 +163,10 @@ skills/                      what install.py links into ~/.claude/skills
 tools/                       the repository's own tools
   trio_paths.py              path classes, for the guards and the merge tool
   trio_guard.py              the role guard and the sub-agent guard, called from hooks
+  merge.py                   the merge tool: accepts a branch into main on the standard's conditions
   test_trio_*.py             their tests
+  test_merge.py              the merge tool's tests
+  rename/                    the one-time rename to ATRIO: the name map, the script, the name check, their tests
   test_install.py            the installer's tests
 install.py                   the installer: links the two skills, creates the profile, --uninstall
 install.ps1                  Windows wrapper: takes the interpreter, calls install.py
@@ -174,9 +177,11 @@ docs/                        the architecture docs, kept by the Architect
   gauge-failures.md          the gauge: where its capacity comes from, and how a failure shows
   path-classes.md            how a path gets its class, and the named limits
   trio-guard.md              the guards: each rule, its strength, the limits, the live-test record
+  merge-tool.md              the merge tool: its conditions, every refusal, the record formats
   standard-vs-readme.md      where the standard and the README disagree, for the CEO to decide
   architect-findings.md      the Architect's findings, for the CTO to rank
   migrating-to-atrio.md      the rename to ATRIO: what changes, how to move over and how to go back (planned)
+  readme-atrio-draft.md      the README as it will read after the rename; it replaces README.md at the cut-over
   consults/                  the Architect's recorded advice, one file per consult
 board/                       the working record of this repository's own trio
   BACKLOG.md                 the one backlog, ranked by the CTO

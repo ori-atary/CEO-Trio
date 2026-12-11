@@ -88,6 +88,7 @@ relying on one.
 | A skill folder may be a symbolic link to a folder elsewhere; the skill is read from the target and loaded once | docs (skills page), read 2026-12-11 through the docs agent, so paraphrased. Windows directory junctions are not mentioned; that they load at a session's start is seen daily on the reference machine |
 | When a personal skill and a project skill share a name, the personal one runs | docs (skills page), read 2026-12-11 through the docs agent, so paraphrased |
 | A session started one folder above a project does not run the hooks in that project's `.claude/settings.json`, for a Bash command, a Read of a project file by its path or a Write of one, and does not load the project's `CLAUDE.md` or `.claude/` | live test on 2.1.345, headless (`docs/trio-guard.md`, "Locked out") |
+| A guard script with a syntax error, run as the hook on every tool call, refuses a main-window Write inside the project, and the refusal quotes the syntax error. A shell copy by full path from a session one folder up repairs the script with no hook running, and the next sessions inside the project are guarded as before | live test on 2.1.345, headless (`docs/trio-guard.md`, "Locked out", steps D1 to D4) |
 | With `"disableAllHooks": true` in a project's `.claude/settings.local.json`, a session inside the project runs none of the hooks in the committed `.claude/settings.json`, and still loads `CLAUDE.md` | live test on 2.1.345, headless (`docs/trio-guard.md`, "Locked out") |
 
 ## Not documented, so not relied on until tested
