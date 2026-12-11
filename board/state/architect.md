@@ -36,15 +36,21 @@ name a file outside the repository by a placeholder, never a machine path.
 - 2026-12-11: the standard is v2.2. Its new §13, the board contract, binds this seat from now, ahead of the role
   skill's older text (see "Local procedures").
 
+- 2026-12-11: lane A3 merged (`b6ead8d`, the guards' follow-up). `docs/trio-guard.md` read against the code and
+  true; one limit added (a reviewer is not refused the merge tool: no `no_merge` in its config entry, for lane D).
+- 2026-12-11: the CEO's instruction-file ruling (`board/decisions/2026-12-11-instruction-files.md`) recorded as a
+  forward line in consult `/20`. It is not on `main` yet: it lands with lane C and lane D's patch.
+
 ## Work in flight (agent task ids, brief ids)
-- `ceo-trio-20261211-2`: consult `/2` (profile, capacity, gauge failures, installer) answered in
-  `docs/consults/ceo-trio-20261211-2-2.md`. Still expected: a consult on `/trio`'s setup report (lane T). The docs
-  agent's citations are in `docs/harness-facts.md`. The TL adopted the answer whole, `install.py` included, and
-  takes the brief's "small shell installer" wording to the CTO. Lanes G and I build from that file.
-- `ceo-trio-20261211-1`: the consult is answered. Lanes A, B and C build next. I wait for:
-  - the TL's choice on each point, and any objection routed through the CTO;
-  - the live-test results of lanes A and B, which settle the six open questions in `docs/harness-facts.md`.
-- No sub-agents running. The docs agent that found the citations has finished.
+- `ceo-trio-20261211-1`: merged so far: lanes 0, B, F, A1, A2, A3. Lane C (merge tool) has a prepared fold that
+  goes to the full suite and a fresh review; then lane D (arming, in the CEO's `/trio` window); lane E after D.
+  When C merges: read `docs/merge-tool.md` against the code, and add forward lines to consults `/3` and `/20`.
+- `ceo-trio-20261211-2`: lanes G (gauge) and I (installer) are under review. Lane I's branch rewrites
+  `docs/adopting.md`, so my edits there wait for its merge (the TL's request); lane G's branch touches
+  `docs/seat-files.md`. Still expected: a consult on `/trio`'s setup report (lane T).
+- One docs agent (read-only) is checking citations for the instruction-file facts and for idle compaction
+  (backlog item 16); its result goes into `docs/harness-facts.md`. If this file is read after a compaction and
+  those rows are missing, ask again.
 
 ## Messages received, not yet handled
 
@@ -83,8 +89,10 @@ name a file outside the repository by a placeholder, never a machine path.
     the CTO to it. I no longer write `board/BACKLOG.md`, though the role skill still says to.
   - A consult answer is a record: after it is sent it gains dated forward lines and is not rewritten.
   - A consequential message of my own carries `<brief-id>/architect/<n>`.
-- No seat file exists until lane B lands, so fencing is a check of the session list, and it is weaker than the
-  standard intends. Say so in each check-in until then.
+- No seat file exists in this checkout until lane D arms the gauge's hook here, so fencing is a check of the session
+  list, and it is weaker than the standard intends. Say so in each check-in until then.
+- A window compacted while idle runs nothing until a prompt arrives; a peer's message counts. So after my own
+  re-boot, the one-line check-in to the CTO and the TL also wakes them if they sit compacted.
 - A small check of a language or OS behaviour (a lock, a replace, a path match) is run inline with the interpreter
   from the installation profile, with no file written. Its result goes into the advice, labelled "tested".
 
@@ -99,6 +107,8 @@ name a file outside the repository by a placeholder, never a machine path.
       Done for lane A1 (the path-class module, `1b0d3e0`): `docs/path-classes.md` read against the code and true.
       Done for lane A2 (the guards, `5f95295`): `docs/trio-guard.md` read against the code; two limits from its
       review added; its live-test facts moved into `docs/harness-facts.md`. Suite on `main`: 499 passed.
+      Done for lane A3 (`b6ead8d`): suite on `main` 754 passed. `docs/adopting.md` still says 499: held until
+      lane I merges, since its branch rewrites that line.
 - [x] The CEO's rulings on gaps 1 to 3 recorded in `docs/standard-vs-readme.md` ("Rulings").
 - [x] Gap 3 closed (lane F merged at `bd057c9`); gaps 4 and 7 closed by the CEO's README rewrite (`bf8661f`).
 - [ ] Close gaps 1 and 2 once the README's text changes; they belong in lane R's draft of brief
