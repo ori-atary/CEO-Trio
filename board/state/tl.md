@@ -8,18 +8,21 @@ name a file outside the repository by a placeholder, never a machine path.
 
 ## Work in flight (agent task ids, brief ids)
 Brief `ceo-trio-20261211-1` (grant $180; alarm the CTO if the projection passes $160):
-- A1 (paths, `.worktrees/ceo-trio-20261211-1-paths`): six FAILs (verdicts in `board/reviews/`). The CEO approved a
-  7th fold (a first segment `.worktrees` classes governing) and a 7th review. A 7th FAIL stops the lane and goes to
-  the CEO. Its worker keeps context and gets A2 after A1 merges.
+- A1 merged at `1b0d3e0` (PASS-WITH-MINORS at d56b5586, round 7). Config gap for the CEO (nested `CLAUDE.md` and
+  `.claude/`) carried in `lanes.md` for lane D.
+- A2 (guards): worker running in `.worktrees/ceo-trio-20261211-1-guards` (A1's worker, Sonnet), live tests in a
+  fixture, up to $3.
+- C (merge tool): worker running in `.worktrees/ceo-trio-20261211-1-merge-tool`; its reviewer judges strictly.
 - B merged `a16b644`; F merged `bd057c9`; both accepted.
 - E (CLAUDE.md): PASS at 33df433a, go bound; merges after D.
-- C waits for A1; D waits for A1, A2, B (notes in `lanes.md`, plus brief 3's `/trio`-window changes).
+- D waits for A2 (and C for the merge road) (notes in `lanes.md`, plus brief 3's `/trio`-window changes).
 Brief `ceo-trio-20261211-2` (grant $200; acked `/1`, `/2`):
 - G (gauge, `.worktrees/ceo-trio-20261211-2-gauge`): under review at e57eb927. Its `SKILL.md` commit `3b23635`
   needs the CEO's go: send the CTO the reviewed head (asked together with lane T's).
 - I (installer, `.worktrees/ceo-trio-20261211-2-install`): FAIL at 1e3ed8c8; folded; round 2 under review at
   e3cbe05f. WSL distro `ceo-trio-test` (the CEO's decision) is for lanes I and V only.
-- T, P, R, V: not started (T after brief 1's guards and merge tool; K and T' of brief 3 fold into T, R' into R).
+- T, P, R, V: not started (T after brief 1's guards and merge tool; K and T' of brief 3 fold into T, R' into R;
+  T's brief takes scope `ceo-trio-20261211-2/3` (mode A rules) and `ceo-trio-20261211-3/5` (K's task fields)).
 Brief `ceo-trio-20261211-3` (the board contract, $80; acked `/1`, `/3`, `/4`): S merged 9115af6, V2 merged 6763a3f,
   both accepted or reported. K folds into lane T (a scope line on its task fields is coming from the CTO; ask the CTO
   before K fixes its fields). README v2.1 lines 12 and 777 go to lane R.
