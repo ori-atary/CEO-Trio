@@ -158,3 +158,7 @@ input space for pushes. A worker or unnamed type may push only in the form its d
 `git push [-u] origin <literal branch>`, where the branch is a plain name that is not the integration branch and has
 no `$`, backtick, `HEAD`, `@` or `:`; every other push is refused with that form as the reason. Honest cost: none
 for the trio's own workers (their definition uses that form). Then one review scoped to the push rule.
+- Instruction files (lane C round 2; the CTO's recommendation for the CEO's morning ruling, from the Claude Code
+  docs): governing `**/.claude/**`, `**/.mcp.json`, `**/.worktreeinclude`; CEO-gated `**/CLAUDE.md`,
+  `**/CLAUDE.local.md`, `**/AGENTS.md`; no `@` imports in tracked instruction files. Lane C's fold is prepared on this
+  basis and waits for the ruling; lane D's `.claude/trio.json` patch carries the ruled list.
