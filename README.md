@@ -2,7 +2,7 @@
   <img src="https://github.com/user-attachments/assets/ea3526a0-48f6-416a-98f3-2a1ca159e996" width="180" alt="atrio">
 </p>
 
-<h1 align="center">CEO Trio</h1>
+<h1 align="center">atrio</h1>
 
 <p align="center">
   An operating model for persistent agentic engineering organisations.
