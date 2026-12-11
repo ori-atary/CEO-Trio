@@ -284,6 +284,7 @@ def test_windows_case(root):
                                   "./docs/a.md", ".claude\\settings.json", ".claude/agents/r\u00e9viewer.md",
                                   "skills/x\u00e9/SKILL.md", "docs/x~y.md", "~",
                                   ".worktrees/x/.claude/settings.json", ".WORKTREES/x/.claude/settings.json",
+                                  ".git/config", "docs/.git/config", ".GIT/hooks/x", "a/.Git/b", ".git",
                                   ".worktrees/x/CLAUDE.md", ".worktrees/x/docs/a.md", ".worktrees", ".Worktrees/x"])
 def test_classify_outside_plain_set_is_governing(name):
     assert tp.classify(name, CONFIG) == "governing"
@@ -309,10 +310,23 @@ def test_legal_names_stay_legal(root):
 
 def test_ascii_fold_is_applied_both_sides():
     assert tp.classify(".CLAUDE/trio.json", CONFIG) == "governing"
-    assert tp.classify("README.MD", CONFIG) == "docs"
+    assert tp.classify("README.MD", CONFIG) == "code"  # docs match with exact case
+    assert tp.classify("README.md", CONFIG) == "docs"
     assert tp.classify("Skills/Trio/Skill.MD", CONFIG) == "ceo_gated"
     config = {"paths": {**CONFIG["paths"], "docs": ["DOCS/**"]}}
-    assert tp.classify("docs/a.md", config) == "docs"
+    assert tp.classify("DOCS/a.md", config) == "docs"
+    assert tp.classify("docs/a.md", config) == "code"
+
+
+@pytest.mark.parametrize("name,expected", [
+    ("docs/.gitattributes", "code"), ("board/.gitignore", "code"), (".gitmodules", "code"),
+    ("docs/.GITIGNORE", "code"), ("docs/a/.GitModules", "code"), ("board/x/.gitignore", "code"),
+    ("DOCS/x.py", "code"), ("Docs/a.md", "code"), ("BOARD/x.md", "code"), ("readme.md", "code"),
+    ("docs/a.md", "docs"), ("docs/.gitkeep", "docs"), ("board/b/.gitignored", "docs"),
+    ("skills/.gitignore", "code"), (".claude/.gitignore", "governing"), ("CLAUDE.MD", "ceo_gated"),
+])
+def test_git_control_files_and_docs_exact_case(name, expected):
+    assert tp.classify(name, CONFIG) == expected
 
 
 def test_parse_refuses_non_ascii_pattern():
@@ -417,7 +431,7 @@ def test_every_tracked_path_classes_as_a_plain_match():
     for name in names:
         expected = "code"
         for cls in tp.CLASSES:
-            if any(PurePosixPath(name).full_match(p, case_sensitive=False) for p in config["paths"][cls]):
+            if any(PurePosixPath(name).full_match(p, case_sensitive=(cls == "docs")) for p in config["paths"][cls]):
                 expected = cls
                 break
         assert tp.classify(name, config) == expected, name

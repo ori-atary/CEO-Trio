@@ -35,12 +35,18 @@ Rules
     Named limit: an honest name outside the plain set (an editor backup ending in `~`, a name with a
     non-ASCII letter, a trailing dot or space) cannot merge through the merge tool; it needs a rename or the
     CEO's `/trio` window.
+    A name with a `.git` segment anywhere is "governing" as well. A name whose last segment is `.gitattributes`,
+    `.gitignore` or `.gitmodules` (ASCII case-folded) is never "docs": it classes as "code" at least, because
+    git reads those files as configuration wherever they sit.
     A git name whose first segment is `.worktrees` (any ASCII case) is outside the plain set too, so it is
     "governing": a tracked path under `.worktrees/` is never legitimate, and a disk path inside a worktree
     reaches classify already stripped by to_repo_relative. The guard is the same: it runs classify after to_repo_relative, so a role's write
     to such a name is refused. to_repo_relative itself allows `~`; its set is the closed set only.
   - Case is folded for ASCII letters only, on the name and on the pattern, and then matched exactly
-    (`full_match(case_sensitive=True)`); so `.CLAUDE/x` is governing, while `docſ/x` and `NOTİCE`, whose
+    (`full_match(case_sensitive=True)`) for governing, ceo_gated and code, the more protective classes. The
+    docs class is the exception: it is matched on the raw name with exact case, because on a case-sensitive
+    file system `DOCS/` is another folder; a name that matches a docs pattern only case-insensitively is
+    "code". So `.CLAUDE/x` is governing, `README.MD` is "code", while `docſ/x` and `NOTİCE`, whose
     letters Unicode would fold onto ASCII, are outside the set. parse_config refuses a non-ASCII pattern.
     Callers that copy this rule (allowlists in the guard) fold the same way.
   - Patterns use PurePosixPath.full_match: `**` spans any number of segments
@@ -79,6 +85,7 @@ CLASSES = ("governing", "ceo_gated", "code", "docs")  # check order; "code" is a
 _WORKTREES = ".worktrees"
 _FOLD = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
 _BAD_CHARS = set(':<>"|?*')
+_GIT_FILES = (".gitattributes", ".gitignore", ".gitmodules")
 
 
 def _legal(segment):
@@ -180,10 +187,16 @@ def classify(rel, config):
     if ".." in [p for p in rel.replace("\\", "/").split("/") if p]:
         raise PathError("name has a .. segment: %r" % rel)
     raw = rel.split("/")  # in a git name only `/` separates
-    if not all(_plain(p) for p in raw) or raw[0].translate(_FOLD) == _WORKTREES:
+    folded = [p.translate(_FOLD) for p in raw]
+    if not all(_plain(p) for p in raw) or folded[0] == _WORKTREES or ".git" in folded:
         return "governing"  # outside the plain set: not guessed at, and the merge tool always refuses governing
-    posix = PurePosixPath("/".join(raw).translate(_FOLD))
+    posix = PurePosixPath("/".join(folded))
     for name in CLASSES:
-        if any(posix.full_match(p.translate(_FOLD), case_sensitive=True) for p in config["paths"][name]):
+        if name == "docs":  # exact case: on a case-sensitive file system `DOCS/` is another folder
+            hit = any(PurePosixPath("/".join(raw)).full_match(p, case_sensitive=True) for p in config["paths"][name])
+            if hit and folded[-1] not in _GIT_FILES:
+                return name
+        elif any(posix.full_match(p.translate(_FOLD), case_sensitive=True) for p in config["paths"][name]):
             return name
     return "code"
+
