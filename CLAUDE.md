@@ -15,5 +15,4 @@ never resolved by a role.
 - **The repository is public.** No personal data, no machine paths, no secrets, no other project's internals in any
   tracked file or commit. Third-party ideas come with their notices (`NOTICE`).
 - **Commits are written for an outside reader:** what changed and why.
-- **Tests:** the command is in the "Tests" paragraph of `.claude/trio/PROFILE.md`; `<PY>` and the machine rules come
-  from LOCAL.md.
+- **Tests:** the command is in the "Tests" paragraph of `.claude/trio/PROFILE.md`.
