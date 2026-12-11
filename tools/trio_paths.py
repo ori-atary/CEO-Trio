@@ -27,6 +27,11 @@ Rules
     guessed at: to_repo_relative raises PathError (the guard refuses), and classify returns "code" (the merge
     tool then asks for a review). This removes Unicode look-alikes, stream suffixes (`name::$DATA`) and
     trailing-dot names in one rule. `.claude`, `.worktrees`, `-` and `_` are legal.
+  - classify splits a raw git name on `/` only. A segment with a backslash, an empty segment or a `.` segment
+    is outside the set too. For an outside-set name classify returns the more protective of "code" and the
+    class of its normalised form (backslashes as `/`, dot and empty segments dropped, ASCII-folded): so
+    `.claude/agents/r\u00e9viewer.md` is governing, `skills/x\u00e9/SKILL.md` is ceo_gated, and `docs\\payload.py`
+    is code. A crafted name is never less protected than what it imitates.
   - Case is folded for ASCII letters only, on the name and on the pattern, and then matched exactly
     (`full_match(case_sensitive=True)`); so `.CLAUDE/x` is governing, while `docſ/x` and `NOTİCE`, whose
     letters Unicode would fold onto ASCII, are outside the set. parse_config refuses a non-ASCII pattern.
@@ -40,7 +45,7 @@ Rules
     governing. `.worktrees` and `.worktrees/<slug>` alone stay literal. classify never strips.
   - `root` is the main checkout, the folder that holds `.worktrees/`, never the session's cwd and never a
     worktree. It goes through the same absolute-path handling as a target and must be an existing directory
-    whose `.git`, if any, is not a file (a worktree's `.git` is a file); otherwise PathError.
+    that holds a `.git` directory (a worktree has a `.git` file, a subfolder has none); otherwise PathError.
   - to_repo_relative resolves both sides with os.path.realpath, so a symlink or junction cannot disguise the
     target, and compares case-insensitively on Windows. Either separator is accepted; `..` is resolved.
     On Windows the forms `\\\\?\\X:\\...`, `//?/X:/...` and the Git Bash `/x/...` (one letter) are first
@@ -123,6 +128,8 @@ def _absolute(path):
         match = re.match(r"/([A-Za-z])(?:/|$)", text)
         if match:  # Git Bash `/d/...`
             text = match.group(1) + ":" + text[2:]
+    # The next check and the absolute test in _real are redundant with the closed name set; they stay as
+    # defence in depth, because a stray colon makes Windows realpath drop the whole prefix.
     if os.name == "nt" and ":" in text[2:]:
         raise PathError("path has a stray colon (stream or drive-relative form): %r" % path)
     if text.startswith("~") or not os.path.isabs(text) or (os.name == "nt" and text.startswith("//")):
@@ -141,7 +148,7 @@ def _real(absolute):
 
 def to_repo_relative(path, root):
     root_real = _real(_absolute(os.fspath(root) if isinstance(root, os.PathLike) else root))
-    if not os.path.isdir(root_real) or os.path.isfile(os.path.join(root_real, ".git")):
+    if not os.path.isdir(os.path.join(root_real, ".git")):
         raise PathError("root is not the main checkout's directory: %r" % (root,))
     target = _real(_absolute(path))
     root_n, target_n = os.path.normcase(root_real), os.path.normcase(target)
@@ -155,17 +162,24 @@ def to_repo_relative(path, root):
     return "/".join(parts) or "."
 
 
-def classify(rel, config):
-    if not isinstance(rel, str):
-        raise PathError("path is not a string")
-    parts = [p for p in rel.replace("\\", "/").split("/") if p and p != "."]
-    if ".." in parts:
-        raise PathError("name has a .. segment: %r" % rel)
-    if not all(_legal(p) for p in parts):
-        return "code"
+def _class_of(parts, config):
     posix = PurePosixPath(*parts).as_posix().translate(_FOLD) if parts else "."
     posix = PurePosixPath(posix)
     for name in CLASSES:
         if any(posix.full_match(p.translate(_FOLD), case_sensitive=True) for p in config["paths"][name]):
             return name
     return "code"
+
+
+def classify(rel, config):
+    if not isinstance(rel, str):
+        raise PathError("path is not a string")
+    loose = [p for p in rel.replace("\\", "/").split("/") if p and p != "."]
+    if ".." in loose:
+        raise PathError("name has a .. segment: %r" % rel)
+    raw = rel.split("/")  # in a git name only `/` separates; _legal already refuses empty and `.` segments
+    if "\\" not in rel and all(_legal(p) for p in raw):
+        return _class_of(raw, config)
+    # Outside the closed name set: never less protected than what it imitates, never merged on docs alone.
+    imitated = _class_of(loose, config)
+    return imitated if imitated in ("governing", "ceo_gated") else "code"

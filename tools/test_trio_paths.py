@@ -165,6 +165,7 @@ def test_load_file(tmp_path):
 def root(tmp_path):
     r = tmp_path / "repo"
     (r / "sub").mkdir(parents=True)
+    (r / ".git").mkdir()
     (tmp_path / "outside").mkdir()
     return r
 
@@ -294,6 +295,29 @@ def test_windows_dot_space_and_stream_names_raise(root, tail):
         tp.to_repo_relative(str(root) + "\\" + tail, root)
 
 
+@pytest.mark.parametrize("name,expected", [
+    ("docs\\payload.py", "code"),
+    ("docs/./payload.py", "code"),
+    ("docs//payload.py", "code"),
+    ("docs/", "code"),
+    ("./docs/a.md", "code"),
+    ("board\\x.md", "code"),
+    (".claude/agents/r\u00e9viewer.md", "governing"),
+    (".claude/settings.json ", "governing"),
+    (".claude\\settings.json", "governing"),
+    (".claude//settings.json", "governing"),
+    (".CLAUDE\\settings.json", "governing"),
+    (".claude/./settings.json", "governing"),
+    ("skills/x\u00e9/SKILL.md", "ceo_gated"),
+    ("skills\\trio\\STANDARD.md", "ceo_gated"),
+    ("LICENSE ", "code"),
+    ("skills/trio/STANDARD.md.", "code"),
+    ("docs/\u00e9.md", "code"),
+])
+def test_odd_git_names_are_never_less_protected(name, expected):
+    assert tp.classify(name, CONFIG) == expected
+
+
 def test_legal_names_stay_legal(root):
     for name in (".claude/trio.json", "my file-1_a.md", "a/b.c/d~e!f#g$h%i&j(k)l[m]n{o}p,q;r=s+t@u^v`w'x"):
         assert tp.to_repo_relative(_abs(root, name), root) == name
@@ -321,14 +345,22 @@ def test_root_must_be_an_existing_directory(root, tmp_path):
             tp.to_repo_relative(_abs(root, "a.py"), bad)
 
 
+def test_root_without_git_directory_is_refused(root):
+    (root / ".git").rmdir()
+    with pytest.raises(tp.PathError):
+        tp.to_repo_relative(_abs(root, "a.py"), root)
+    with pytest.raises(tp.PathError):
+        tp.to_repo_relative(_abs(root, "a.py"), root / "sub")
+
+
 def test_root_that_is_a_worktree_is_refused(root):
+    (root / ".git").rmdir()
     (root / ".git").write_text("gitdir: ../elsewhere\n")
     with pytest.raises(tp.PathError):
         tp.to_repo_relative(_abs(root, "a.py"), root)
 
 
 def test_main_checkout_root_with_git_dir_is_accepted(root):
-    (root / ".git").mkdir()
     assert tp.to_repo_relative(_abs(root, "a.py"), root) == "a.py"
 
 
