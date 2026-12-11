@@ -51,12 +51,13 @@ name a file outside the repository by a placeholder, never a machine path.
   branch touches `docs/seat-files.md` and adds `docs/gauge-failures.md`, both to read against the code when it
   merges. Still expected: a consult on `/trio`'s setup report (lane T).
 - `ceo-trio-20261211-4` (the ATRIO rename): consult `/cto/1` answered in
-  `docs/consults/ceo-trio-20261211-4-1.md`; the CTO's calls on it are open (its section 7). If the lanes follow
-  it, mine are the migration and recovery page and the active docs under `docs/`, written before the cut-over
-  and merged with it. At the cut-over this seat hands over to a new window and boots as `/atrio-architect`.
+  `docs/consults/ceo-trio-20261211-4-1.md`, adopted whole by the CTO (`/cto/2`). Mine are the migration and
+  recovery page and the active docs under `docs/`, written before the cut-over and merged with it. At the cut-over this seat hands over to a new window and boots as `/atrio-architect`.
 - Findings in `docs/architect-findings.md`: A8 (idle compaction) is ranked into backlog item 16 as recommended.
-  A9 (an armed guard can lock the whole project; no documented way back; for lane D) and A10 (the standard ties
-  role names to a folder name) wait for the CTO's rank.
+  A9 (an armed guard can lock the whole project) is backlog item 18, P0, and gates lane D: I write the "Locked
+  out" section of `docs/trio-guard.md` once the TL's live test reports (a window opened one folder up is free of
+  the project's hooks). If the test shows the opposite, tell the CTO before writing anything. A10 (the standard
+  ties role names to a folder name) is item 19, P2.
 - No sub-agents running.
 
 ## Messages received, not yet handled
@@ -70,6 +71,7 @@ name a file outside the repository by a placeholder, never a machine path.
 - `ceo-trio-20261211-3/2` (the board contract, from the CTO): answered by file and acked.
 - `ceo-trio-20261211-1/20` (is the path design complete, from the TL for the CTO): answered by file and acked.
 - `ceo-trio-20261211-4/cto/1` (the rename's discovery and migration design): answered by file and acked.
+- `ceo-trio-20261211-4/cto/2` (the CTO adopts the answer; A9 and A10 ranked): acked.
 - The CTO's check-in and its rulings on A1 to A3 (no ids; not consequential messages).
 
 ## Messages drafted, not sent

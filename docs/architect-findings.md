@@ -62,6 +62,9 @@ price; what is missing is the road back.
 2. The merge tool's required check already runs the suite on the merge result. Add one check to it: the guard's
    script starts and answers a harmless call, on the merge result. A broken guard then cannot reach `main`.
 
+- **2026-12-11.** Ranked by the CTO as backlog item 18 (P0); it gates the arming lane. The TL runs the live test,
+  and the "Locked out" section is written from its result.
+
 ## A10 (2026-12-11): the standard ties a project's role names to one machine's folder name
 
 STANDARD §1 says `<p>` is the project's folder name in lower case, and `/trio` reads it from the folder. The role
@@ -72,3 +75,5 @@ governing change. Nothing is broken today.
 
 **Recommended, at the standard's next revision** (it is frozen, so this is for the CEO through the CTO): `<p>` is a
 name the project records once, in its config, and `/trio` proposes the folder's name only as the default.
+
+- **2026-12-11.** Ranked by the CTO as backlog item 19 (P2), for the standard's next revision.
