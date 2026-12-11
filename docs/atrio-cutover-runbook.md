@@ -1,0 +1,120 @@
+# Cut-over runbook, draft 1 (brief ceo-trio-20261211-4, lane N5, phase 1)
+
+Status: a draft from the consult's §3 (`docs/consults/ceo-trio-20261211-4-1.md`) as amended by
+`board/decisions/2026-12-11-rename-before-arming.md`, by the Architect's point that the `/atrio` skill exists only
+after the installer has run, and by the CTO's ruling `ceo-trio-20261211-4/cto/8` (the governance window opens with
+`/trio` before the merge and drives the cut-over). Phase 2 (the rehearsal in a fixture, `tools/rehearsal.py`) proves each mechanical step
+and corrects this page. Nothing here has been run for real yet.
+
+Placeholders: `<PY>` is the interpreter named in the private installation profile, `<checkout>` the main checkout,
+`<config>` the Claude Code config folder, `<patch>` the reviewed governing patch file, `<new-url>` the repository's new
+address. The desk's machine rules (no `py`, `python` or `python3`; `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1` on every pytest
+run; a `timeout` on every command) hold in every step.
+
+## What changed against the consult
+
+- **No disarm step.** Nothing is armed before the cut-over (the order of 2026-12-11), so the consult's step 5 and its
+  lock-out risk drop out. The guards are armed once, in step 9, under the new names.
+- **One governing patch** carries N3 (the renames, the seat folder move, the settings variable) and lane D's content
+  (arming, the nested and `.gitattributes` patterns, reviewer `no_merge`, the narrow live-test allow rule, the
+  profile's test command, brief 3's allowlist change). It is applied once, in step 9.
+- **The governance window opens with `/trio`, before the rename merges** (the CTO's ruling). It is not a role window.
+  It drives the cut-over: it runs the installer against the real config folder, applies the one patch, sets the
+  remote and arms the guards. No role window and no CEO terminal command runs the installer.
+- **`/atrio` comes after the installer.** The skill is the link `<config>/skills/atrio`, which only the installer
+  makes. Whether a running session picks up a skill installed after it started is not known for a new link or a junction: the three cases in step 8 (`/atrio`, then `/reload-skills`, then a fresh window) are **decided by the rehearsal**, which records the result with the Claude
+  Code version. The harness checks the order the patch depends on (`window-ready`, the new skill linked, comes
+  before `patch`).
+- **The GitHub rename is already done** (the CEO, 2026-12-11). Step 1 is closed; the local remote is changed in step 10.
+- The closed-window rule holds: no role window and no sub-agent runs from step 4 to step 12.
+
+## Before the window opens (the gate)
+
+All of these are true, or the cut-over does not start. The CTO checks them and tells the CEO in plain words.
+
+| # | Condition | Proof |
+|---|---|---|
+| G1 | N1 (the installer, two generations) is merged and reviewed | merge commit on `main`; its tests pass on Windows and in the WSL distribution |
+| G2 | N2a's name map, rename script and name check are merged and reviewed | merge commit; the script's own tests |
+| G3 | The governing patch (N3 + lane D) is reviewed under the new names | the reviewer's verdict names the patch's head |
+| G4 | The "Locked out" section exists and its live test passed (backlog item 18, brief 1) | the test's recorded result; arming waits for it |
+| G5 | N4's docs and the README draft are reviewed | verdicts; the README is the CEO's text and waits for the CEO's go |
+| G6 | The rehearsal passed in a fixture, on Windows and in WSL, including the undo | `rehearsal.log` ends `RESULT: PASS`, kept with the brief |
+| G7 | The CEO's gos are ready: the standard's new head (v2.3, "renamed; no rule changed"), `CLAUDE.md` re-bound to the new head (lane E), the "formerly CEO Trio" line | the CTO lists each with its branch and head |
+
+## The cut-over, in order
+
+"Undo" is what restores the step's state if the step fails or its check fails. The whole-cut-over undo is at the end.
+
+| # | Who | Act | Check | Undo |
+|---|---|---|---|---|
+| 1 | the CEO | The GitHub repository is renamed to `atrio`. **Done 2026-12-11.** | `git ls-remote <new-url>` answers; a push to the old address prints the new one | rename back on GitHub (the old address redirects meanwhile); never create a repository under the old name, which ends the redirect |
+| 2 | the TL, then the CTO confirms | **Quiet point.** No lane in flight, no sub-agent running, every branch pushed, open worktrees removed (`git worktree list` shows only `<checkout>`; `git worktree remove <path>` for each). No new brief starts. | `git worktree list`; `git branch -r` has nothing unpushed; the TL's report says "no sub-agent running" | nothing changed yet; resume work |
+| 3 | the CTO and the Architect (the TL does the same in step 4) | Each hands over to a new window: state file rewritten and pushed (**converted to the new names as part of that rewrite**, see "The board files" below), then `handed-off --retire` (STANDARD §8, "To a new window"). The two windows are closed and **no new window is opened**. | each seat's state file on `main` names the head it was written at and passes the board-file check; the seat's gauge entry says retired | open the seat again with its role command (old names, still valid at this step) |
+| 4 | the TL | **Freeze `main`:** record `git rev-parse origin/main` as the frozen head `F`. Run the rename script on `F`: `<PY> <script> <args>` in a fresh worktree on a new branch `issue/<rename-branch>`. It writes no `.claude/**`. A fresh reviewer reads the delta (the script's diff against `F`, not a hand-made branch). The TL then pushes its hand-over and its board conversions (as step 3) and **keeps its window open** for the merge. | the suite and the name check pass on the branch (`<PY> -m pytest skills tools -q -p no:cacheprovider`); the reviewer's verdict names the branch head | discard the branch and its worktree; `main` has not moved |
+| 5 | (dropped) | There is no disarm: nothing is armed. | `.claude/settings.json` holds no sub-agent guard entry | not applicable |
+| 5b | the CEO | **Open the governance window with `/trio`** (the old name, still valid): a plain Claude Code window in `<checkout>`. It stays open to step 11. It is not a role window and runs no sub-agent. | the window boots the `trio` skill | close the window |
+| 6 | the TL, with the CEO's go | **Merge the rename branch** through the merge tool, by the road in `.claude/trio.json` (a fast-forward of `main`), with the CEO's go on the CEO-gated files (the standard, the skills, `CLAUDE.md`), each go bound to the reviewed head. The merge stays with the TL under STANDARD §6, and nothing is armed at this point. It is the TL's last act: it then closes its window (its board files were converted in step 4). **Failure branch:** if the merge fails or needs a fold, the TL does not improvise; it stops, keeps its window open, and reports to the governance window before anything else moves. | `<checkout>` is on `main` at the merge commit; `git status` clean; `skills/atrio` exists and `skills/trio` does not | `git revert -m 1 <merge>` (or the plain revert if it was a fast-forward: `git revert <F>..HEAD`), pushed through the same road; then step 7 below is run on the reverted checkout |
+| 7 | the governance window | **Run the installer in the merged checkout:** `<PY> install.py --dry-run`, read the plan (it removes the old skill link, renames the profile folder `<config>/ceo-trio/` to `<config>/atrio/`, makes `<config>/skills/atrio`), then `<PY> install.py`. Both run against the real config folder, which is why the rehearsal must have passed (G6). | `<config>/skills/atrio` is a link into `<checkout>/skills/atrio`; `<config>/skills/trio` is gone; `<config>/atrio/LOCAL.md` exists; `compaction-roleopt` link intact; a second `--dry-run` reports no change | put the checkout back (step 6's undo) and run `<PY> install.py` again: the installer converges on the checkout it is run from, so this restores the old links and the old profile folder |
+| 8 | the governance window, then a fresh window only if needed | **Make `/atrio` available. Decided by the rehearsal.** Claude Code is documented to watch the skill folders (not with `--bare`), so a skill added to the personal skills folder takes effect in a running session, and `/reload-skills` scans again and reports what it added. Not documented: whether the watcher sees a newly made link, and junctions on Windows at all. So, in order: **(A) type `/atrio` in the governance window.** **(B) If it is not found, type `/reload-skills`,** read what it reports, then type `/atrio` again. **(C) Only if that fails, the CEO opens one fresh window in `<checkout>`** and types `/atrio` there; the governance window hands the drive over and closes. Phase 2 records which of A, B and C worked, with the Claude Code version, and this step is then cut to that branch. | `/atrio` boots (its skill text loads). If still unknown after C, stop: the installer did not run or failed (re-check step 7) | close the window |
+| 9 | the `/atrio` window (the governance window unless step 8 needed C) | **Apply the one governing patch** `<patch>` (N3 and lane D): `git apply --index <patch>`, commit, push through the merge road. Then the untracked parts: move the seat folder (`.claude/trio/seats` to `.claude/atrio/seats`), rename the interpreter variable in `.claude/settings.local.json`, and **arm the guards once**, under the new names. Run the "Locked out" live test (headless, within its stated budget). | the patch applies clean; `git status` clean after the commit; `.claude/atrio.json` and `tools/atrio_guard.py` exist; the guard's script starts on the merge result (N2b's check); the live test passes | before arming: `git revert` the patch commit, move the seat folder back, restore the variable. After arming: disarm first (remove the guard's entries from `.claude/settings.json`, from a window outside the project folder if the project is locked), then revert; arming is the only step that can lock the project |
+| 10 | the `/atrio` window | **Point the remote at the new address:** `git remote set-url origin <new-url>` and `git fetch`. | `git remote -v` shows `<new-url>`; `git fetch` succeeds | `git remote set-url origin <old-url>` (it redirects) |
+| 11 | the `/atrio` window | **Checks, with no role window open:** the suite; the name check; `<PY> install.py --dry-run` reports no change; one headless boot of each role command in a fixture copy (`--max-budget-usd` and a timeout on each), as `tools/rehearsal.py --boot-role` runs them. | each check's literal PASS line is pasted into the cut-over record; each boot reaches its state-file read and its refused-write test | any failure: go to the whole-cut-over undo |
+| 12 | the `/atrio` window, then the CEO | **Stage 2, the folder** (or skip it for now): from a window opened one folder up, rename `<checkout>`'s folder to the new lower-case name; `git worktree repair` for any worktree left (none); run the installer with the old folder's path named (the new option), so it knows the two dangling links are its own; copy Claude Code's per-project folder from the old path's key to the new key (copy, not move). The CEO answers the one folder-trust question at the first launch. | links resolve in the new path; `install.py --dry-run` reports no change; the project memory is found under the new path | rename the folder back, run the installer again; nothing else changed |
+| 13 | the CEO | **Open three windows** (the governance window is closed first) with the launch lines from the private profile, and type `/atrio-cto`, `/atrio-architect` and `/atrio-tl` (one each). Each claim raises its seat's generation; each boot reads its state file and tests its guard with one write it must refuse; each role checks in with the others. | each role's first report names its seat, its generation and its guard's refusal; the gauge's status command shows all three | close the three windows and run the whole-cut-over undo |
+
+## The board files
+
+The rename script never touches `board/**` (it is main-only: the merge tool refuses a branch that touches it). So each
+role converts its own active board files on `main`, by hand, to the new names, **as part of its
+hand-over, before its window closes** (the CTO's ruling `ceo-trio-20261211-4/cto/13` and its correction: no role
+window is open after the merge). The state file is rewritten in place at hand-over anyway and names the new commands
+and paths as they will be; each new window's first boot checks them against reality, as every boot does. The rename
+script excludes `board/**`, so these hand edits on `main` do not conflict with the rename merge. History stays as written: briefs, reviews, decisions, old ids and dated lines are not
+rewritten.
+
+| Role | Files | When |
+|---|---|---|
+| the CTO | `board/BACKLOG.md`, `board/state/cto.md` | as part of its hand-over rewrite (step 3) |
+| the Architect | `board/state/architect.md` | as part of its hand-over rewrite (step 3), before the merge |
+| the TL | the lane files, `board/state/tl.md` | as part of its hand-over (step 4), before the merge |
+
+All three finish before step 13, so each new window boots into converted state. **Check,** by each role on its own
+files: grep for the old identifiers (the names in the rename map) outside dated history lines; the result is empty,
+or every hit is a dated line or an old id. **Undo:** a revert of the role's commit on `main`.
+
+## The whole-cut-over undo (any point after step 6)
+
+With no role window open, from the governance window (a plain terminal only if the guards are armed and lock it out):
+1. If armed (step 9 done): disarm, as in step 9's undo.
+2. Revert the patch commit (step 9) and then the rename merge (step 6), pushing through the merge road. In the checkout,
+   `git log` shows both reverts.
+3. Run the installer in the reverted checkout: `<PY> install.py`. It converges back: the old links, the old profile
+   folder. The check is the rehearsal's undo check: the config folder equals its state before step 7 (links, profile
+   hash), and the dry run reports no change.
+4. Move the seat folder back and restore the interpreter variable (untracked, so a revert does not reach them).
+5. Re-open the three seats with the old role commands. The GitHub rename stays (the old address redirects).
+
+## What the harness proves, and what it cannot
+
+`tools/rehearsal.py` runs steps 4, 6 to 7 and 9's tracked part, the checks of step 11, and the undo, in a clone of the
+checkout with a scratch config folder (and in the WSL distribution `ceo-trio-test`). It checks the order of step 7
+before step 9 (`window-ready` before `patch`).
+
+Not made mechanical, and why:
+- **Steps 2, 3, 8, 12's trust question and 13:** they are windows and keystrokes the CEO or a role performs, with no
+  program to drive them; the runbook gives the act and the visible check.
+- **The untracked state of step 9** (the seat folder, `.claude/settings.local.json`'s variable, the arming entries):
+  a clone has none of it. With `--seed-untracked` the fixture gets made-up stand-ins (never copies of a real
+  project's files), and the harness checks they are untouched after the undo. Moving the seat folder and renaming
+  the variable stay hand steps in the governance window; the harness does not do them.
+- **The merge itself** (step 6) is rehearsed as the fixture's apply of the script's output, not through the merge tool.
+- **The headless boots** (step 11) need credentials in the config folder they run in; a scratch config folder has
+  none. Phase 2 must decide how a boot authenticates without touching the real folder.
+- **The guard locking a project** is rehearsed only by the "Locked out" live test (G4), not by this harness.
+
+## Open points for the TL
+
+- Step 8 is decided by the rehearsal (A, B or C); phase 2 rehearses all three and records the Claude Code version.
+- The undo of an armed project relies on a window outside the project's folder (consult §2, "The lock-out", not
+  tested there); G4's live test should cover it.
