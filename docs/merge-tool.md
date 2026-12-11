@@ -260,18 +260,20 @@ variable, `~`, `..`, a command that does not parse) refuses the merge, and so do
 have: the tool never falls back silently to a guess. A script followed by `role` or `subagent` is a guard and is probed,
 so the rename needs no edit to the tool (the hook then names `tools/atrio_guard.py`). With no settings file, or none
 naming a guard (not armed yet), the constant `GUARD_ENTRY` in `tools/merge.py` (`tools/trio_guard.py` today) stands in.
-A settings file that is not JSON refuses the merge.
+A settings file that is not JSON refuses the merge. So does a hook command that names `role` or `subagent` but yields no
+guard script the tool can read (a `-m` module form, an option), a `$` inside single quotes, and a `.py` that is not a
+word of its own (inside a quoted `-c` program, or after a `#`: no comments are read).
 
-**Which calls**, for each guard script, none of them writing in the project (the probe's Write and Read name a file
-outside it):
+**Which calls**, for each guard script. The guard only answers; a probe Write names a file that is never created.
 - A main-window call, as a role window sends it: no `agent_type`, and the hook fields `session_id`,
   `transcript_path`, `cwd`, `permission_mode`, `hook_event_name`, `tool_use_id`, `tool_name`, `tool_input`. One call
-  per kind of tool (Bash, Write, Read, Agent) goes to the `subagent` entry, which must pass each: a guard broken only
-  for the main window, or only for one tool, would block every window.
-- A Bash `echo` and a Write from an unnamed sub-agent type, also to `subagent`.
+  per kind of tool (Bash, Write, Read, Agent, Edit, SendMessage) goes to the `subagent` entry, which must pass each: a
+  guard broken only for the main window, or only for one tool, would block every window.
+- From an unnamed sub-agent type, also to `subagent`: a Bash `echo`, a Write outside the project, and a Write to a
+  docs-class path in the project, which runs the guard's path classing and record checks.
 - When the config's `write_allowlist` has a role that holds a seat (cto, architect or tl), a seat file is written in
-  the probe and a Write goes to the `role` entry for that role, which must pass the seat check and the allowlist, so
-  the role entry is run past its first gate.
+  the probe and two Writes go to the `role` entry for that role: one outside the project and one to a path on the
+  role's allowlist. Both must pass, so the role entry runs past the seat check, the class check and the allowlist.
 - A Write for an unknown role to the `role` entry, which must answer with a well-formed PreToolUse deny and exit 0.
 
 An allowed call is exit 0 with nothing on standard output and nothing on standard error, within `GUARD_TIMEOUT`

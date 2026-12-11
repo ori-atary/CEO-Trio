@@ -1014,25 +1014,6 @@ def test_this_repositorys_gated_governing_and_instruction_files_are_inside_the_a
     assert scanned > 5
 
 
-def test_the_renamed_tree_stays_inside_the_allowed_text(tmp_path):
-    """Main's rename script, run on a clone, with its governing patch applied: the result passes the tool's check."""
-    clone, patch = tmp_path / "clone", tmp_path / "governing.patch"
-    git(tmp_path, "clone", "-q", "--no-hardlinks", str(TOOLS.parent), str(clone))
-    proc = subprocess.run([sys.executable, str(clone / "tools" / "rename" / "rename.py"), "--repo", str(clone),
-                           "--in-force", "2027-01-02", "--patch-out", str(patch)], stdin=subprocess.DEVNULL,
-                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=300)
-    assert proc.returncode == 0, proc.stdout + proc.stderr
-    if patch.exists():
-        git(clone, "apply", str(patch))
-    git(clone, "add", "-A", "-f")
-    config_path = next(p for p in (clone / ".claude" / "atrio.json", clone / ".claude" / "trio.json") if p.exists())
-    config = mt.trio_paths.parse_config(config_path.read_text(encoding="utf-8"))
-    for klass, patterns in mt.REQUIRED_PATTERNS.items():
-        config["paths"][klass] += [p for p in patterns if p not in config["paths"][klass]]
-    assert len(list(gated_files(clone, config))) > 5
-    assert mt.check_invisible_text(str(clone), config) == []
-
-
 # ----------------------------------------------------------------------- the allowed text comes from the config
 
 def test_the_default_is_the_rulings_set_and_the_config_key_replaces_it(tmp_path):
@@ -1306,3 +1287,117 @@ def _sub(root, name):
     folder = root / name
     folder.mkdir()
     return folder
+
+
+# ---------------------------------------------------------------------- the guard probe, round 4 (review of a27e5db9)
+
+CLASS_OF = "def _class_of(rel, config):\n"
+
+
+def test_a_guard_broken_in_its_in_repository_write_path_is_refused(fx):
+    # The reviewer's mutation: `1 / 0` at the top of _class_of, reached only by a Write that names a project path.
+    assert CLASS_OF in GUARD_TEXT
+    head = _guard_branch(fx, "g11", "tools/trio_guard.py", GUARD_TEXT.replace(CLASS_OF, CLASS_OF + "    1 / 0\n"))
+    refused(fx.run("issue/g11", head), fx, fx.origin_main(), "as expected", "sub-agent Write call")
+
+
+@pytest.mark.parametrize("tool", ["Edit", "SendMessage"])
+def test_a_guard_broken_for_a_main_window_edit_or_message_is_refused(fx, tool):
+    head = _guard_branch(fx, "g12", "tools/trio_guard.py", GUARD_TEXT.replace(
+        MAIN_WINDOW_BRANCH, "            return 2 if hook.get('tool_name') == %r else 0\n" % tool))
+    refused(fx.run("issue/g12", head), fx, fx.origin_main(), "as expected", "main-window %s call" % tool)
+
+
+def test_a_role_entry_that_breaks_on_an_allowlisted_path_is_refused(fx):
+    marker = '        if not tp.match_any(rel, allow, exact=True):\n'
+    assert marker in GUARD_TEXT
+    head = _guard_branch(fx, "g13", "tools/trio_guard.py", GUARD_TEXT.replace(marker, "        1 / 0\n" + marker))
+    refused(fx.run("issue/g13", head), fx, fx.origin_main(), "as expected", "role-window Write")
+
+
+def test_the_probe_finds_an_allowlisted_project_path_for_a_role():
+    config = REAL_CONFIG
+    role = mt._role_with_a_seat(config)[0]
+    path = mt._allowlisted_path(config, role)
+    assert path and mt.trio_paths.match_any(path, config["write_allowlist"][role], exact=True)
+    assert mt.trio_paths.classify(path, config) not in ("governing", "ceo_gated")
+    assert mt._allowlisted_path({"write_allowlist": {"x-tl": ["a/**/b.md"]}, "paths": config["paths"]}, "x-tl") is None
+
+
+@pytest.mark.parametrize("command", [
+    '"$ATRIO_PY" -c "import runpy; runpy.run_path(\'tools/x_guard.py\')" subagent',
+    '"$ATRIO_PY" -I tools/x_guard.py subagent # tools/other.py',
+    '"$ATRIO_PY" -I tools/x#guard.py subagent',
+    "\"$ATRIO_PY\" -I '$CLAUDE_PROJECT_DIR/tools/x_guard.py' subagent",
+    '"$ATRIO_PY" -I tools/x_guard.py subagent tools/x_guard.pyc'])
+def test_a_hook_command_the_tool_cannot_fully_read_refuses_each_in_its_own_way(tmp_path, command):
+    with pytest.raises(mt.Refusal):
+        mt.guard_entries(project_with_hook(tmp_path, command))
+
+
+def test_single_quotes_without_a_dollar_and_a_dollar_in_double_quotes_are_read(tmp_path):
+    assert mt._dollar_in_single_quotes("a '$x' b") and not mt._dollar_in_single_quotes('a "$x" \'y\' b')
+    assert mt.guard_entries(project_with_hook(tmp_path, "'$ATRIO_PY' -I tools/x_guard.py subagent".replace(
+        "'$ATRIO_PY'", '"$ATRIO_PY"'))) == ["tools/x_guard.py"]
+
+
+@pytest.mark.parametrize("command", ['"$ATRIO_PY" -m tools.x_guard subagent', '"$ATRIO_PY" --entry x subagent',
+                                     "echo role"])
+def test_a_hook_command_that_names_role_or_subagent_but_yields_no_guard_refuses(tmp_path, command):
+    with pytest.raises(mt.Refusal):
+        mt.guard_entries(project_with_hook(tmp_path, command))
+
+
+def test_the_doc_ends_with_a_newline():
+    assert (TOOLS.parent / "docs" / "merge-tool.md").read_bytes().endswith(b"\n")
+
+
+# --------------------------------------------------------------------- the renamed tree, built from the working tree
+
+def renamed_tree_problems(tmp_path, mutate=None):
+    """Copy the working tree's tracked files (at the merge gate: the merge result) into a fresh repository, run the
+    rename script there, apply its governing patch and return the tool's reasons for the converted tree."""
+    source, repo, patch = TOOLS.parent, tmp_path / "tree", tmp_path / "governing.patch"
+    repo.mkdir()
+    git(repo, "init", "-q", "-b", "main")
+    for name in git(source, "ls-files", "-z").split("\0"):
+        if name and (source / name).is_file():
+            target = repo / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            data = (source / name).read_bytes()
+            # the index form: a checkout with CRLF endings would not take the rename's LF patch
+            target.write_bytes(data if b"\0" in data else data.replace(b"\r\n", b"\n"))
+    if mutate:
+        mutate(repo)
+    git(repo, "add", "-A", "-f")
+    git(repo, "commit", "-q", "-m", "the working tree")
+    proc = subprocess.run([sys.executable, str(repo / "tools" / "rename" / "rename.py"), "--repo", str(repo),
+                           "--in-force", "2027-01-02", "--patch-out", str(patch)], stdin=subprocess.DEVNULL,
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=300)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    if patch.exists():
+        git(repo, "apply", str(patch))
+    git(repo, "add", "-A", "-f")
+    config_path = next(p for p in (repo / ".claude" / "atrio.json", repo / ".claude" / "trio.json") if p.exists())
+    config = mt.trio_paths.parse_config(config_path.read_text(encoding="utf-8"))
+    for klass, patterns in mt.REQUIRED_PATTERNS.items():
+        config["paths"][klass] += [p for p in patterns if p not in config["paths"][klass]]
+    assert len(list(gated_files(repo, config))) > 5
+    return mt.check_invisible_text(str(repo), config)
+
+
+def test_the_renamed_tree_stays_inside_the_allowed_text(tmp_path):
+    assert renamed_tree_problems(tmp_path) == []
+
+
+def test_a_rename_script_that_emits_text_outside_the_set_fails_the_renamed_tree_test(tmp_path):
+    def mutate(repo):
+        script = repo / "tools" / "rename" / "rename.py"
+        text = script.read_text(encoding="utf-8")
+        old = "new_text = lib.transform_text(text, nm, path) if text is not None else None"
+        assert old in text
+        mutation = ("\n        if new_text is not None and path.endswith('.md'):\n"
+                    "            new_text += '\\u2014'")
+        script.write_text(text.replace(old, old + mutation), encoding="utf-8")
+    problems = renamed_tree_problems(tmp_path, mutate)
+    assert problems and "outside the allowed text" in problems[0]

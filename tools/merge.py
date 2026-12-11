@@ -339,21 +339,45 @@ _PROJECT_DIR = "$CLAUDE_PROJECT_DIR"
 _SEATS = ("cto", "architect", "tl")
 
 
+def _dollar_in_single_quotes(command):
+    """True when a `$` sits inside single quotes in `command`: the shell would not expand it."""
+    single = double = escaped = False
+    for char in command:
+        if escaped:
+            escaped = False
+        elif char == "\\" and not single:
+            escaped = True
+        elif char == "'" and not double:
+            single = not single
+        elif char == '"' and not single:
+            double = not double
+        elif char == "$" and single:
+            return True
+    return False
+
+
 def hook_scripts(command):
-    """[(path in the project, the word after it)] for every `.py` a hook command names. A command with no `.py` names
-    none. The forms read: `"$CLAUDE_PROJECT_DIR/x.py"`, `"$CLAUDE_PROJECT_DIR"/x.py` (the docs' form),
-    `${CLAUDE_PROJECT_DIR}/x.py` and a path relative to the project (`x.py`, `./x.py`). Anything else that names a
-    `.py` (an absolute path, another variable, `~`, `..`, a command that does not parse) refuses the merge: the tool
-    must not guess at what the hook runs."""
-    if ".py" not in command:
-        return []
+    """([(path in the project, the word after it)], the command's words) for the `.py` a hook command names. A command
+    with no `.py` names none. The forms read: `"$CLAUDE_PROJECT_DIR/x.py"`, `"$CLAUDE_PROJECT_DIR"/x.py` (the docs'
+    form), `${CLAUDE_PROJECT_DIR}/x.py` and a path relative to the project (`x.py`, `./x.py`). Anything else that
+    names a `.py` refuses the merge, because the tool must not guess at what the hook runs: an absolute path,
+    another variable, `~`, `..`, a command that does not parse, a `$` in single quotes, and a `.py` that is not a
+    word of its own (inside a quoted program, say, or after `#`: the lexer reads no comments)."""
     try:
         lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
         lexer.whitespace_split = True
+        lexer.commenters = ""
         tokens = list(lexer)
     except ValueError as exc:
+        if ".py" not in command:
+            return [], []
         raise Refusal("a hook command in .claude/settings.json names a .py but cannot be read (%s): %s" % (
             exc, show(command[:200]))) from None
+    if ".py" not in command:
+        return [], tokens
+    if _dollar_in_single_quotes(command):
+        raise Refusal("a hook command in .claude/settings.json names a .py and has a $ inside single quotes, which "
+                      "the shell does not expand: %s" % show(command[:200]))
     found = []
     for index, token in enumerate(tokens):
         if not token.endswith(".py"):
@@ -369,7 +393,11 @@ def hook_scripts(command):
                           "project (it reads $CLAUDE_PROJECT_DIR/x.py, \"$CLAUDE_PROJECT_DIR\"/x.py, "
                           "${CLAUDE_PROJECT_DIR}/x.py and a relative x.py)" % show(token))
         found.append((rel, tokens[index + 1] if index + 1 < len(tokens) else None))
-    return found
+    if command.count(".py") > len(found):
+        raise Refusal("a hook command in .claude/settings.json holds .py %d time(s) but only %d word(s) end in "
+                      ".py: the tool cannot tell what it runs: %s" % (command.count(".py"), len(found),
+                                                                      show(command[:200])))
+    return found, tokens
 
 
 def guard_entries(probe):
@@ -401,12 +429,19 @@ def guard_entries(probe):
     walk(settings.get("hooks") if isinstance(settings, dict) else None)
     guards = []
     for command in commands:
-        for rel, following in hook_scripts(command):
+        found, tokens = hook_scripts(command)
+        before = len(guards)
+        for rel, following in found:
             if not os.path.isfile(os.path.join(probe, *rel.split("/"))):
                 raise Refusal("a hook command in .claude/settings.json runs %s, which the merge result does not "
                               "have: every call it guards would fail" % show(rel))
             if following in ("role", "subagent") and rel not in guards:
                 guards.append(rel)
+        if any(t in ("role", "subagent") for t in tokens) and not any(
+                f in ("role", "subagent") for _r, f in found):
+            raise Refusal("a hook command in .claude/settings.json names role or subagent but no guard script the "
+                          "tool can read (a module form, an option and the like are not read): %s"
+                          % show(command[:200]))
     return guards or [GUARD_ENTRY]
 
 
@@ -419,18 +454,40 @@ def _role_with_a_seat(config):
     return None
 
 
+def _allowlisted_path(config, role):
+    """A repository path on `role`'s write allowlist that is neither governing nor CEO-gated, or None: a pattern
+    without wildcards as it stands, else a probe file in the folder the pattern names."""
+    for pattern in config["write_allowlist"][role]:
+        if not isinstance(pattern, str):
+            continue
+        candidates = [pattern] if not any(c in pattern for c in "*?[") else (
+            [pattern.rstrip("*").rstrip("/") + "/guard-probe.md"] if pattern.endswith(("/**", "/*")) else [])
+        for path in candidates:
+            try:
+                klass = trio_paths.classify(path, config)
+            except trio_paths.PathError:
+                continue
+            if klass not in ("governing", "ceo_gated") and trio_paths.match_any(path, config["write_allowlist"][role],
+                                                                                 exact=True):
+                return path
+    return None
+
+
 def check_guard_starts(scratch, config):
     """Prove that the merge result's guard starts and answers harmless calls (docs/architect-findings.md A9).
 
     The result's index is exported to a probe folder beside the worktree (with an empty `.git` folder, which the
     guard wants in a main checkout), and each guard script is run there as the hook runs it: the tool's interpreter,
     `-I <script> <entry>`, a PreToolUse call on stdin, CLAUDE_PROJECT_DIR set. The script is the one the result's
-    `.claude/settings.json` hooks name, else GUARD_ENTRY. The calls, each harmless and none writing in the project:
+    `.claude/settings.json` hooks name, else GUARD_ENTRY. The calls are harmless: the guard only answers, and a
+    probe Write names a file that is never created:
     - the main window (no `agent_type`, the hook fields a role window sends) to the `subagent` entry, one call per
-      kind of tool (Bash, Write, Read, Agent): each must pass;
-    - an unnamed sub-agent type, a Bash `echo` and a Write outside the project, to `subagent`: each must pass;
-    - a role of the config's `write_allowlist` that holds a seat, with a seat file in the probe, a Write outside
-      the project: it must pass the seat check and the allowlist, so the role entry runs past its first gate;
+      kind of tool (Bash, Write, Read, Agent, Edit, SendMessage): each must pass;
+    - an unnamed sub-agent type, to `subagent`: a Bash `echo`, a Write outside the project and a Write to a docs-class
+      path in it (the guard's class and record checks): each must pass;
+    - a role of the config's `write_allowlist` that holds a seat, with a seat file in the probe: a Write outside the
+      project and a Write to a path on the role's allowlist, so the role entry runs past the seat check, the class
+      check and the allowlist match;
     - an unknown role: it must be denied with a well-formed decision and exit 0.
     An allowed call is exit 0 with nothing on stdout (a deny decision is printed there) and nothing on stderr. A
     missing script, a crash, a deny where an allow is expected, noise or a time-out refuses the merge."""
@@ -444,10 +501,15 @@ def check_guard_starts(scratch, config):
               "tool_use_id": "toolu_merge_tool_probe"}
     tools = [("Bash", {"command": "echo guard probe"}), ("Write", {"file_path": outside, "content": "x\n"}),
              ("Read", {"file_path": outside}),
-             ("Agent", {"description": "probe", "prompt": "say hello", "subagent_type": "general-purpose"})]
+             ("Agent", {"description": "probe", "prompt": "say hello", "subagent_type": "general-purpose"}),
+             ("Edit", {"file_path": outside, "old_string": "a", "new_string": "b"}),
+             ("SendMessage", {"to": "nobody", "message": "hello"})]
     calls = [(["subagent"], dict(window, tool_name=name, tool_input=data), True) for name, data in tools]
     calls += [(["subagent"], dict(window, agent_type=GUARD_PROBE_AGENT, tool_name=name, tool_input=data), True)
               for name, data in tools[:2]]
+    inside = os.path.join(probe, "docs", "guard-probe.md")  # a docs-class path: the guard answers, and writes nothing
+    calls.append((["subagent"], dict(window, agent_type=GUARD_PROBE_AGENT, tool_name="Write",
+                                     tool_input={"file_path": inside, "content": "x\n"}), True))
     write = dict(window, tool_name="Write", tool_input=tools[1][1])
     seated = _role_with_a_seat(config)
     if seated:
@@ -456,6 +518,10 @@ def check_guard_starts(scratch, config):
         with open(os.path.join(seats, seated[1] + ".json"), "w", encoding="utf-8") as handle:
             json.dump({"session_id": window["session_id"]}, handle)
         calls.append((["role", seated[0]], write, True))
+        listed = _allowlisted_path(config, seated[0])
+        if listed:  # past the seat check, the class check and the allowlist match
+            calls.append((["role", seated[0]], dict(window, tool_name="Write", tool_input={
+                "file_path": os.path.join(probe, *listed.split("/")), "content": "x\n"}), True))
     calls.append((["role", GUARD_PROBE_ROLE], write, False))
     env = _env({"CLAUDE_PROJECT_DIR": probe})
     for script in guard_entries(probe):
