@@ -38,7 +38,8 @@ class G:
         (tmp / 'proj' / '.claude' / 'roleopt.json').write_text(json.dumps(cfg), 'utf-8')
         self.tmp, self.transcript = tmp, tmp / 't.jsonl'
         self.env = dict(os.environ, CLAUDE_PROJECT_DIR=str(tmp / 'proj'),
-                        ROLEOPT_STATE_DIR=str(tmp / 'state'), PYTHONIOENCODING='utf-8')
+                        ROLEOPT_STATE_DIR=str(tmp / 'state'), PYTHONIOENCODING='utf-8',
+                        CLAUDE_CONFIG_DIR=str(tmp / 'no-profile'))  # never the machine's own profile
         self.env.pop('CLAUDE_CODE_SESSION_ID', None)
 
     def call(self, mode: str, sid: str, used: int | None = None, **more: Any) -> tuple[int, str]:

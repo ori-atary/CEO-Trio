@@ -19,7 +19,16 @@ docs/seat-files.md.
 
     <python> roleopt_gauge.py handed-off <first 8 of the session id> [--retire]  (the role's shell)
 
-A hook run never gets in the way: any error is swallowed and it exits 0 with no output.
+    <python> roleopt_gauge.py status [<first 8 of the session id>]   (the role's shell; exit 1 = unhealthy)
+
+Capacity: the denominator of the percentage is the context window of the window's seat, read from the
+installation profile (docs/gauge-failures.md). When the profile gives no value, the project's own
+`usable_tokens` and `compacts_at` apply, as before.
+
+A hook run never gets in the way (monitoring fails open) and never goes quiet about it: a fault the
+gauge catches adds one line of context to the window and is kept in the session's state, and a gauge
+that cannot run exits 1 so that the harness shows its own notice. It never exits 2, which would reject
+the prompt. Monitoring only: an authority guard fails closed, this does not.
 
 PostToolUse must run synchronously (no "async"): an async line reaches the session a turn late, so a
 line read just before a compaction would land just after it and start a needless hand-over
@@ -45,6 +54,10 @@ STALE_LOCK_S = 30.0
 SEATS = ('cto', 'architect', 'tl')
 CLAIM_WAIT_S = 2.0  # bounded wait for a seat lock; the hook's own timeout is far longer
 REPLACE_TRIES = 20
+PROFILE_HEADING = 'Installation profile values'
+LEGACY_USABLE = 967_000
+LEGACY_COMPACTS_AT = 65
+WHY_MAX = 200
 
 
 def read_json(path: str) -> Json:
@@ -74,6 +87,100 @@ def state_path(sid: str) -> str:
     d = os.environ.get('ROLEOPT_STATE_DIR') or os.path.expanduser('~/.claude/roleopt-state')
     os.makedirs(d, exist_ok=True)
     return os.path.join(d, f'{sid}.json')
+
+
+def config_dir() -> str:
+    """The Claude Code config folder: the one place that honours CLAUDE_CONFIG_DIR."""
+    return os.environ.get('CLAUDE_CONFIG_DIR') or os.path.expanduser('~/.claude')
+
+
+def profile_path() -> str:
+    return os.path.join(config_dir(), 'ceo-trio', 'LOCAL.md')
+
+
+def profile_block(text: str) -> tuple[Json | None, str]:
+    """The values block of LOCAL.md: the first json fence under the fixed heading.
+
+    Returns (values, '') or (None, why); why is 'no block' when the heading is absent.
+    """
+    lines = text.splitlines()
+    start = next((i for i, ln in enumerate(lines)
+                  if ln.lstrip().startswith('#') and ln.strip().lstrip('#').strip() == PROFILE_HEADING), None)
+    if start is None:
+        return None, 'no block'
+    level = len(lines[start].strip()) - len(lines[start].strip().lstrip('#'))
+    body: list[str] = []
+    state = 'seek'  # seek -> in -> done
+    for ln in lines[start + 1:]:
+        t = ln.strip()
+        if state == 'seek' and t.startswith('#') and len(t) - len(t.lstrip('#')) <= level:
+            break  # the next heading of this level or above ends the section
+        if state == 'seek' and t.lower() == '```json':
+            state = 'in'
+        elif state == 'in' and t == '```':
+            state = 'done'
+            break
+        elif state == 'in':
+            body.append(ln)
+    if state != 'done' or not any(x.strip() for x in body):
+        return None, f'the "{PROFILE_HEADING}" section has no complete json block'
+    try:
+        o: Any = json.loads('\n'.join(body))
+    except ValueError as e:
+        return None, f'the json block of the installation profile does not parse ({e})'
+    if not isinstance(o, dict):
+        return None, 'the json block of the installation profile is not an object'
+    return cast(Json, o), ''
+
+
+def _posint(v: Any) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool) and v > 0
+
+
+def capacity(cfg: Json, role: str) -> tuple[int, int, str, str | None]:
+    """(window tokens, compaction point in %, source, fault) for a role's window.
+
+    The profile wins when it gives the seat's values; otherwise the project's own numbers apply
+    (source 'legacy'). A fault is set when the profile was expected and could not be used: the
+    numbers returned are then the legacy ones, and the caller says so.
+    """
+    window = int(cfg.get('usable_tokens') or LEGACY_USABLE)
+    at = int(cfg.get('compacts_at') or LEGACY_COMPACTS_AT)
+    legacy = (window, at, 'legacy')
+    seat = seat_of(role)
+    if seat is None:
+        return (*legacy, None)
+    path = profile_path()
+    try:
+        with open(path, 'rb') as f:
+            text = f.read().decode('utf-8')
+    except FileNotFoundError:
+        text = None
+    except (OSError, ValueError) as e:
+        return (*legacy, f'the installation profile cannot be read ({type(e).__name__})')
+    expected = not cfg.get('usable_tokens')  # a project with no number of its own relies on the profile
+    if text is None:
+        why = 'the installation profile is missing'
+        return (*legacy, why if expected else None)
+    values, why = profile_block(text)
+    if values is None:
+        if why == 'no block':
+            return (*legacy, 'the installation profile has no values block' if expected else None)
+        return (*legacy, why)
+    seats: Any = values.get('seats')
+    entry: Any = cast(Json, seats).get(seat) if isinstance(seats, dict) else None
+    if not isinstance(entry, dict):
+        return (*legacy, f'the installation profile has no values for the {seat} seat')
+    entry = cast(Json, entry)
+    win: Any = entry.get('context_window')
+    if not _posint(win):
+        return (*legacy, f'the {seat} seat has no valid context_window in the installation profile')
+    ac: Any = entry.get('autocompact')
+    if ac is None:
+        return win, at, 'profile', None
+    if not _posint(ac) or ac > win:
+        return (*legacy, f'the {seat} seat has an invalid autocompact in the installation profile')
+    return win, ac * 100 // win, 'profile', None
 
 
 def project_config(hook: Json) -> Json:
@@ -249,6 +356,51 @@ def claim(hook: Json) -> str | None:
     return None
 
 
+def fault_line(role: str, why: str, going_on: str) -> str:
+    return (f'[roleopt {role}] context monitoring failed: {why}. {going_on} Work continues. '
+            'This is the gauge, which only watches; it is not an authority guard. Tell the owner.')
+
+
+def note_fault(st: Json, role: str, sig: str, why: str, going_on: str, say: bool = True) -> str | None:
+    """Keep a fault in the state; return its context line once per fault per session."""
+    st['last_fault'] = {'at': time.time(), 'why': why[:WHY_MAX]}
+    if st.get('fault_sig') == sig or not say:
+        return None
+    st['fault_sig'] = sig
+    return fault_line(role, why[:WHY_MAX], going_on)
+
+
+def report_fault(mode: str, hook: Json, exc: Exception) -> str | None:
+    """A fault the gauge caught: record it, and say it once, in a window that is a role. Never raises."""
+    try:
+        sid = str(hook.get('session_id') or '')
+        if not sid or hook.get('agent_id') or not isinstance(project_config(hook).get('roles'), dict):
+            return None
+        path = state_path(sid)
+        why = f'{type(exc).__name__}: {exc}'
+        words = str(hook.get('prompt') or '').split() if mode == 'prompt' else []
+        role = str(read_json(path).get('role') or (words[0][1:] if words and words[0].startswith('/') else ''))
+        if not role or not isinstance(cast(Json, project_config(hook).get('roles')).get(role), dict):
+            return None
+        line = fault_line(role, why[:WHY_MAX], 'Context is not being watched in this window.')
+        try:
+            with Lock(path + '.lock'):
+                st = read_json(path)
+                st['role'] = st.get('role') or role
+                if not st.get('role'):
+                    return None
+                say = mode != 'pre-compact' and st.get('fault_sig') != f'exc:{type(exc).__name__}'
+                st['last_fault'] = {'at': time.time(), 'why': why[:WHY_MAX]}
+                if say:
+                    st['fault_sig'] = f'exc:{type(exc).__name__}'
+                write_json(path, st)
+        except Exception:
+            say = mode != 'pre-compact'  # the state is unusable: say it, since it cannot be remembered
+        return line if say else None
+    except Exception:
+        return None
+
+
 def handed_off_cmd(sid: str) -> str:
     cmd = f'{EXE} {SELF}' if ' ' not in EXE + SELF else f'(in Bash) "{EXE}" "{SELF}"'
     return f'{cmd} handed-off {sid[:8]}'
@@ -281,11 +433,13 @@ def _run(mode: str, hook: Json, sid: str) -> str | None:
     if not role or not isinstance(spec, dict):
         return None
     spec = cast(Json, spec)
+    st.setdefault('seen', {})[mode] = time.time()
     line = int(spec.get('hand_off_at') or 60)
     oldtonew = str(spec.get('oldtonew') or f'{role}-oldtonew')
     head = f'[roleopt {role}]'
 
     if mode == 'pre-compact':  # plain stdout: the summary's brief
+        write_json(path, st)
         if not st.get('handed_off'):
             return None  # nothing else holds this work: the default, full summary
         return (f'This window is /{role}. It handed over at its {line}% line and boots again from '
@@ -309,13 +463,22 @@ def _run(mode: str, hook: Json, sid: str) -> str | None:
     transcript = str(hook.get('transcript_path') or '')
     used = used_tokens(transcript) if transcript and os.path.isfile(transcript) else None
     if used is None:
+        write_json(path, st)  # keeps the note that this hook ran
         return None
-    pct = min(100, used * 100 // max(1, int(cfg.get('usable_tokens') or 967_000)))
+    window, compacts_at, source, why = capacity(cfg, role)
+    pct = min(100, used * 100 // max(1, window))
     st['pct'] = pct
+    st['reading'] = {'used': used, 'at': time.time()}
+    st['capacity'] = {'window': window, 'compacts_at': compacts_at, 'source': source}
     text = None
+    ftext = None
+    if why:
+        ftext = note_fault(st, role, f'cap:{why}', why,
+                          f'It is using the legacy numbers (window {window} tokens) meanwhile.')
+    else:
+        st.pop('fault_sig', None)
     fired = [str(x) for x in cast(list[Any], st.get('fired') or [])]
     if st.get('handed_off'):
-        compacts_at = int(cfg.get('compacts_at') or 65)  # where --autocompact 650000 fires
         if pct >= compacts_at + 3 and not st.get('alarm'):
             st['alarm'] = True
             text = (f'{head} handed over in place, but no compaction came by {pct}%: this window '
@@ -331,7 +494,7 @@ def _run(mode: str, hook: Json, sid: str) -> str | None:
         text = (f'{head} context {pct}% used: the hand-over is at {line}%. Start no long step and '
                 'no big parallel reads, which can jump past the line before it is read.')
     write_json(path, st)
-    return text
+    return '\n'.join(t for t in (ftext, text) if t) or None
 
 
 def handed_off(args: list[str]) -> int:
@@ -356,17 +519,79 @@ def handed_off(args: list[str]) -> int:
     return 0
 
 
+def status(args: list[str]) -> int:
+    """One line about this session's gauge; exit 1 when it is unhealthy (or has nothing to show)."""
+    sid = os.environ.get('CLAUDE_CODE_SESSION_ID') or ''
+    given = next((a for a in args if not a.startswith('--')), '')
+    if not sid and given:
+        d = os.environ.get('ROLEOPT_STATE_DIR') or os.path.expanduser('~/.claude/roleopt-state')
+        hits = sorted(n for n in (os.listdir(d) if os.path.isdir(d) else []) if n.startswith(given)
+                      and n.endswith('.json') and len(n) > len(given) + 5)
+        sid = hits[0][:-5] if hits else ''
+    if not sid:
+        print('roleopt status: UNHEALTHY no session id (run it from the role window\'s own shell)')
+        return 1
+    st = read_json(state_path(sid))
+    seen: Any = st.get('seen')
+    now = time.time()
+
+    def ago(t: Any) -> str:
+        return f'{max(0, int(now - float(t)))}s ago' if isinstance(t, (int, float)) else 'never'
+
+    if not isinstance(seen, dict) or not seen:
+        print(f'roleopt status: UNHEALTHY session {sid[:8]}: no hook has run for this session; '
+              'the hooks are not installed or this window is no role')
+        return 1
+    seen = cast(Json, seen)
+    modes = ', '.join(f'{m} {ago(t)}' for m, t in sorted(seen.items()))
+    rd: Any = st.get('reading')
+    cap: Any = st.get('capacity')
+    ft: Any = st.get('last_fault')
+    reading = (f'last reading {cast(Json, rd).get("used")} tokens {ago(cast(Json, rd).get("at"))}'
+               if isinstance(rd, dict) else 'no reading yet')
+    capacity_s = (f'capacity {cast(Json, cap).get("window")} tokens from {cast(Json, cap).get("source")}'
+                  if isinstance(cap, dict) else 'capacity not yet known')
+    bad: list[str] = []
+    if 'prompt' not in seen:
+        bad.append('no prompt hook seen: the hooks are not installed')
+    fault_s = 'no fault'
+    if isinstance(ft, dict):
+        f = cast(Json, ft)
+        fault_s = f'last fault {ago(f.get("at"))}: {f.get("why")}'
+        newer = isinstance(rd, dict) and float(cast(Json, rd).get('at') or 0) > float(f.get('at') or 0)
+        if not newer or st.get('fault_sig'):
+            bad.append('a fault is unresolved')
+    print(f'roleopt status: {"UNHEALTHY " + "; ".join(bad) if bad else "OK"} | session {sid[:8]} '
+          f'role {st.get("role")} | hooks {modes} | {reading} | {capacity_s} | {fault_s}')
+    return 1 if bad else 0
+
+
 def main(argv: list[str]) -> int:
     mode = argv[1] if len(argv) > 1 else ''
+    try:
+        return _main(mode, argv)
+    except Exception as e:  # cannot even report: exit 1 (never 2, which would reject the prompt)
+        print(f'roleopt gauge failed: {type(e).__name__}: {e}', file=sys.stderr)
+        return 1
+
+
+def _main(mode: str, argv: list[str]) -> int:
     if mode == 'handed-off':
         return handed_off(argv[2:])
+    if mode == 'status':
+        return status(argv[2:])
     if mode not in EVENT and mode != 'pre-compact':
         return 0
     try:
         hook: Any = json.loads(sys.stdin.buffer.read().decode('utf-8') or '{}')
+    except ValueError:
+        return 0  # input that is not JSON is not the gauge's fault
+    try:
         text = run(mode, cast(Json, hook)) if isinstance(hook, dict) else None
-    except Exception:  # never fail a prompt, a tool call or a compaction
-        return 0
+    except Exception as e:  # never fail a prompt, a tool call or a compaction: say so once, go on
+        text = report_fault(mode, cast(Json, hook), e) if isinstance(hook, dict) else None
+        if mode == 'pre-compact':
+            text = None  # its stdout would become the summary's instructions
     if text and mode == 'pre-compact':
         sys.stdout.write(text)
     elif text:
