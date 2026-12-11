@@ -22,7 +22,9 @@ for _klass, _patterns in mt.REQUIRED_PATTERNS.items():
     REAL_CONFIG["paths"][_klass] += [p for p in _patterns if p not in REAL_CONFIG["paths"][_klass]]
 BRIEF = "brief-1"
 IDENT = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
-         "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
+         "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid",
+         # hermetic: no machine-wide git config (a global filter or attributes file) reaches a test
+         "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
 
 
 def git(cwd, *args, input_text=None):
@@ -352,7 +354,7 @@ def test_a_governing_path_is_refused_even_with_verdict_and_go(fx):
 
 def test_the_required_patterns_are_the_ceo_ruling():
     assert mt.REQUIRED_PATTERNS == {
-        "governing": ("**/.claude/**", "**/.mcp.json", "**/.worktreeinclude"),
+        "governing": ("**/.claude/**", "**/.mcp.json", "**/.worktreeinclude", "**/.gitattributes"),
         "ceo_gated": ("**/CLAUDE.md", "**/CLAUDE.local.md", "**/AGENTS.md")}
 
 
@@ -368,7 +370,8 @@ def test_nested_instruction_files_need_a_go(fx, path):
 
 
 @pytest.mark.parametrize("path", ["docs/.claude/x", "docs/.mcp.json", ".mcp.json", ".worktreeinclude",
-                                  "docs/sub/.worktreeinclude"])
+                                  "docs/sub/.worktreeinclude",
+                                  ".gitattributes", "docs/.gitattributes"])
 def test_nested_configuration_files_are_always_refused(fx, path):
     head = fx.branch("issue/cfgfile", {path: "x\n"})
     fx.records({"board/reviews/v.md": verdict_text("issue/cfgfile", head),
@@ -753,3 +756,93 @@ def test_harmless_at_signs_in_instruction_files_pass(fx):
 
 def test_todays_real_claude_md_passes_the_rule():
     assert mt.instruction_problem((TOOLS.parent / "CLAUDE.md").read_bytes()) is None
+
+
+# ---------------------------------------------------------------------- checkout attributes (round 5)
+
+
+def attributes_on_main(fx, files):
+    """Commit attribute files to main through plumbing, so no clean or encode filter runs on the files already
+    there (a branch cannot add them: `.gitattributes` is governing)."""
+    git(fx.main, "pull", "-q", "--ff-only", "origin", "main")
+    for path, text in files.items():
+        blob = git(fx.main, "hash-object", "-w", "--stdin", input_text=text)
+        git(fx.main, "update-index", "--add", "--cacheinfo", "100644,%s,%s" % (blob, path))
+    git(fx.main, "commit", "-qm", "attributes")
+    git(fx.main, "push", "-q", "origin", "HEAD:main")
+    git(fx.main, "reset", "-q", "--hard", "HEAD")
+
+
+def docs_branch_refused_for_attributes(fx, needle, *more):
+    head = fx.branch("issue/attr", {"docs/new.md": "new\n"})
+    return refused(fx.run("issue/attr", head), fx, fx.origin_main(), needle, *more)
+
+
+@pytest.mark.parametrize("attribute,line", [
+    ("working-tree-encoding", "CLAUDE.md working-tree-encoding=UTF-16BE\n"),
+    ("filter", "CLAUDE.md filter=lfs\n"),
+    ("filter", "CLAUDE.md filter\n"),
+])
+def test_an_instruction_file_with_a_checkout_attribute_is_refused(fx, attribute, line):
+    attributes_on_main(fx, {".gitattributes": line})
+    docs_branch_refused_for_attributes(fx, "has the attribute %s set" % attribute, "'CLAUDE.md'")
+
+
+def test_an_attribute_set_from_a_gitattributes_in_a_subfolder_is_refused(fx):
+    fx.records({"docs/CLAUDE.md": "nested\n"})
+    attributes_on_main(fx, {"docs/.gitattributes": "CLAUDE.md filter=lfs\n"})
+    docs_branch_refused_for_attributes(fx, "has the attribute filter set", "'docs/CLAUDE.md'")
+
+
+def test_a_filter_on_an_unrelated_file_passes(fx):
+    attributes_on_main(fx, {".gitattributes": "*.dat filter=lfs\n*.dat working-tree-encoding=UTF-16BE\n"})
+    head = fx.branch("issue/ok", {"docs/new.md": "new\n"})
+    proc = fx.run("issue/ok", head)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+
+
+def test_unset_and_unspecified_checkout_attributes_pass(fx):
+    attributes_on_main(fx, {".gitattributes": "CLAUDE.md -filter -working-tree-encoding\n"})
+    head = fx.branch("issue/ok", {"docs/new.md": "new\n"})
+    proc = fx.run("issue/ok", head)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+
+
+def test_an_index_entry_that_is_not_a_blob_is_refused(tmp_path):
+    repo = tmp_path / "r"
+    repo.mkdir()
+    git(repo, "init", "-q")
+    git(repo, "update-index", "--add", "--cacheinfo", "160000,%s,docs/CLAUDE.md" % ("1" * 40))
+    reasons = mt.check_instruction_imports(str(repo))
+    assert len(reasons) == 1 and "not a blob" in reasons[0] and "docs/CLAUDE.md" in reasons[0]
+
+
+def in_process_merge(fx, monkeypatch, check):
+    for key, value in IDENT.items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.setattr(mt, "run_required_check", check)
+    head = fx.branch("issue/tree", {"docs/new.md": "new\n"})
+    return head, lambda: mt.merge(str(fx.main), "issue/tree", head, BRIEF)
+
+
+def test_the_merge_commit_holds_exactly_the_tested_tree(fx, monkeypatch):
+    head, run = in_process_merge(fx, monkeypatch, lambda path: "1 passed in 0.01s")
+    base = fx.origin_main()
+    assert run() == mt.EXIT_OK
+    merged = fx.origin_main()
+    assert git(fx.remote, "rev-parse", merged + "^1") == base
+    assert git(fx.remote, "rev-parse", merged + "^2") == head
+    assert git(fx.remote, "show", merged + ":docs/new.md") == "new"
+
+
+def test_a_suite_that_changes_the_index_is_refused(fx, monkeypatch):
+    def sneaky(path):
+        Fixture.put(path, "docs/sneak.md", "sneaked\n")
+        git(path, "add", "docs/sneak.md")
+        return "1 passed in 0.01s"
+    _head, run = in_process_merge(fx, monkeypatch, sneaky)
+    before = fx.origin_main()
+    with pytest.raises(mt.Refusal) as caught:
+        run()
+    assert "changed the index" in str(caught.value)
+    assert fx.origin_main() == before

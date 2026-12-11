@@ -51,7 +51,7 @@ _OWNERS = ("CTO", "CEO")
 # The path patterns the base config must list before the tool runs: the CEO's ruling on nested instruction and
 # configuration files. A ruling change is one edit here.
 REQUIRED_PATTERNS = {
-    "governing": ("**/.claude/**", "**/.mcp.json", "**/.worktreeinclude"),
+    "governing": ("**/.claude/**", "**/.mcp.json", "**/.worktreeinclude", "**/.gitattributes"),
     "ceo_gated": ("**/CLAUDE.md", "**/CLAUDE.local.md", "**/AGENTS.md"),
 }
 _INSTRUCTION_FILES = ("claude.md", "claude.local.md", "agents.md")
@@ -159,22 +159,62 @@ def instruction_problem(data):
     return None
 
 
-def check_instruction_imports(repo):
-    """Refuse reasons for every instruction file in the merge result (the index) that holds an `@` import."""
+def instruction_entries(repo):
+    """Every instruction file in the index: [(name_bytes, mode, sha)], at any depth and in any ASCII case."""
     listing = git(["ls-files", "-s", "-z"], repo).stdout
-    wanted = []
+    found = []
     for entry in listing.split(b"\0"):
         meta, _, raw = entry.partition(b"\t")
         fields = meta.split()
         name = raw.decode("utf-8", "replace")
         if len(fields) == 3 and name.rsplit("/", 1)[-1].translate(_FOLD) in _INSTRUCTION_FILES:
-            wanted.append((name, fields[1].decode("ascii")))
-    blobs = read_blobs(repo, sorted({sha for _, sha in wanted}))
+            found.append((raw, fields[0].decode("ascii"), fields[1].decode("ascii")))
+    return found
+
+
+def check_instruction_imports(repo, found=None):
+    """Refuse reasons for every instruction file in the merge result (the index) that holds an `@` import, is not
+    a blob, or is not plain text."""
+    if found is None:
+        found = instruction_entries(repo)
+    blobs = read_blobs(repo, sorted({sha for _, _, sha in found}))
     reasons = []
-    for name, sha in wanted:
-        problem = instruction_problem(blobs.get(sha) or b"")
+    for raw, _mode, sha in found:
+        name = raw.decode("utf-8", "replace")
+        data = blobs.get(sha)
+        if data is None:
+            reasons.append("%s is not a regular file's contents (its index entry is not a blob), so it cannot be "
+                           "read" % show(name))
+            continue
+        problem = instruction_problem(data)
         if problem:
             reasons.append("%s %s" % (show(name), problem))
+    return reasons
+
+
+_CHECKOUT_ATTRS = ("filter", "working-tree-encoding")
+
+
+def check_instruction_attributes(repo, found=None):
+    """Refuse reasons for every instruction file whose `filter` or `working-tree-encoding` attribute is set in the
+    merge result's index: either can make the checked-out bytes differ from the reviewed, stored ones."""
+    if found is None:
+        found = instruction_entries(repo)
+    if not found:
+        return []
+    proc = git(["check-attr", "--cached", "-z", "--stdin"] + list(_CHECKOUT_ATTRS), repo,
+               input_bytes=b"".join(raw + b"\0" for raw, _m, _s in found))
+    tokens = proc.stdout.split(b"\0")
+    if tokens and tokens[-1] == b"":
+        tokens.pop()
+    if len(tokens) % 3:
+        raise GitError("unreadable git check-attr output")
+    reasons = []
+    for path, attr, value in zip(tokens[0::3], tokens[1::3], tokens[2::3]):
+        if value not in (b"unspecified", b"unset"):
+            reasons.append("%s has the attribute %s set (%s): the checked-out text can differ from the stored, "
+                           "reviewed text" % (show(path.decode("utf-8", "replace")), attr.decode("ascii", "replace"),
+                                              show(value.decode("utf-8", "replace"))))
     return reasons
 
 
@@ -623,16 +663,22 @@ def merge(repo, branch, head, brief):
         if again or extra:
             raise Refusal(*(again + ["the merge result changes %s, which the branch's own diffs do not show"
                                      % show(n) for n in extra]))
-        imports = check_instruction_imports(scratch.path)
-        if imports:
-            raise Refusal(*imports)
+        tree = git_text(["write-tree"], scratch.path)
+        found = instruction_entries(scratch.path)
+        problems = check_instruction_imports(scratch.path, found) + check_instruction_attributes(
+            scratch.path, found)
+        if problems:
+            raise Refusal(*problems)
         result = run_required_check(scratch.path)
         if git(["diff", "--quiet"], scratch.path, check=False).returncode != 0:
             raise Refusal("the suite changed tracked files in the scratch worktree; the merge result is not "
                           "the tested one")
+        if git_text(["write-tree"], scratch.path) != tree:
+            raise Refusal("the suite changed the index of the scratch worktree; the merge result is not the "
+                          "tested one")
         message = merge_message(branch, head, brief, verdict_file, named, result)
-        git(["commit", "--quiet", "-F", "-"], scratch.path, input_bytes=message.encode("utf-8"))
-        merged = git_text(["rev-parse", "HEAD"], scratch.path)
+        merged = git_text(["commit-tree", tree, "-p", base_sha, "-p", head, "-F", "-"], scratch.path,
+                          input_bytes=message.encode("utf-8"))
 
         push = git(["push", "--quiet", REMOTE, "%s:refs/heads/%s" % (merged, BASE)], scratch.path, check=False)
         if push.returncode != 0:

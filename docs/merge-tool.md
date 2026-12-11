@@ -8,15 +8,15 @@ host and no CI.
 stay on the interim road in `.claude/trio/PROFILE.md`. The tool refuses to run unless the config on `origin/main`
 lists these patterns (one constant, `REQUIRED_PATTERNS` in `tools/merge.py`):
 
-- governing: `**/.claude/**`, `**/.mcp.json`, `**/.worktreeinclude`;
+- governing: `**/.claude/**`, `**/.mcp.json`, `**/.worktreeinclude`, `**/.gitattributes`;
 - CEO-gated: `**/CLAUDE.md`, `**/CLAUDE.local.md`, `**/AGENTS.md`.
 
 The reason: Claude Code reads instruction and configuration files below the top level. Today's config lists only the
 top-level ones, so `docs/CLAUDE.md` or `docs/.claude/x` would class as docs and merge with no review. The patch adds
 these patterns. The tool's tests run under a config with them and show a nested `CLAUDE.md`, `CLAUDE.local.md` or
-`AGENTS.md` refused without a go, and a nested `.claude/` file, `.mcp.json` or `.worktreeinclude` always refused.
-The CEO has ruled on the list (`board/decisions/2026-12-11-instruction-files.md`); the tool requires all six
-patterns.
+`AGENTS.md` refused without a go, and a nested `.claude/` file, `.mcp.json`, `.worktreeinclude` or `.gitattributes` always refused.
+The CEO has ruled on the list (`board/decisions/2026-12-11-instruction-files.md`, and `2026-12-11-gitattributes-governing.md` for
+`**/.gitattributes`); the tool requires all seven patterns.
 
 ## Use
 
@@ -147,11 +147,15 @@ refusal to merge: it may still fast-forward the main checkout.)
 - A FAIL whose Must-fix has no waiver, or whose `ceo_only` finding has no CEO waiver.
 - A CEO-gated path without a go that matches the branch, the last gated head and every gated path.
 - **A merge commit** in `origin/main..<head>`: any commit with more than one parent.
-- The config on `origin/main` lacks `**/.claude/**` as governing or `**/CLAUDE.md` as CEO-gated.
+- The config on `origin/main` lacks any of the seven required patterns (the list at the top): four as governing
+  (`**/.claude/**`, `**/.mcp.json`, `**/.worktreeinclude`, `**/.gitattributes`) and three as CEO-gated
+  (`**/CLAUDE.md`, `**/CLAUDE.local.md`, `**/AGENTS.md`).
 - The branch does not merge cleanly into the current `origin/main`: rebase it onto `origin/main`.
 - **A suspect instruction file** (`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, at any depth, any case) in the
   merge result, whether or not the branch touched it: not strict UTF-8, holding a NUL byte, or holding an `@` not
-  directly after an ASCII letter or digit. See below.
+  directly after an ASCII letter or digit, or whose index entry is not a blob. See below.
+- **A checkout attribute on an instruction file**: `filter` or `working-tree-encoding` set to anything but
+  unspecified or unset, from any `.gitattributes` in the merge result (`git check-attr --cached`). See below.
 - The merge result changes a name the branch's own diffs do not show, or fails the same path checks.
 - The required check fails, times out, or changes a tracked file.
 
@@ -177,6 +181,27 @@ harmless `@` in a code example or code span inside an instruction file is refuse
 without a bare `@`. The check covers files the branch did not touch, because a branch can change an imported file
 without touching the importer. Claude Code's import syntax is recorded in `docs/harness-facts.md`; the tool does not
 depend on that record, since it does not parse the syntax.
+
+### Checkout attributes
+
+A stored instruction file is not always the file Claude Code reads: a `filter` (for example `lfs`) or a
+`working-tree-encoding` attribute changes the bytes at checkout, after review. `**/.gitattributes` is therefore
+governing (`board/decisions/2026-12-11-gitattributes-governing.md`), and the tool also refuses a merge result in which
+any instruction file (the same set and cases as above) has either attribute set to a value other than unspecified or
+unset. It asks `git check-attr --cached -z --stdin` in the scratch worktree, against the merge result's index, with
+every name fed NUL-separated so none is quoted. The check covers an attribute set by a `.gitattributes` in any
+folder, and ignores a filter on any other file. An index entry that is not a blob is refused instead of read as empty.
+
+`git check-attr --cached` also reports attributes from the repository's `info/attributes` and from
+`core.attributesFile`, so a filter or encoding set there is refused too. A stated limit: it does not report a
+`.gitattributes` that sits in a working folder but is not in the index, although git applies that file at checkout.
+Such a file cannot arrive by a merge, so the tool does not check for it.
+
+## The tested tree
+
+The tool writes the merge result's tree (`git write-tree`) before the instruction-file checks, runs the suite, and
+refuses if the index tree changed meanwhile. The merge commit is built from exactly that tree
+(`git commit-tree`, parents the base and the branch head), so the commit is the tree that was checked and tested.
 
 ## Re-runs
 
