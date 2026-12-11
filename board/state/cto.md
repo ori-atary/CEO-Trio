@@ -66,6 +66,23 @@ building.
   the grants; CEO-only items queue, holding that lane at its pushed head. On return, give one summary: what
   landed, what is queued for the CEO (with recommendations), and spend against each grant.
 
+- **Morning queue for the CEO:**
+  1. **Lane C's instruction-file ruling.** C holds at 9ea6f31f after two failed rounds. The docs check
+     (memory, mcp, settings and claude-directory pages on code.claude.com) confirms:
+     - `CLAUDE.local.md` is current, at the root and nested;
+     - `AGENTS.md` is read where no `CLAUDE.md` exists, at the root and nested, from 2.1.277;
+     - `.mcp.json` needs approval per server interactively, but `-p` loads it without asking;
+     - `@path` imports inside a `CLAUDE.md` pull other files in as instructions;
+     - `.worktreeinclude` is read at worktree creation.
+
+     Recommended:
+     - `**/CLAUDE.local.md` and `**/AGENTS.md` CEO-gated;
+     - `.mcp.json` and `.worktreeinclude` governing;
+     - tracked instruction files may not use `@` imports, refused by the merge tool and flagged by `/trio`'s audit.
+       `CLAUDE.md` has none today.
+  2. If A3's allowlist review fails, its hold.
+  3. Brief 1's spend: about $162-165 of $180.
+
 ## Messages received, not yet handled
 
 ## Messages sent, not yet acknowledged
