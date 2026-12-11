@@ -14,6 +14,8 @@ name a file outside the repository by a placeholder, never a machine path.
   7ef331b, PASS at 861ccd61; the CTO accepted it on 2026-12-11 after reading the merged text.
 - 2026-12-11: `CLAUDE.md` points at the project profile for the test command:
   `board/decisions/2026-12-11-claude-md-test-command.md`; lane E. Bind the go to the reviewed head before the merge.
+- 2026-12-11: the roadmap (M1 home, M2 and M3 the two adopting projects) and the README as the vision:
+  `board/decisions/2026-12-11-roadmap-and-vision.md`. The vision line for `CLAUDE.md` was approved verbatim; it is lane E.
 - 2026-12-11: the CEO's go to add the pytest plugin-autoload rule to the installation profile. Done.
 - 2026-12-11: a grant of $120 for `ceo-trio-20261211-1`: `board/decisions/2026-12-11-grant-ceo-trio-20261211-1.md`.
 
@@ -28,11 +30,14 @@ name a file outside the repository by a placeholder, never a machine path.
 ## Messages received, not yet handled
 
 ## Messages sent, not yet acknowledged
+- `ceo-trio-20261211-1/7` (scope: the vision line in lane E) to the TL.
 
 ## Message ids handled since the last hand-over
 - The TL's lane 0 report: accepted. Architect A4 to A6: ruled as scope `/4`, acked. TL sequencing: lanes A1 and B
   first; A2 and C after A1 merges (`lanes.md`, 170b42b). `/5` acked. A1 FAIL at 7f8fd2e5: one security Must-fix (Windows path forms that write into the repo were
-  classed as outside it). A second review round was approved by the CTO (about $4). B built at 44780a2b and in review.
+  classed as outside it). A second review round was approved by the CTO (about $4). B merged at a16b644 and accepted (no CEO-gated path). A1
+  FAIL again at 7ad0a7d4 (a data-loss Must-fix); option 1 approved: fold, then a third review of the whole module.
+  A FAIL stops the lane and comes to the CTO.
 - Spend read on 2026-12-11 at about 01:50: the TL window and its six sub-agents come to about $20 (call count times
   the profile's per-call price; approximate).
 - The TL's acks of `ceo-trio-20261211-1/1` and `/2`. Lane plan: `board/briefs/ceo-trio-20261211-1/lanes.md`. Lane A
@@ -45,6 +50,8 @@ name a file outside the repository by a placeholder, never a machine path.
 - The pre-install skill copies sit in a dated backup folder in the installation folder.
 
 ## Honest misses
+- 2026-12-11: the roadmap decision first quoted the CEO naming two private projects (ba91bb0), in a public
+  repository. Redacted at 677ac60; the names remain in that one commit's history. History was not rewritten.
 - 2026-12-11: I offered the CEO to commit their edit to the standard myself. The standard and the CTO's allowlist
   route CEO-gated edits through the TL on a branch. I told the CEO and routed it as lane 0.
 
