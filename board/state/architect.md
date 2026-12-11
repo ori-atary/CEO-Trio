@@ -42,13 +42,14 @@ name a file outside the repository by a placeholder, never a machine path.
   forward line in consult `/20`. It is not on `main` yet: it lands with lane C and lane D's patch.
 
 ## Work in flight (agent task ids, brief ids)
-- `ceo-trio-20261211-1`: merged so far: lanes 0, B, F, A1, A2, A3. Lane C (merge tool) has a prepared fold that
-  goes to the full suite and a fresh review; then lane D (arming, in the CEO's `/trio` window); lane E after D.
-  When C merges: read `docs/merge-tool.md` against the code, and add forward lines to consults `/3` and `/20`.
-- `ceo-trio-20261211-2`: lanes G (gauge) and I (installer) are under review. Lane I's branch rewrites
-  `docs/adopting.md`, so my edits there wait for its merge (the TL's request); lane G's branch touches
-  `docs/seat-files.md`. Still expected: a consult on `/trio`'s setup report (lane T).
-  Lane I and its tail merged; `docs/adopting.md` is mine again and is up to date at `7b991e2` (783 passed).
+- `ceo-trio-20261211-1`: merged so far: lanes 0, B, F, A1, A2, A3. Lane C (merge tool) failed its third review
+  (a hidden import passes) and waits on the CTO's options; then lane D (arming, in the CEO's `/trio` window);
+  lane E after D. When C merges: read `docs/merge-tool.md` against the code, and add forward lines to consults
+  `/3` and `/20`.
+- `ceo-trio-20261211-2`: lane I (installer) and its tail are merged; `docs/adopting.md` is up to date at `7b991e2`
+  (783 passed). Lane G (gauge) passed review with the CEO's go on its skill change and is not merged yet; its
+  branch touches `docs/seat-files.md` and adds `docs/gauge-failures.md`, both to read against the code when it
+  merges. Still expected: a consult on `/trio`'s setup report (lane T).
 - `ceo-trio-20261211-4` (the ATRIO rename): consult `/cto/1` answered in
   `docs/consults/ceo-trio-20261211-4-1.md`; the CTO's calls on it are open (its section 7). If the lanes follow
   it, mine are the migration and recovery page and the active docs under `docs/`, written before the cut-over
