@@ -161,11 +161,12 @@ a determined agent.
 
 - **Who:** workers, reviewers and every other sub-agent type may not start `claude` in any form, whatever the agent's
   `no_write` says; the CTO and the Architect may not either. The TL may start it in one form only (below).
-- **How it is detected: on the raw command text, not on parsed words.** A case-insensitive pattern finds the word
-  `claude`, with an optional `.exe`, `.cmd`, `.bat` or `.ps1`, when it is not part of a longer name or a folder on the
-  way to a file: the character before it is not a letter, a digit, `_`, `.` or `-`, and the character after it (and
-  its suffix) is not a letter, a digit, `_`, `.`, `-`, `/` or `\`. Separately, `claude-code` matches anywhere (the
-  package a runner starts). Any match makes the call a claude start, so no form can hide it: `/usr/bin/claude`,
+- **How it is detected: on the raw command text, not on parsed words.** A lowercase pattern finds the word
+  `claude`, with an optional lowercase `.exe`, `.cmd`, `.bat` or `.ps1`, when it is not part of a longer name or a
+  folder on the way to a file: the character before it is not a letter, a digit, `_`, `.` or `-`, and the character
+  after it (and its suffix) is not a letter, a digit, `_`, `.`, `-`, `/` or `\`. Separately, the package
+  `@anthropic-ai/claude-code` matches anywhere, as published (the package a runner starts). Any match makes the
+  call a claude start, so no form can hide it: `/usr/bin/claude`,
   `C:\x\claude.exe`, `{claude -p hi}`, a backtick or `$( )` substitution, `'claude'`, `"-Command claude"`,
   `timeout 600 claude`, `xargs claude`, `npx.cmd @anthropic-ai/claude-code`, `Start-Process wt -ArgumentList 'claude'`,
   `pwsh -Command claude`, a here-document body.
@@ -183,15 +184,20 @@ a determined agent.
   `cwd`, cannot be proved scratch, so it is refused. A full path resets an unknown folder.
 - **`--add-dir`** values (`--add-dir a b`, `--add-dir=a`) are resolved against the working folder and refused when
   they are the project, inside it, above it or not literal.
-- **The price, named plainly:** a command that only mentions the word is refused too, because the scanner cannot tell
-  a mention from a start: `which claude`, `echo claude`, `git log --grep claude`, `git log --grep=claude`,
-  `grep -r claude docs`, `npm view @anthropic-ai/claude-code`, and a here-document that quotes the word. The reason
-  says to rephrase the command so that the word does not appear. Names that merely contain it pass: `CLAUDE.md`,
-  `.claude/x`, `~/.claude/projects`, `claude-notes.md`, `/home/x/claude/projects`.
+- **The price, named plainly:** a command that only mentions the lowercase word is refused too, because the scanner
+  cannot tell a mention from a start: `which claude`, `echo claude`, `git log --grep claude`,
+  `git log --grep=claude`, `grep -r claude docs`, `npm view @anthropic-ai/claude-code`, and a here-document that
+  quotes the word. The reason says to rephrase the command so that the word does not appear. What passes: prose
+  with a capital, so the required commit trailer ("Co-Authored-By: Claude Opus 5.5 ...") and the PR footer
+  ("Generated with [Claude Code](https://claude.com/claude-code)") are no start; and names that merely contain
+  the word: `CLAUDE.md`, `.claude/x`, `~/.claude/projects`, `claude-notes.md`, `claude-code`,
+  `/home/x/claude/projects`.
 - **Limits (named, not closed):** a start whose name is built at run time (`$CLAUDE -p`, `c""laude`, a command
   substitution that prints the name, an alias or a shell function), a script or an interpreter one-liner that builds
   the name, and a copy of the program under another name. Under the CEO's guard bar these are crafted inputs, not
   mistakes.
+  Accepted limit: Windows resolves program names case-insensitively, so a deliberately capitalised `Claude -p` would
+  still start a session; that takes a crafted input, not a mistake.
   Accepted limit: the TL's live-test session is not sandboxed; its containment is the announce-and-approve rule.
 
 ## Locked out

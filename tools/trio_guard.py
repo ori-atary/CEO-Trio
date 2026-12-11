@@ -562,11 +562,13 @@ def refuse_shell_writes(command, hook, root, classes):
 
 CLAUDE_SUFFIXES = (".exe", ".cmd", ".bat", ".ps1")
 SHELL_COMMAND_FLAGS = ("/c", "/k", "-c", "-lc", "-ic", "-command", "-cmd")
-# The detection runs on the raw command text, not on parsed words, so no form can hide a start from it: the word
-# `claude` (with an optional .exe, .cmd, .bat or .ps1) that is not part of a longer name or a folder on the way to
-# a file, and `claude-code` anywhere (the package a runner starts).
-_CLAUDE_RAW = re.compile(r"(?<![A-Za-z0-9_.\-])claude(?:\.exe|\.cmd|\.bat|\.ps1)?(?![A-Za-z0-9_.\-/\\])", re.I)
-_CLAUDE_PACKAGE_RAW = re.compile(r"claude-code", re.I)
+# The detection runs on the raw command text, not on parsed words, so no form can hide a start from it: the
+# lowercase word `claude` (with an optional .exe, .cmd, .bat or .ps1) that is not part of a longer name or a folder
+# on the way to a file, and the package `@anthropic-ai/claude-code` as published. Lowercase only: the commit trailer
+# "Co-Authored-By: Claude ..." and "Claude Code" in prose are not starts. Windows resolves program names without
+# regard to case, so a deliberately capitalised `Claude -p` passes (a named limit, a crafted input).
+_CLAUDE_RAW = re.compile(r"(?<![A-Za-z0-9_.\-])claude(?:\.exe|\.cmd|\.bat|\.ps1)?(?![A-Za-z0-9_.\-/\\])")
+_CLAUDE_PACKAGE_RAW = re.compile(r"@anthropic-ai/claude-code")
 CLAUDE_RULE = ("the CEO's ruling on Claude starts: workers and reviewers never start claude; the TL starts it only "
                "as `claude -p ... --max-budget-usd <number>` in a scratch fixture; the CTO and the Architect never "
                "start it. Any raw match of the word claude counts, even in a command that only mentions it: "

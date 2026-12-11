@@ -1164,7 +1164,7 @@ HONEST_MENTIONS_REFUSED = ["git log --grep claude", "git log --grep=claude --one
                            "git log --format=%s --grep 'claude starts'", "command -v claude", "where claude",
                            "grep -r claude docs", "Select-String claude docs\\a.md", "python -m pytest tools -k claude",
                            "bash -c 'echo claude'", "Write-Output claude", "cat ~/.claude/claude", "ls /usr/bin/claude",
-                           "echo claude-code is a tool", "npm view @anthropic-ai/claude-code version",
+                           "npm view @anthropic-ai/claude-code version",
                            "npm ls @anthropic-ai/claude-code", "npm install -g @anthropic-ai/claude-code",
                            "cat > n.md <<'EOF'\nclaude -p hi\nEOF", "cat <<EOF | wc -l\nclaude\nEOF",
                            "echo 'the claude session'", "echo \"claude\""]
@@ -1308,10 +1308,10 @@ RAW_FORMS = [
     "'claude' -p hi", "\"claude\" -p hi", "& \"claude\" -p hi", "Invoke-Expression 'claude -p hi'", "iex \"claude\"",
     "pwsh -NoProfile -Command \"claude -p hi\"", "powershell -c {claude}", "cmd /c \"claude -p hi\"", "cmd /c claude",
     "bash -lc 'claude -p hi'", "wt claude", "wt.exe -d . claude", "start /b claude", "/usr/bin/claude -p hi",
-    "C:\\Users\\x\\bin\\claude.exe -p hi", "C:/x/claude.cmd -p hi", "claude.ps1 -p hi", "CLAUDE -p hi", "Claude.EXE -p hi",
+    "C:\\Users\\x\\bin\\claude.exe -p hi", "C:/x/claude.cmd -p hi", "claude.ps1 -p hi", 
     "env -i claude -p hi", "find . -exec claude {} \\;", "echo hi | claude -p", "claude\n", "echo a\nclaude -p hi\n",
     "x=claude; $x -p hi", "python -c \"import os; os.system('claude -p hi')\"",
-    "cat > run.sh <<'EOF'\nclaude -p hi\nEOF", "git log --grep=claude", "echo claude-code",
+    "cat > run.sh <<'EOF'\nclaude -p hi\nEOF", "git log --grep=claude",
 ]
 
 
@@ -1355,13 +1355,15 @@ def test_the_tls_one_plain_start_still_passes_and_may_skip_permissions(root, scr
 
 @pytest.mark.parametrize("text,expect", [
     ("claude", True), ("/usr/bin/claude", True), ("C:\\x\\claude.exe", True), ("{claude", True), ("`claude", True),
-    ("'claude'", True), ('"-Command claude"', True), ("claude.cmd", True), ("claude.BAT", True), ("a claude b", True),
+    ("'claude'", True), ('"-Command claude"', True), ("claude.cmd", True), ("claude.bat", True), ("a claude b", True),
     ("(claude)", True), ("=claude", True), (";claude", True), ("claude\n", True), ("x/claude", True),
     ("CLAUDE.md", False), (".claude/x", False), ("~/.claude/projects", False), ("claude-foo", False),
     ("claude_x", False), ("xclaude", False), ("1claude", False), ("claudeish", False), ("claude.md", False),
     ("claude/x", False), ("claude\\x", False), ("/home/claude/x", False), ("claude.exe.bak", False),
     ("claude.exe/x", False), ("my-claude", False), ("my_claude", False), ("a.claude", False),
-    ("claude-code", True), ("@anthropic-ai/claude-code", True), ("x-claude-code-y", True),
+    ("@anthropic-ai/claude-code", True), ("npx @anthropic-ai/claude-code@latest", True),
+    ("claude-code", False), ("x-claude-code-y", False), ("https://claude.com/claude-code", False),
+    ("CLAUDE", False), ("Claude", False), ("Claude.EXE", False), ("claude.BAT", False), ("Co-Authored-By: Claude Opus", False),
 ])
 def test_the_raw_pattern(text, expect):
     assert bool(tg._claude_matches(text)) is expect
@@ -1373,3 +1375,55 @@ def test_echo_git_push_is_no_push_but_a_wrapped_one_still_is(root):
         tg.subagent_decide(call("Bash", agent=W, command=command, cwd=root), str(root))
     for command in ("xargs git push origin main", "parallel git push origin main", "timeout 5 git push origin main"):
         refused(tg.subagent_decide, call("Bash", agent=W, command=command, cwd=root), str(root))
+
+
+# -- prose is not a start: the commit trailer and PR footer the standard requires (the CTO's ruling /cto/33) ------------
+
+EVERY_CALLER = [("role", "ceo-trio-tl"), ("role", "ceo-trio-cto"), ("role", "ceo-trio-architect"), ("agent", W),
+                ("agent", R), ("agent", "made-up-type")]
+TRAILER = "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+PROSE_PASSES = [
+    'git commit -m "Change the guard\n\n%s"' % TRAILER,
+    "git commit -m 'Change the guard' -m '%s'" % TRAILER,
+    "git commit -q -F - <<'EOF'\nChange the guard\n\n%s\nEOF" % TRAILER,
+    'git commit -m "$(cat <<\'EOF\'\nChange the guard\n\n%s\nEOF\n)"' % TRAILER,
+    'gh pr create --title t --body "Notes\n\n\U0001F916 Generated with [Claude Code](https://claude.com/claude-code)"',
+    'git commit -m "Document how Claude Code starts sessions"', 'echo "Claude Code is a tool"',
+    "echo Claude", "echo CLAUDE", "cat CLAUDE.md", "ls .claude",
+]
+STILL_REFUSED = ["claude -p hi", "echo claude", "npx @anthropic-ai/claude-code", "npx @anthropic-ai/claude-code -p hi",
+                 "Start-Process pwsh -ArgumentList '-Command','claude'", "git commit -m x && claude -p hi",
+                 "timeout 600 claude -p hi"]
+
+
+def _call_as(kind, name, command, root, scratch):
+    if kind == "role":
+        return tg.role_decide, (name, call("Bash", command=command, cwd=scratch), str(root))
+    return tg.subagent_decide, (call("Bash", agent=name, command=command, cwd=scratch), str(root))
+
+
+@pytest.mark.parametrize("command", PROSE_PASSES)
+def test_prose_and_trailers_that_say_claude_in_capitals_pass_for_every_caller(root, scratch, command):
+    for kind, name in EVERY_CALLER:
+        if name == R and command.startswith(("git commit",)):
+            continue  # the reviewer never commits (its own rule); the claude rule is what is under test
+        fn, args = _call_as(kind, name, command, root, scratch)
+        fn(*args)
+
+
+@pytest.mark.parametrize("command", STILL_REFUSED)
+def test_a_lowercase_start_is_still_refused_for_every_caller(root, scratch, command):
+    for kind, name in EVERY_CALLER:
+        fn, args = _call_as(kind, name, command, root, scratch)
+        if name == "ceo-trio-tl" or kind == "agent" or "cto" in name or "architect" in name:
+            refused(fn, *args)
+
+
+def test_the_reviewer_may_name_claude_in_prose_but_not_commit(root, scratch):
+    reason = refused(tg.subagent_decide, call("Bash", agent=R, command='git commit -m "%s"' % TRAILER, cwd=scratch),
+                     str(root))
+    assert "commit" in reason and "ruling on Claude starts" not in reason
+
+
+def test_a_capitalised_start_passes_the_scanner_a_named_limit(root, scratch):
+    tg.subagent_decide(call("Bash", agent=W, command="Claude -p hi", cwd=scratch), str(root))
