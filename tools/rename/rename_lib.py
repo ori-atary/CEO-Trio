@@ -143,7 +143,56 @@ def keep_line(path, body, nm):
 
 
 class KeepRegionError(Exception):
-    """A keep region started and its end was not found: nothing may be exempted silently."""
+    """The map's keep machinery cannot be trusted on this input, so a tool stops instead of passing silently: a keep
+    region whose end was not found, a hand marker (any spelling of rename and keep near each other), or an anchor
+    that matches nothing in its listed paths."""
+
+
+def is_binary_listed(rel, nm):
+    """The one test for the map's binary_paths: globs match the file name only, without regard to case, so a folder
+    named like a binary type hides nothing."""
+    name = rel.rsplit("/", 1)[-1].lower()
+    return any(fnmatch.fnmatchcase(name, g) for g in nm.binary)
+
+
+def unmatched_anchors(repo, files, nm):
+    """Messages for every keep_lines, keep_regions and record_sections entry that matches nothing in its listed
+    paths. An entry whose listed paths are all absent from the tree is left alone (the file may be gone on purpose);
+    one with a path present that holds no match keeps nothing, silently, so both tools refuse to run."""
+    tracked = set(files)
+    bad = []
+
+    def lines_of(path):
+        text = read_text(Path(repo) / path, path, nm)
+        return [b for b, _ in split_lines(text)] if text is not None else None
+
+    cache = {}
+    for kind, entries in (("keep_lines", nm.data.get("keep_lines", [])), ("keep_regions", nm.data.get("keep_regions", [])),
+                          ("record_sections", nm.data.get("record_sections", []))):
+        for e in entries:
+            present = [p for p in e["paths"] if p in tracked]
+            if not present:
+                continue
+            hit = False
+            for p in present:
+                if p not in cache:
+                    cache[p] = lines_of(p)
+                lines = cache[p] or []
+                if kind == "keep_lines":
+                    pat = re.compile(e["pattern"])
+                    hit = hit or any(pat.search(l) for l in lines)
+                elif kind == "keep_regions":
+                    pat = re.compile(e["from_pattern"])
+                    hit = hit or any(pat.search(l) for l in lines)
+                else:
+                    for l in lines:
+                        m = re.match(r"(#+)\s+(.*)", l)
+                        hit = hit or bool(m and m.group(2).startswith(e["heading"]))
+            if not hit:
+                what = e.get("pattern") or e.get("from_pattern") or e.get("heading")
+                bad.append("map entry %s %r matches nothing in %s: it keeps nothing, so the text it was meant to keep "
+                           "would be converted or checked; fix the entry or the file" % (kind, what, ", ".join(present)))
+    return bad
 
 
 class MissingParam(Exception):
@@ -218,7 +267,8 @@ def find_stop_tokens(bodies, nm, path=None):
 
 
 def transform_text(text, nm, path=None):
-    """Transform a whole file's text. Lines inside keep markers, and lines carrying one, are left as written."""
+    """Transform a whole file's text, line by line. Lines the map keeps (keep_lines, keep_regions, record_sections) are
+    left as written; a hand marker anywhere in the text stops the call with KeepRegionError."""
     out = []
     parts = split_lines(text)
     bodies = [b for b, _ in parts]
@@ -260,7 +310,7 @@ def file_kind(path, rel=None, nm=None):
         data = Path(path).read_bytes()
     except OSError:
         return "missing"
-    if nm is not None and rel is not None and any(fnmatch.fnmatchcase(rel.rsplit('/', 1)[-1].lower(), g) for g in nm.binary):
+    if nm is not None and rel is not None and is_binary_listed(rel, nm):
         return "binary"
     if b"\0" in data:
         return "bad"
@@ -274,7 +324,7 @@ def file_kind(path, rel=None, nm=None):
 def read_text(path, rel=None, nm=None):
     """Return the file's text, or None when it is not UTF-8 text or the map lists it as binary (a listed file is
     never read as text, even when it happens to decode)."""
-    if nm is not None and rel is not None and any(fnmatch.fnmatchcase(rel.rsplit("/", 1)[-1].lower(), g) for g in nm.binary):
+    if nm is not None and rel is not None and is_binary_listed(rel, nm):
         return None
     try:
         data = Path(path).read_bytes()
@@ -294,9 +344,9 @@ _TRIO = re.compile(r"(?<![A-Za-z])trio(?![A-Za-z])", re.I)
 # any spelling of atrio as a word other than exactly "atrio" or "ATRIO" is a mixed form
 # camel case: CEOTrio, MyTrio (a capital T and lower-case rio after a letter)
 _CAMEL = re.compile(r"(?<=[A-Za-z])Trio(?![a-z])|(?<![A-Za-z])Trio(?=[A-Z])")
-_ARTICLE = re.compile(r"(?<![A-Za-z0-9])[Aa]\s+[`*\[\"]*/atrio\b")
+_ARTICLE = re.compile(r"(?<![A-Za-z0-9])[Aa]\s+(?:<[a-z]+>|[`*\[\"'_(])*/atrio\b")
 _CEOTRIO = re.compile(r"(?<![A-Za-z])ceotrio", re.I)
-_OLDJOINED = re.compile(r"(?<![A-Za-z])trio(?=[Gg]uard|[Pp]aths)")
+_OLDJOINED = re.compile(r"(?<![A-Za-z])trio(?=guard|paths)", re.I)
 _MIXED = re.compile(r"(?<![A-Za-z])(?!atrio(?![A-Za-z])|ATRIO(?![A-Za-z]))[Aa][Tt][Rr][Ii][Oo](?![A-Za-z])")
 
 
@@ -373,7 +423,7 @@ def check_repo(repo, nm):
     """Return a list of 'path[:line]: message' strings for every violation in the tracked files."""
     files = tracked_files(repo)
     pending = governing_pending(files, nm)
-    bad = []
+    bad = ["map: " + m for m in unmatched_anchors(repo, files, nm)]
     for path in files:
         if is_history(path, nm) or is_tool(path, nm):
             continue

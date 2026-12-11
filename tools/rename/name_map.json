@@ -95,9 +95,9 @@
   "rules": [
     {
       "id": "article-before-command",
-      "pattern": "(?<![A-Za-z0-9])([Aa])(\\s+[`*\\[\"]*/(?:ceo-)?trio(?![A-Za-z]))",
+      "pattern": "(?<![A-Za-z0-9])([Aa])(\\s+(?:<[a-z]+>|[`*\\[\"'_(])*/(?:ceo-)?trio(?![A-Za-z]))",
       "replace": "\\1n\\2",
-      "reason": "'a /trio' becomes 'an /atrio': the new command starts with a vowel (the Architect's rule, architect/5). The capital is kept, and the gap may be several spaces or a tab, with backticks, asterisks, a bracket or a quote before the slash. A break between the article and the command is not seen line by line: the check flags it for a human. It runs before the command is renamed, so a second run finds no old command to match"
+      "reason": "'a /trio' becomes 'an /atrio': the new command starts with a vowel (the Architect's rule, architect/5). The capital is kept, and the gap may be several spaces or a tab, with backticks, asterisks, a bracket, a quote, an underscore, an opening parenthesis or a tag such as <code> before the slash. A break between the article and the command is not seen line by line: the check flags it for a human. It runs before the command is renamed, so a second run finds no old command to match"
     },
     {
       "id": "role-skill",
@@ -180,9 +180,10 @@
     },
     {
       "id": "joined-guard",
-      "pattern": "(?<![A-Za-z])trio(?=[Gg]uard|[Pp]aths)",
+      "pattern": "(?<![A-Za-z])trio(?=guard|paths)",
       "replace": "atrio",
-      "reason": "trioGuard, trioguard, triopaths: the old name opening a joined identifier"
+      "reason": "trioGuard, trioguard, Trioguard, triopaths: the old name opening a joined identifier (any case)",
+      "flags": "i"
     },
     {
       "id": "joined-name",
@@ -396,11 +397,11 @@
       "reason": "an image or a document: binary by nature (the README's logo is the first expected). Only its name is checked and renamed; its bytes are never read as text"
     }
   ],
-  "_binary_paths_note": "Tracked files that are binary, by extension (matched without regard to case, at any depth) or by path, as {glob, reason} entries. No tracked file is binary today, so this seeds the extensions expected first. A tracked file that is not strict UTF-8, or holds a NUL byte, and is not listed here stops the script and fails the check; add an entry with a reason for any other binary type.",
+  "_binary_paths_note": "Tracked files that are binary, as {glob, reason} entries matched against the FILE NAME only (any folder, without regard to case), so a folder named like a binary type hides nothing. No tracked file is binary today, so this seeds the extensions expected first. A tracked file that is not strict UTF-8, or holds a NUL byte, and is not listed here stops the script and fails the check; add an entry with a reason for any other binary type. A listed file is never read as text.",
   "stop_tokens": [
     {
       "pattern": "rename[^a-z]{0,40}keep|keep[^a-z]{0,40}rename",
-      "reason": "hand markers are gone: the map is the only way to keep text. Any place where 'rename' and 'keep' stand near each other (only non-letters between them, up to 40, across line breaks too), in any spelling, separator or case (rename:keep, RENAME KEEP, rename.keep-begin, renamekeep, rename::keep:begin, with en dashes, tabs or zero-width characters), is a marker someone meant to work. Both tools stop and name the line"
+      "reason": "hand markers are gone: the map is the only way to keep text. Any place where 'rename' and 'keep' stand near each other (only non-letters between them, up to 40, across line breaks too), in any spelling, separator or case (rename:keep, RENAME KEEP, rename.keep-begin, renamekeep, rename::keep:begin, with en dashes, tabs or zero-width characters), is a marker someone meant to work. Both tools stop and name the line. Limits, named: it also stops on ordinary prose where the two words meet with no letter between them (\"Files to rename. Keep the old ones.\"), and it misses a typo inside either word (renmae:keep)"
     }
   ]
 }

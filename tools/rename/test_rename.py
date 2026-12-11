@@ -21,7 +21,7 @@ FILES = {
     "skills/compaction-roleopt/SKILL.md": "Keep compaction-roleopt, roleopt.json and ROLEOPT_STATE_DIR. Seats: .claude/trio/seats\n",
     "tools/trio_guard.py": 'MSG = "trio guard: refused"\nSKILL = \'trio\'\nOLD = "issue/ceo-trio-20260101-1-x"\n',
     "tools/test_trio_guard.py": "import trio_guard\nSKILLS = Path('Skills/Trio/Skill.MD')\n",
-    "install.py": "SKILLS = ('trio',)\nGENERATIONS = (('trio', 'ceo-trio'), ('atrio', 'atrio'))\n",
+    "install.py": "# skills/trio or skills/atrio\nSKILLS = ('trio',)\nGENERATIONS = (('trio', 'ceo-trio'), ('atrio', 'atrio'))\n",
     ".claude/trio.json": '{"roles": ["ceo-trio-cto", "ceo-trio-tl"]}\n',
     ".claude/skills/ceo-trio-cto/SKILL.md": "---\nname: ceo-trio-cto\n---\nCEO Trio's CTO. See ceo-trio-20260101-1.\n",
     ".claude/roleopt.json": '{"keys": ["ceo-trio-cto"]}\n',
@@ -124,15 +124,15 @@ def test_history_and_tools_untouched(repo, tmp_path):
 
 def test_the_map_keeps_the_installer_table(repo, tmp_path):
     run(repo, tmp_path / "g.patch")
-    assert (repo / "install.py").read_text() == "SKILLS = ('atrio',)\nGENERATIONS = (('trio', 'ceo-trio'), ('atrio', 'atrio'))\n"
+    assert (repo / "install.py").read_text() == "# skills/trio or skills/atrio\nSKILLS = ('atrio',)\nGENERATIONS = (('trio', 'ceo-trio'), ('atrio', 'atrio'))\n"
 
 
 def test_anchored_lines_are_kept(repo, tmp_path):
-    (repo / "install.py").write_text("GENERATIONS = (('trio', 'ceo-trio'), ('atrio', 'atrio'))\nSKILL = 'trio'\n")
+    (repo / "install.py").write_text("# skills/trio or skills/atrio\nGENERATIONS = (('trio', 'ceo-trio'), ('atrio', 'atrio'))\nSKILL = 'trio'\n")
     (repo / "tools" / "test_install.py").write_text("x = 'trio'\nOLD, NEW = ('trio', 'ceo-trio'), ('atrio', 'atrio')\n")
     git(repo, "add", "tools/test_install.py")
     run(repo, tmp_path / "g.patch")
-    assert (repo / "install.py").read_text() == "GENERATIONS = (('trio', 'ceo-trio'), ('atrio', 'atrio'))\nSKILL = 'atrio'\n"
+    assert (repo / "install.py").read_text() == "# skills/trio or skills/atrio\nGENERATIONS = (('trio', 'ceo-trio'), ('atrio', 'atrio'))\nSKILL = 'atrio'\n"
     assert (repo / "tools" / "test_install.py").read_text() == "x = 'atrio'\nOLD, NEW = ('trio', 'ceo-trio'), ('atrio', 'atrio')\n"
     assert not list(lib.text_violations((repo / "install.py").read_text(), NM, "install.py"))
     assert list(lib.text_violations((repo / "install.py").read_text(), NM, "other.py"))
@@ -672,3 +672,108 @@ def test_more_code_forms(src, want):
 @pytest.mark.parametrize("text", ["CEOTrios", "trioGuard", "trioguard", "triopaths"])
 def test_the_check_finds_these_joined_forms(text):
     assert list(lib.text_violations(text, NM)), text
+
+
+# ---------------------------------------------------------------- lane N2a-anchors (review 7b1d07f1)
+
+ROOT = HERE.parent.parent
+
+
+def _entries():
+    for kind in ("keep_lines", "keep_regions", "record_sections"):
+        for i, e in enumerate(NM.data.get(kind, [])):
+            yield kind, i, e
+
+
+@pytest.mark.parametrize("kind,i,entry", list(_entries()), ids=lambda v: v if isinstance(v, str) else None)
+def test_every_anchor_of_the_map_matches_in_the_real_tree(kind, i, entry):
+    """Each entry must find its text in at least one of its listed paths, on the old names and on the renamed branch."""
+    files = set(lib.tracked_files(ROOT))
+    present = [p for p in entry["paths"] if p in files]
+    assert present, "%s #%d: none of %s is tracked" % (kind, i, entry["paths"])
+    one = {k: ([entry] if k == kind else []) for k in ("keep_lines", "keep_regions", "record_sections")}
+    import copy
+    data = copy.deepcopy(NM.data)
+    data.update(one)
+    assert lib.unmatched_anchors(ROOT, files, lib.NameMap(data)) == []
+
+
+def test_the_whole_map_has_no_unmatched_anchor_in_the_real_tree():
+    assert lib.unmatched_anchors(ROOT, lib.tracked_files(ROOT), NM) == []
+
+
+FAULTS = {
+    "keep_lines": {"paths": ["docs/trio-guard.md"], "pattern": "^THIS LINE IS NOT THERE", "reason": "fault"},
+    "keep_regions": {"paths": ["docs/trio-guard.md"], "from_pattern": "^NO SUCH START", "reason": "fault"},
+    "record_sections": {"paths": ["docs/trio-guard.md"], "heading": "No such heading", "reason": "fault"},
+}
+
+
+@pytest.mark.parametrize("kind", sorted(FAULTS))
+def test_an_unmatched_anchor_stops_the_script_and_fails_the_check(repo, tmp_path, kind):
+    mapfile, nm = _map_with(tmp_path, **{kind: [FAULTS[kind]]})
+    before = snapshot(repo)
+    assert rn.main(["--repo", str(repo), "--map", str(mapfile), "--patch-out", str(tmp_path / "g.patch")]) == 2
+    assert snapshot(repo) == before and not (tmp_path / "g.patch").exists()
+    bad = lib.check_repo(repo, nm)
+    assert any(b.startswith("map: map entry %s" % kind) and "matches nothing" in b for b in bad)
+
+
+def test_a_reworded_real_anchor_stops_the_script(repo, tmp_path):
+    (repo / "install.py").write_text("# skills/trio or skills/atrio\nGENS = (('trio', 'ceo-trio'), ('atrio', 'atrio'))\n")
+    git(repo, "add", "install.py")
+    before = snapshot(repo)
+    assert rn.main(["--repo", str(repo), "--patch-out", str(tmp_path / "g.patch")]) == 2
+    assert snapshot(repo) == before
+    assert any("keep_lines" in b and "GENERATIONS" in b and "install.py" in b for b in lib.check_repo(repo, NM))
+
+
+def test_an_entry_whose_files_are_all_absent_is_left_alone(repo, tmp_path):
+    entry = {"paths": ["docs/no-such-file.md"], "pattern": "^x", "reason": "the file may be gone on purpose"}
+    mapfile, nm = _map_with(tmp_path, keep_lines=[entry])
+    assert lib.unmatched_anchors(repo, lib.tracked_files(repo), nm) == []
+
+
+def test_one_shared_binary_glob_test():
+    assert lib.is_binary_listed("a/b/logo.PNG", NM) and lib.is_binary_listed("x.pdf", NM)
+    assert not lib.is_binary_listed("docs/x.png/notes.md", NM) and not lib.is_binary_listed("png", NM)
+    assert "any(fnmatch.fnmatchcase" not in (HERE / "rename_lib.py").read_text().split("def is_binary_listed")[0]
+
+
+@pytest.mark.parametrize("src,want", [("Trioguard", "atrioguard"), ("TRIOGUARD", "atrioGUARD"), ("trioPaths", "atrioPaths"),
+                                      ("Triopaths", "atriopaths")])
+def test_the_joined_guard_forms_in_any_case(src, want):
+    assert lib.transform_text(src, NM, "x.py") == want
+    assert not list(lib.text_violations(want, NM, "x.py"))
+
+
+@pytest.mark.parametrize("text", ["Trioguard", "TRIOGUARD", "Triopaths"])
+def test_the_check_flags_the_joined_forms_in_any_case(text):
+    assert list(lib.text_violations(text, NM, "x.py")), text
+
+
+@pytest.mark.parametrize("src,want", [
+    ("a '/trio'", "an '/atrio'"), ("a _/trio", "an _/atrio"), ("a (/trio)", "an (/atrio)"), ("a <code>/trio</code>", "an <code>/atrio</code>"),
+])
+def test_more_article_gaps_are_closed(src, want):
+    assert lib.transform_text(src, NM, "docs/a.md") == want
+    assert not list(lib.text_violations(want, NM, "docs/a.md"))
+
+
+@pytest.mark.parametrize("text", ["a '/atrio'", "a _/atrio", "a (/atrio)", "a <code>/atrio</code>"])
+def test_the_check_finds_these_article_gaps(text):
+    assert list(lib.text_violations(text, NM, "docs/a.md")), text
+
+
+def test_the_stop_tokens_name_their_limits():
+    reason = NM.data["stop_tokens"][0]["reason"]
+    assert "Files to rename. Keep the old ones." in reason and "renmae:keep" in reason
+    with pytest.raises(lib.KeepRegionError):  # the named false stop
+        lib.transform_text("Files to rename. Keep the old ones.\n", NM, "docs/a.md")
+    assert lib.transform_text("renmae:keep\n", NM, "docs/a.md") == "renmae:keep\n"  # the named miss
+
+
+def test_the_notes_and_docstrings_are_current():
+    assert "file name only" in NM.data["_binary_paths_note"].lower() or "FILE NAME only" in NM.data["_binary_paths_note"]
+    assert "keep markers" not in (lib.transform_text.__doc__ or "")
+    assert "hand marker" in (lib.KeepRegionError.__doc__ or "")
