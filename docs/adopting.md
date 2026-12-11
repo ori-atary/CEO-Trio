@@ -133,8 +133,9 @@ Nothing here is called built before it is merged and its tests pass.
 | A guide for a project with an older trio | Not written. |
 
 **Tests:** run `<python> -m pytest skills tools`; `tools/` holds the tools' and the installer's tests. There is no
-CI. The count on `main` changes with every merge; the Architect records it after each: 854 passed at `a141589`, on
-the reference machine, on 2026-12-11.
+CI. The count on `main` changes with every merge; the Architect records it after each: 1082 passed and 4 skipped at
+`8ae1e96`, on the reference machine, on 2026-12-11. The run takes about nine minutes there since the merge tool's
+tests joined it; each of them builds its own small repository.
 
 **Platforms:** Windows 11 only today. The seat lock's macOS and Linux branch has never run (`docs/seat-files.md`,
 "Limits"). The installer (`install.py`) is built and tested on Windows, and its tests pass in WSL (Ubuntu 26.04); no
