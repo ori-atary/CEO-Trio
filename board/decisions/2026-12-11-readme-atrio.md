@@ -15,3 +15,11 @@ cut-over: "Approve as drafted".
 version, the migration line, the merge tool's line, the guards' wording, the commands under the new names, and the
 two pictures hosted outside the repository. Any wording change that follows goes back to the CEO before it lands. The
 draft's header comment is removed when the text is adopted.
+
+**Forward line, 2026-12-11: the README goes live before the cut-over.** The CEO's words, asked whether the approved
+README goes live tonight ahead of the switch-over: "Yes, README tonight".
+- The approved text goes live now through the normal road, with a review. Links and command names keep today's
+  working form (`skills/trio/...`, `/trio`); the rename script converts them at the cut-over.
+- One temporary line at the top says the rename is in progress and some commands keep the old name until the
+  switch-over. The cut-over removes it.
+- The draft's other text is unchanged.
