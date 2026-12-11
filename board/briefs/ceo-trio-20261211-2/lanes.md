@@ -64,3 +64,12 @@ at once, `.claude/trio/PROFILE.md`, "Expected load").
   - G's Nice 8: `state_path` honours `CLAUDE_CONFIG_DIR`, which lane V's isolated run needs.
 
   Then the CEO's one go covers both SKILL.md changes, bound to the folded head.
+
+## After the G-fold (TL)
+- **I-tail:** merged `26a229c` (PASS-WITH-MINORS at 05340a20).
+- **G:** PASS-WITH-MINORS at f22998bb; waits only for the CEO's SKILL.md go bound to that head.
+- **For lane P's brief** (it touches the same files right after G):
+  - G review N2 to N4;
+  - I-tail review S1 (the example's fallback wording) and N1, N2.
+
+  P confirms the profile values live, then sets the example's numbers and every doc that states them.
