@@ -87,6 +87,7 @@ def src(tmp_path):
         (d / 'skills' / n).mkdir(parents=True)
         (d / 'skills' / n / 'SKILL.md').write_text('x\n')
     (d / 'install.py').write_text(INSTALLER % 'False')
+    (d / '.gitignore').write_text('.claude/settings.local.json\n.claude/trio/seats/\n')
     d.mkdir(exist_ok=True)
     git(d, 'init', '-q', '-b', 'main')
     git(d, 'add', '-A')
@@ -270,3 +271,12 @@ def test_installer_and_window_check_come_before_the_patch(tmp_path, src, files):
 def test_a_missing_window_skill_stops_before_the_patch(tmp_path, src, files):
     code, log = go(tmp_path, src, files, '--window-skill', 'nonesuch')
     assert code == 1 and 'FAIL local:window-ready' in log and 'local:patch' not in log
+
+
+def test_seeded_untracked_state_is_synthetic_and_survives_the_undo(tmp_path, src, files):
+    code, log = go(tmp_path, src, files, '--seed-untracked')
+    assert code == 0, log
+    assert 'PASS local:seed-untracked' in log and 'PASS local:undo-check-untracked' in log
+    repo = tmp_path / 'work' / 'local' / 'repo'
+    assert (repo / '.claude' / 'trio' / 'seats' / 'synthetic-seat').read_text().startswith('synthetic')
+    assert 'synthetic' in (repo / '.claude' / 'settings.local.json').read_text()

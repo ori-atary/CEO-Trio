@@ -38,6 +38,12 @@ ALLOWED_DISTRO = 'ceo-trio-test'
 CHANGE_LINE = r'^\s*(link|move|create|rename|remove|migrate)\b'
 DEFAULT_SUITE = '{py} -m pytest skills tools -q -p no:cacheprovider'
 PREFIX = '\\\\?\\'
+# Synthetic stand-ins for a project's untracked state (the seat folder and the settings variable). Made up here,
+# never copied from a real project; the patch's hand steps for them are rehearsed against these.
+SEED = {
+    '.claude/trio/seats/synthetic-seat': 'synthetic seat file\n',
+    '.claude/settings.local.json': '{"env": {"TRIO_PY": "/synthetic/interpreter"}}\n',
+}
 
 
 # ---- snapshot of a config folder -------------------------------------------------------------------------------
@@ -295,6 +301,12 @@ def rehearse(t, a, log):
     def run_installer(extra=()):
         return t.run([py, installer, '--config-dir', t.config] + list(extra), cwd=t.repo)
 
+    def seed_hashes():
+        code = ('import hashlib,json,os,sys\nr={}\nfor k in json.loads(sys.argv[1]):\n p=os.path.join(sys.argv[2],k)\n'
+                ' r[k]=hashlib.sha256(open(p,"rb").read()).hexdigest() if os.path.isfile(p) else None\nprint(json.dumps(r))')
+        rc, o = t.run([py, '-c', code, json.dumps(sorted(SEED)), t.repo])
+        return o.strip() if rc == 0 else None
+
     def snap():
         rc, out = t.run([py, t.to_target(os.path.abspath(__file__)), 'snapshot', t.config, t.repo])
         if rc != 0:
@@ -303,6 +315,16 @@ def rehearse(t, a, log):
             return json.loads(out[out.index('{'):]), out
         except ValueError:
             return None, out
+
+    seeded = None
+    if a.seed_untracked:
+        code = ('import json,os,sys\nfor k,v in json.loads(sys.argv[1]).items():\n p=os.path.join(sys.argv[2],k)\n'
+                ' os.makedirs(os.path.dirname(p),exist_ok=True)\n open(p,"w",newline="\\n").write(v)')
+        rc, out = t.run([py, '-c', code, json.dumps(SEED), t.repo])
+        seeded = seed_hashes() if rc == 0 else None
+        if seeded is None:
+            return w('FAIL', 'seed-untracked', _last(out), out) and False
+        w('PASS', 'seed-untracked', 'synthetic seat folder and settings.local.json written (%d files)' % len(SEED))
 
     # 2. baseline: the machine as it is before the cut-over
     rc, out = run_installer()
@@ -408,6 +430,11 @@ def rehearse(t, a, log):
     probs = links_problems(now) if now else ['no snapshot']
     ok &= w('PASS' if not probs else 'FAIL', 'undo-check-links', '; '.join(probs) or 'every skill link matches the checkout')
     ok &= dry_run_no_change('undo-check-dry-run')
+    if a.seed_untracked:
+        again = seed_hashes()
+        ok &= w('PASS' if again == seeded else 'FAIL', 'undo-check-untracked',
+                'the synthetic untracked files are as seeded (git does not own them)' if again == seeded
+                else 'the synthetic untracked files changed or vanished')
     if a.suite_after_undo:
         rc, out = t.run(suite, cwd=t.repo)
         ok &= w('PASS' if rc == 0 else 'FAIL', 'undo-check-suite', 'rc=%s: %s' % (rc, _last(out, 200)), out)
@@ -456,6 +483,7 @@ def main(argv=None):
     r.add_argument('--rename-arg', action='append', default=[])
     r.add_argument('--patch', required=True, help='lane N3\'s governing patch (a diff for git apply, or a git am mailbox)')
     r.add_argument('--window-skill', default='atrio', help='the skill the CEO\'s governance window needs; it must be linked before the patch step')
+    r.add_argument('--seed-untracked', action='store_true', help='write synthetic (made-up) untracked project state: a seat folder and a settings.local.json with the interpreter variable')
     r.add_argument('--installer', help='lane N1\'s install.py: a file path outside the fixture is copied over the fixture\'s install.py '
                                        '(default: the fixture\'s own, relative path accepted)')
     r.add_argument('--name-check', help='a script that exits non-zero when an old identifier remains; run as <py> SCRIPT in the fixture')
