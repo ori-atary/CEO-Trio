@@ -170,9 +170,32 @@ def _simple_commands(command, depth=0):
     return _parse(command, depth)[0]
 
 
+_DURATION = re.compile(r"^[0-9]+(\.[0-9]+)?[smhd]?$")
+
+
+def _strip_wrapper(words):
+    """The command a `timeout`, `stdbuf`, `nice` or `winpty` runs (its options and duration skipped), or None when
+    `words` does not start with one of them."""
+    name = os.path.basename(words[0].replace("\\", "/")).lower()
+    if name.endswith(".exe"):
+        name = name[:-4]
+    takes_value = {"timeout": ("-s", "-k", "--signal", "--kill-after"), "stdbuf": ("-i", "-o", "-e"),
+                   "nice": ("-n", "--adjustment"), "winpty": ()}.get(name)
+    if takes_value is None:
+        return None
+    i = 1
+    while i < len(words) and words[i].startswith("-") and len(words[i]) > 1:
+        i += 2 if words[i] in takes_value else 1
+    if name == "timeout" and i < len(words) and _DURATION.match(words[i]):
+        i += 1
+    return words[i:]
+
+
 def _parse(command, depth=0):
     """(the simple commands as (program, args), the files the line's redirects write). Reads text only."""
-    lex = shlex.shlex(_split_lines(command), posix=True, punctuation_chars=True)
+    # a digit glued to a redirect operator (`2>&1`) is a descriptor: mark it, so `--max-budget-usd 1 < f` keeps its 1
+    lex = shlex.shlex(re.sub(r"(?<![^\s;&|()])(\d+)(?=[<>])", "\x01\\1", _split_lines(command)), posix=True,
+                      punctuation_chars=True)
     lex.whitespace_split = True
     lex.commenters = ""
     lex.escape = ""  # keep a Windows path's backslashes in a token (an escaped quote is a named limit)
@@ -182,6 +205,9 @@ def _parse(command, depth=0):
         tokens = command.split()
     found, current, target, redirects = [], [], False, []
     for token in tokens + [";"]:
+        if token[:1] == "\x01" and token[1:].isdigit():
+            continue  # the descriptor of `2>&1`
+        token = token.replace("\x01", "")
         separator = bool(token) and all(c in ";&|()" for c in token)
         if target and not separator:
             if target == "write" and not token.isdigit() and token != "-":
@@ -194,15 +220,19 @@ def _parse(command, depth=0):
                 found.append(current)
             current = []
         elif token and all(c in "<>&|" for c in token) and ("<" in token or ">" in token):
-            if current and current[-1].isdigit():
-                current.pop()  # the descriptor of `2>&1`
             target = "write" if ">" in token else "read"  # `2>&1`, `>>`, `&>`, `> out`: no argument of the command
         else:
             current.append(token)
     simple = []
     for words in found:
-        while words and (_ENV_ASSIGNMENT.match(words[0]) or words[0].lower() in WRAPPERS):
-            words = words[1:]
+        while words:
+            if _ENV_ASSIGNMENT.match(words[0]) or words[0].lower() in WRAPPERS:
+                words = words[1:]
+                continue
+            inner = _strip_wrapper(words)
+            if inner is None:
+                break
+            words = inner
         if not words:
             continue
         program = os.path.basename(words[0].replace("\\", "/")).lower()
@@ -292,7 +322,7 @@ def _powershell_targets(program, args):
     if program in ("new-item", "ni") and named_name:
         return [((path[0] if path else ".") + "/" + named_name[0], False)]  # `-Path . -Name X` is `./X`
     if program in PS_SLOTS_0:
-        return [(n, program in ("remove-item", "ri")) for n in path]
+        return [(n, program in ("remove-item", "ri", "rename-item", "rni")) for n in path]
     if program in PS_SLOTS_BOTH:
         return [(n, True) for n in path] + [(n, False) for n in dest]  # the source goes away
     return [(n, False) for n in dest]  # copy-item
@@ -342,9 +372,46 @@ def _program_targets(program, args):
     return []
 
 
-_HEREDOC = re.compile(r"(?<!<)<<(-?)\s*(['\"]?)([^\s'\"<>;&|()]+)\2")
-DESTRUCTIVE = ("rm", "del", "erase", "unlink", "rmdir")  # every argument is removed (mv: the sources, see MOVES)
+# `<<[-]WORD`, quoted or not, a leading backslash allowed (`<<\EOF`); a word that starts with a digit is not a
+# delimiter (`$((1<<2))` is arithmetic)
+_HEREDOC = re.compile(r"(?<!<)<<(-?)\s*(['\"]?)\\?([^\s'\"<>;&|()\\0-9][^\s'\"<>;&|()]*)\2")
+# every argument is removed or renamed away (mv: the sources, see MOVES)
+DESTRUCTIVE = ("rm", "del", "erase", "unlink", "rmdir", "ren", "rename")
 CD_PROGRAMS = ("cd", "pushd", "chdir", "set-location", "sl", "push-location")
+
+
+def _feeds_shell(line):
+    """True when the here-document on this line is read by a shell: the command holding the `<<` is a shell, or a
+    shell follows it in the same pipeline (`cat <<EOF | sh`). A shell elsewhere on the line does not count."""
+    lex = shlex.shlex(line, posix=True, punctuation_chars=True)
+    lex.whitespace_split = True
+    lex.commenters = ""
+    lex.escape = ""
+    try:
+        tokens = list(lex)
+    except ValueError:
+        return True  # a line the scanner cannot split: read the body, which is the cautious way
+    commands, current = [], []  # (words, piped into the next command)
+    for token in tokens + [";"]:
+        if token and all(c in ";&|()" for c in token):
+            if current:
+                commands.append((current, token == "|"))
+            current = []
+        else:
+            current.append(token)
+    for i, (words, _) in enumerate(commands):
+        if not any(w.startswith("<<") and all(c in "<>&" for c in w) for w in words):
+            continue
+        j = i
+        while True:
+            for prog, _args in _simple_commands(" ".join(commands[j][0])):
+                if prog in SHELLS:
+                    return True
+            if not commands[j][1] or j + 1 >= len(commands):
+                break
+            j += 1
+        return False
+    return False
 
 
 def _strip_heredocs(command):
@@ -359,15 +426,16 @@ def _strip_heredocs(command):
             continue
         out.append(line)
         match = _HEREDOC.search(line)
-        if match and not any(prog in SHELLS for prog, _ in _simple_commands(line)):
-            end, strip_tabs = match.group(3), bool(match.group(1))  # a body fed to a shell is read as commands
+        before = line[:match.start()] if match else ""
+        if match and before.count("((") <= before.count("))") and not _feeds_shell(line):
+            end, strip_tabs = match.group(3), bool(match.group(1))
     return "\n".join(out)
 
 
 def written_names(command):
     """(name, destructive) for every file a command line writes by one of the plain forms: the text the command
     gave it, and whether the command removes or moves it. Here-document bodies are skipped."""
-    simple, redirects = _parse(_strip_heredocs(command))
+    simple, redirects = _flat(command)
     names = [(n, False) for n in redirects]
     for program, args in simple:
         names.extend(_program_targets(program, args))
@@ -490,6 +558,172 @@ def refuse_shell_writes(command, hook, root, classes):
                                      % (rel, name, "governing" if cls == "governing" else "CEO-gated", note))
 
 
+# -- who may start claude (a drift guard) --------------------------------------------------------------------------
+
+CLAUDE_SUFFIXES = (".exe", ".cmd", ".bat", ".ps1")
+SHELL_COMMAND_FLAGS = ("/c", "/k", "-c", "-lc", "-ic", "-command", "-cmd")
+# The detection runs on the raw command text, not on parsed words, so no form can hide a start from it: the
+# lowercase word `claude` (with an optional .exe, .cmd, .bat or .ps1) that is not part of a longer name or a folder
+# on the way to a file, and the package `@anthropic-ai/claude-code` as published. Lowercase only: the commit trailer
+# "Co-Authored-By: Claude ..." and "Claude Code" in prose are not starts. Windows resolves program names without
+# regard to case, so a deliberately capitalised `Claude -p` passes (a named limit, a crafted input).
+_CLAUDE_RAW = re.compile(r"(?<![A-Za-z0-9_.\-])claude(?:\.exe|\.cmd|\.bat|\.ps1)?(?![A-Za-z0-9_.\-/\\])")
+_CLAUDE_PACKAGE_RAW = re.compile(r"@anthropic-ai/claude-code")
+CLAUDE_RULE = ("the CEO's ruling on Claude starts: workers and reviewers never start claude; the TL starts it only "
+               "as `claude -p ... --max-budget-usd <number>` in a scratch fixture; the CTO and the Architect never "
+               "start it. Any raw match of the word claude counts, even in a command that only mentions it: "
+               "rephrase such a command so that the word claude does not appear")
+
+
+def _is_claude_word(word):
+    name = os.path.basename(word.replace("\\", "/")).lower()
+    for suffix in CLAUDE_SUFFIXES:
+        if name.endswith(suffix):
+            name = name[:-len(suffix)]
+    return name == "claude"
+
+
+def _flat(command, depth=0):
+    """(the simple commands of a line in order as (program, args), the files its redirects write): here-document
+    bodies fed to a shell included, and a shell's `-c` / `/c` command read even when it is not one quoted word
+    (`cmd /c claude -p`, `cmd /c ren a b`)."""
+    simple, redirects = _parse(_strip_heredocs(command) if depth == 0 else command)
+    out = []
+    for program, args in simple:
+        out.append((program, args))
+        if program in SHELLS and depth < 3 and not any(" " in a for a in args):
+            for i, arg in enumerate(args):
+                if arg.lower() in SHELL_COMMAND_FLAGS:
+                    inner, inner_redirects = _flat(" ".join(args[i + 1:]), depth + 1)
+                    out.extend(inner)
+                    redirects = redirects + inner_redirects
+                    break
+    return out, redirects
+
+
+def _flat_commands(command, depth=0):
+    return _flat(command, depth)[0]
+
+
+def _claude_matches(command):
+    """Every place the raw command text names claude, as match objects in the order they appear."""
+    found = list(_CLAUDE_RAW.finditer(command)) + list(_CLAUDE_PACKAGE_RAW.finditer(command))
+    return sorted(found, key=lambda m: m.start())
+
+
+def _claude_starts(command):
+    """The starts the parser can place, in order, as (the arguments after the claude word, the folder moves before
+    it). It only admits the TL's form: a simple command with a word that is claude, whatever wraps it (`timeout
+    600`, `env X=1`)."""
+    starts, moves = [], []
+    for program, args in _flat_commands(command):
+        if program in CD_PROGRAMS:
+            plain = [a for a in args if not a.startswith("-")]
+            moves.append(("cd", plain[0] if len(plain) == 1 else None))
+            continue
+        words = [program] + args
+        for i, word in enumerate(words):
+            if _is_claude_word(word):
+                starts.append((words[i + 1:], list(moves)))
+                break
+    return starts
+
+
+def _inside(path, folder):
+    return path == folder or path.startswith(folder.rstrip(os.sep) + os.sep)
+
+
+def _real(path):
+    return os.path.normcase(os.path.realpath(path))
+
+
+def is_scratch(path, root):
+    """True when `path` is a scratch fixture: a folder that is not the project's parent, not inside it (so not the
+    project, nor anything in it, nor a sibling of it), and not above it (a folder that contains the project)."""
+    folder = _real(path)
+    parent = _real(os.path.dirname(_real(root)))
+    return not (_inside(folder, parent) or _inside(parent, folder))
+
+
+def _move_to(current, target):
+    """The folder after a move to `target` (read against `current`), or None when it is not a literal folder."""
+    if not isinstance(target, str):
+        return None
+    if current is None:  # an unknown folder is recovered only by a full path
+        if any(c in target for c in "$`*?%") or target.startswith("~") or \
+                not os.path.isabs(tp.from_git_bash(target.replace("\\", "/"))):
+            return None
+        return os.path.normpath(tp.from_git_bash(target.replace("\\", "/")))
+    text = _join(current, target)
+    return os.path.normpath(tp.from_git_bash(text)) if text is not None else None
+
+
+def _option_values(args, name):
+    """The values of a long option (`--name value` or `--name=value`); an option that takes several (`--add-dir a b`)
+    has its following plain arguments counted."""
+    values, i = [], 0
+    while i < len(args):
+        arg = args[i]
+        if arg == name:
+            i += 1
+            while i < len(args) and not args[i].startswith("-"):
+                values.append(args[i])
+                i += 1
+            continue
+        if arg.startswith(name + "="):
+            values.append(arg[len(name) + 1:])
+        i += 1
+    return values
+
+
+def _capped(args):
+    """True when the arguments are `-p` / `--print` with a positive, finite `--max-budget-usd <number>`."""
+    if not any(a in ("-p", "--print") for a in args):
+        return False
+    for value in _option_values(args, "--max-budget-usd"):
+        try:
+            number = float(value)
+        except ValueError:
+            continue
+        if 0 < number < float("inf"):
+            return True
+    return False
+
+
+def refuse_claude_starts(command, hook, root, who):
+    """Raise Refuse when `command` names claude where `who` may not start it. `who` is "subagent", or a role's seat
+    (cto, architect, tl). Anyone but the TL is refused on any raw match. The TL passes only when the parser finds
+    exactly the one allowed form and the raw text names claude nowhere else."""
+    matches = _claude_matches(command)
+    if not matches:
+        return
+    if who != "tl":
+        raise Refuse("a shell command may not name claude: %s" % CLAUDE_RULE)
+    starts = _claude_starts(command)
+    if len(starts) != 1 or len(matches) != 1:
+        raise Refuse("the TL's command names claude %d time(s) and the scanner places %d start(s); the TL may start "
+                     "it only as one plain `claude -p ... --max-budget-usd <number>` and may name it nowhere else, "
+                     "not even in its prompt: %s" % (len(matches), len(starts), CLAUDE_RULE))
+    args, moves = starts[0]
+    cwd = hook.get("cwd")
+    if not _capped(args):
+        raise Refuse("the TL starts claude only as `-p` with `--max-budget-usd <number>` (a positive number); "
+                     "this start is not that form: %s" % CLAUDE_RULE)
+    folder = os.path.normpath(cwd) if isinstance(cwd, str) and os.path.isabs(cwd) else None
+    for _kind, target in moves:
+        folder = _move_to(folder, target)
+    if folder is None or not is_scratch(folder, root):
+        raise Refuse("the TL starts claude only in a scratch fixture, a folder that is not the project's parent, "
+                     "not inside it and not above it; the working folder here (the hook's cwd, then each literal "
+                     "cd) is %s: %s" % (folder if folder else "not a literal folder", CLAUDE_RULE))
+    for value in _option_values(args, "--add-dir"):
+        target = _move_to(folder, value)
+        real_root = _real(root)
+        if target is None or _inside(_real(target), real_root) or _inside(real_root, _real(target)):
+            raise Refuse("the TL's claude may not take --add-dir %s: it is not a literal folder, or it is the "
+                         "project, inside it or above it: %s" % (value, CLAUDE_RULE))
+
+
 def _git(args):
     """(subcommand, its arguments) of a git command line, skipping git's own options (`-C <folder>` included)."""
     i = 0
@@ -541,6 +775,10 @@ def _push_allowed(rest, protected):
             and folded not in [tp.fold(b) for b in protected])
 
 
+PRINTERS = ("echo", "printf", "write-output", "write-host", "cat", "grep", "egrep", "rg", "man", "type",
+            "select-string", "findstr")  # programs that print or search their words; `echo git push` is no push
+
+
 def _command_flags(command):
     """What a command line does that the guards care about: {"merge": the line runs a merge or the merge tool,
     "pushes": [the arguments after each `git push`], "git": the set of git subcommands used}."""
@@ -555,6 +793,14 @@ def _command_flags(command):
             if sub == "merge":
                 merges = True
             if sub == "push":
+                pushes.append(rest)
+        elif program not in PRINTERS and "git" in [
+                os.path.basename(a.replace("\\", "/")).lower().removesuffix(".exe") for a in args]:
+            # `xargs git push`, a wrapper the scanner does not strip: a git word, then the subcommand
+            at = [os.path.basename(a.replace("\\", "/")).lower().removesuffix(".exe") for a in args].index("git")
+            sub, rest = _git(args[at + 1:])
+            if sub == "push":
+                git_subs.add(sub)
                 pushes.append(rest)
         elif program == "gh":
             words = [a for a in args if not a.startswith("-")]
@@ -591,6 +837,7 @@ def role_decide(role, hook, root):
     if kind == "command":
         command = _command(tool_input)
         refuse_shell_writes(command, hook, root, SHELL_CLASSES)
+        refuse_claude_starts(command, hook, root, seat_of(role) or "unknown")
         flags = _command_flags(command)
         if not (flags["merge"] or flags["pushes"]):
             return  # a plain command: nothing for a role guard to read
@@ -683,6 +930,7 @@ def subagent_decide(hook, root):
         if entry.get("write_only_outside_repo") is True:
             classes = list(SHELL_CLASSES)  # an agent that writes nowhere in the repository: no protected shell write
         refuse_shell_writes(command, hook, root, classes)
+        refuse_claude_starts(command, hook, root, "subagent")
         flags = _command_flags(command)
         if entry.get("no_merge") is True and flags["merge"]:
             raise Refuse("%s never merges (I3); the TL merges through the merge tool" % agent)

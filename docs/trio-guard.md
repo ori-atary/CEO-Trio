@@ -92,8 +92,10 @@ config refuses; there is no default config.
   or `push.default=upstream` (or `tracking`) with a branch that tracks `origin/main`. The trio's flow is safe because
   the TL makes worktrees from local `main`, which has no upstream, and the machine uses git's default. A project that
   sets either option should not rely on this rule.
-- A push run through another program is not recognised as a push: `timeout`, `nice`, `xargs`, `env -i`, an unquoted
-  `cmd /c`, `eval`, `pwsh -c`, `iex` or `Invoke-Expression`, `Start-Process`.
+- A push run through another program is read when `timeout`, `stdbuf`, `nice`, `winpty`, `time`, `env NAME=value` or
+  `sudo` stands in front, and when a `git` word is followed by a `push` word after any other program (`xargs git
+  push`). It is not recognised through `env -i`, `eval`, `iex` or `Invoke-Expression`, `Start-Process`, or a
+  variable that holds the program.
 - The merge tool is not flagged when it is run through `cmd /c python tools/merge.py` or `"$PY" -m merge`, and an
   editor named by a variable (`$EDITOR tools/merge.py`) is refused as if it ran the tool. A heredoc's body is scanned
   as commands, so a merge line inside a heredoc is flagged.
@@ -112,14 +114,14 @@ guards also read the command text for the plain write forms and refuse one that 
 against a mistake (an agent that redirects into `.claude/settings.local.json` to "fix" a setting), not against a
 determined agent.
 
-- **Refused:** a write to a `settings.local.json` in any folder (it outranks the committed settings and can switch every
-  guard off), for every role window and every sub-agent, inside the repository or not. A plain main window, one
+- **Refused:** a write to a `settings.local.json` in any folder (it outranks the committed settings and can switch
+  every guard off), for every role window and every sub-agent, inside the repository or not. A plain main window, one
   that no role command was typed in, is judged by neither guard, so the CEO's own window can still write the file
-  ("Locked out"). The rule covers the shell wherever the file is; the
-  file tools are judged by the path rules alone, so a Write outside the repository is not refused. Also refused: a
-  write to a governing or CEO-gated path, for a role's main window, for a sub-agent whose `no_write` names that class
-  (the worker's names `governing`), and for an agent marked `write_only_outside_repo` (the reviewer gets both
-  classes). The reason names the path and the rule (I6).
+  ("Locked out"). The rule covers the shell wherever the file is; the file tools are judged by the path rules alone,
+  so a Write outside the repository is not refused. Also refused: a write to a governing or CEO-gated path, for a
+  role's main window, for a sub-agent whose `no_write` names that class (the worker's names `governing`), and for an
+  agent marked `write_only_outside_repo` (the reviewer gets both classes). The reason names the path and the rule
+  (I6).
 - **Forms read:** the redirects `>`, `>>`, `1>`, `2>`, `&>`, `>|` (with or without a space before the path); `tee`,
   `tee -a`; `cp`, `install`, `ln` (the destination, or the `-t` folder); `mv` (the sources, which go away, and the
   destination); `rm`, `rmdir`, `touch`, `truncate` (every argument); `sed -i` (its files; the script is not one, with
@@ -133,22 +135,70 @@ determined agent.
   `cd .claude && echo x > trio.json` is refused, and so is `cd <scratch> && echo x > CLAUDE.md`, because the `cwd`
   reading is protected too. That is kept on purpose: a `cd` in the line may not run first. The reason for a relative
   name says it was read against the session folder; a full path outside the repository, such as in scratch, passes.
-- **Folders:** `rm`, `mv`, `Remove-Item` and `Move-Item` are also refused on a folder that holds protected files
-  (`rm -rf skills/trio`, `mv .claude ...`; for a move, the source, not the destination; a folder on the way to a
-  pattern such as `skills/*/SKILL.md`), and on the repository root (`rm -rf .`). Removing a worktree folder,
-  `.worktrees/<slug>`, passes; `git worktree remove` is the clean way.
+- **Folders:** `rm`, `mv`, `Remove-Item`, `Move-Item` and the renames (`Rename-Item`, `rni`, `ren`, `rename`) are also
+  refused on a folder or file that holds protected files (`rm -rf skills/trio`, `mv .claude ...`, `Rename-Item
+  skills/trio old`; for a move or a rename, the source, not the destination; a folder on the way to a pattern such as
+  `skills/*/SKILL.md`), and on the repository root (`rm -rf .`). Removing a worktree folder, `.worktrees/<slug>`,
+  passes; `git worktree remove` is the clean way.
 - **Passes:** commands that only read a governing file (`cat`, `grep`, `diff`), and `cp .claude/x /tmp/y`, whose
   target is not protected.
 - **Limits (named, not closed):** a target built by a variable, a glob, `~`, a command substitution or a script
-  (`python -c`, a here-document piped to an interpreter, `xargs`, `find -exec`; so `rm -rf *` is not read); a `cd`
-  whose folder is a variable, or taken in a subshell or a branch that the line's text does not show; a path outside
-  the plain name set that cannot be placed in the repository; a rename of a folder that only holds protected files
-  further down, by `Rename-Item` or `ren` (tested: `Rename-Item skills/trio ...` passes, where `mv` and `Move-Item`
-  are refused; the rename forms are read as writes to the names given, not as removals); .NET file calls from
-  PowerShell (`[IO.File]::WriteAllText`) and other interpreters' file calls; and the git forms that rewrite the
-  working tree (`git checkout <ref> -- <path>`, `git restore`, `git rm`, `git mv`). `Set-Content` given `-Value`
-  that merely mentions a governing path is not a write. The guard reads
-  text; a command that decides its target at run time gets past it.
+  (`python -c`, a here-document piped to an interpreter other than a shell, `xargs`, `find -exec`; so `rm -rf *` is
+  not read); a `cd` whose folder is a variable, or taken in a subshell or a branch that the line's text does not show;
+  a path outside the plain name set that cannot be placed in the repository; .NET file calls from PowerShell
+  (`[IO.File]::WriteAllText`) and other interpreters' file calls; and the git forms that rewrite the working tree
+  (`git checkout <ref> -- <path>`, `git restore`, `git rm`, `git mv`). A here-document body counts as fed to a shell
+  only when the `<<` itself or a pipe from its command feeds one; a shell elsewhere on the line does not. A delimiter
+  that starts with a digit is not a delimiter (`$((1<<2))`). `Set-Content` given `-Value` that merely mentions a
+  governing path is not a write. The guard reads text; a command that decides its target at run time gets past it.
+
+## Starting Claude
+
+A `claude -p` started outside the project runs with none of its hooks, and whether the harness asks the CEO first
+depends on each machine's own settings. So the guards decide who may start it (the CEO's ruling, recorded in
+`board/decisions/2026-12-11-guard-claude-starts.md`). Like the other command rules this guards against a mistake, not
+a determined agent.
+
+- **Who:** workers, reviewers and every other sub-agent type may not start `claude` in any form, whatever the agent's
+  `no_write` says; the CTO and the Architect may not either. The TL may start it in one form only (below).
+- **How it is detected: on the raw command text, not on parsed words.** A lowercase pattern finds the word
+  `claude`, with an optional lowercase `.exe`, `.cmd`, `.bat` or `.ps1`, when it is not part of a longer name or a
+  folder on the way to a file: the character before it is not a letter, a digit, `_`, `.` or `-`, and the character
+  after it (and its suffix) is not a letter, a digit, `_`, `.`, `-`, `/` or `\`. Separately, the package
+  `@anthropic-ai/claude-code` matches anywhere, as published (the package a runner starts). Any match makes the
+  call a claude start, so no form can hide it: `/usr/bin/claude`,
+  `C:\x\claude.exe`, `{claude -p hi}`, a backtick or `$( )` substitution, `'claude'`, `"-Command claude"`,
+  `timeout 600 claude`, `xargs claude`, `npx.cmd @anthropic-ai/claude-code`, `Start-Process wt -ArgumentList 'claude'`,
+  `pwsh -Command claude`, a here-document body.
+- **The TL's one form:** `-p` (or `--print`) with a positive, finite `--max-budget-usd <number>`, in a scratch fixture,
+  with no `--add-dir` into the project. The scanner's parser must find exactly that one start in the command, and
+  the raw text must name claude nowhere else (not in a second command, and not in the prompt). Words in front of the
+  start (`timeout 600`, `env X=1`) are fine. `--dangerously-skip-permissions` stays allowed in this form. Anything
+  the parser cannot place, `Start-Process` included, is refused for the TL too.
+- **A scratch fixture** is a folder that is none of these: the project's parent, a folder inside the parent (so the
+  project, anything in it and a sibling of it), a folder above the parent (one that contains the project). Both
+  sides are compared after `realpath`, with Windows case folded. When the project sits directly under a drive's
+  root, the whole drive is therefore not scratch; a folder on another drive, or in the user's temp folder, is.
+- **The working folder** is the hook's `cwd`, then every literal `cd`, `pushd`, `Set-Location` or `Push-Location` in
+  the line before the start. A folder that is not literal (a variable, `~`, `cd -`, a bare `cd`), or a call with no
+  `cwd`, cannot be proved scratch, so it is refused. A full path resets an unknown folder.
+- **`--add-dir`** values (`--add-dir a b`, `--add-dir=a`) are resolved against the working folder and refused when
+  they are the project, inside it, above it or not literal.
+- **The price, named plainly:** a command that only mentions the lowercase word is refused too, because the scanner
+  cannot tell a mention from a start: `which claude`, `echo claude`, `git log --grep claude`,
+  `git log --grep=claude`, `grep -r claude docs`, `npm view @anthropic-ai/claude-code`, and a here-document that
+  quotes the word. The reason says to rephrase the command so that the word does not appear. What passes: prose
+  with a capital, so the required commit trailer ("Co-Authored-By: Claude Opus 5.5 ...") and the PR footer
+  ("Generated with [Claude Code](https://claude.com/claude-code)") are no start; and names that merely contain
+  the word: `CLAUDE.md`, `.claude/x`, `~/.claude/projects`, `claude-notes.md`, `claude-code`,
+  `/home/x/claude/projects`.
+- **Limits (named, not closed):** a start whose name is built at run time (`$CLAUDE -p`, `c""laude`, a command
+  substitution that prints the name, an alias or a shell function), a script or an interpreter one-liner that builds
+  the name, and a copy of the program under another name. Under the CEO's guard bar these are crafted inputs, not
+  mistakes.
+  Accepted limit: Windows resolves program names case-insensitively, so a deliberately capitalised `Claude -p` would
+  still start a session; that takes a crafted input, not a mistake.
+  Accepted limit: the TL's live-test session is not sandboxed; its containment is the announce-and-approve rule.
 
 ## Locked out
 

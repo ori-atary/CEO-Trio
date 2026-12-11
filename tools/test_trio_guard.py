@@ -975,3 +975,455 @@ def test_a_here_document_fed_to_a_shell_is_read_as_commands(root, command):
 def test_a_here_document_fed_to_a_shell_with_honest_commands_passes(root):
     tg.role_decide("ceo-trio-tl", call("Bash", command="bash <<'EOF'\necho hi > /tmp/x\ncat .claude/trio.json\nEOF",
                                        cwd=root), str(root))
+
+
+# -- lane N6-fix: renames, delimiter edge cases, which shell reads a body --------------------------------------------------
+
+@pytest.mark.parametrize("command", ["Rename-Item skills/trio trio-old", "Rename-Item -Path skills\\trio -NewName trio-old",
+                                     "rni skills/trio trio-old", "ren skills\\trio trio-old", "rename skills/trio trio-old",
+                                     "Rename-Item .claude old-claude", "Rename-Item CLAUDE.md OLD.md"])
+def test_renaming_a_protected_folder_or_file_is_refused(root, command):
+    cfg = json.loads(json.dumps(CONFIG))
+    cfg["sub_agents"][W]["no_write"] = ["governing", "ceo_gated"]
+    put_config(root, cfg)
+    for tool in ("Bash", "PowerShell"):
+        refused(tg.role_decide, "ceo-trio-tl", call(tool, command=command, cwd=root), str(root))
+        refused(tg.subagent_decide, call(tool, agent=R, command=command, cwd=root), str(root))
+        refused(tg.subagent_decide, call(tool, agent=W, command=command, cwd=root), str(root))
+
+
+@pytest.mark.parametrize("command", ["Rename-Item tools/a.py b.py", "rni docs/a.md b.md", "ren tools\\a.py b.py"])
+def test_renaming_an_unprotected_file_passes(root, command):
+    tg.role_decide("ceo-trio-tl", call("PowerShell", command=command, cwd=root), str(root))
+    tg.subagent_decide(call("PowerShell", agent=W, command=command, cwd=root), str(root))
+
+
+@pytest.mark.parametrize("command", ["echo $((1<<2)) > .claude/trio.json", "x=$((1<<2)); echo x > .claude/trio.json\ny",
+                                     "echo $((x<<y))\necho x > .claude/trio.json",
+                                     "cat <<\\EOF\nquoted\nEOF\necho x > .claude/trio.json",
+                                     "cat <<\\END-1\nquoted\nEND-1\necho x > .claude/trio.json"])
+def test_arithmetic_shifts_and_backslash_delimiters_do_not_hide_a_later_write(root, command):
+    refused(tg.subagent_decide, call("Bash", agent=W, command=command, cwd=root), str(root))
+
+
+def test_a_backslash_delimiter_still_skips_its_body(root):
+    tg.subagent_decide(call("Bash", agent=W, command="cat > n.md <<\\EOF\necho x > .claude/trio.json\nEOF\n", cwd=root),
+                       str(root))
+
+
+def test_a_shell_elsewhere_on_the_line_does_not_make_the_body_commands(root):
+    for command in ("bash -c 'echo start' ; cat > n.md <<'EOF'\nmv .claude old\nEOF",
+                    "sh -c true && cat > n.md <<'EOF'\nmv .claude old\nEOF",
+                    "cat > n.md <<'EOF' ; bash -c true\nmv .claude old\nEOF",
+                    "echo hi | cat > n.md <<'EOF'\nmv .claude old\nEOF"):
+        tg.subagent_decide(call("Bash", agent=W, command=command, cwd=root), str(root))
+        tg.role_decide("ceo-trio-tl", call("Bash", command=command, cwd=root), str(root))
+
+
+def test_a_shell_fed_by_the_heredoc_or_its_pipe_still_reads_the_body(root):
+    for command in ("bash <<'EOF'\nmv .claude old\nEOF", "cat <<'EOF' | bash\nmv .claude old\nEOF",
+                    "cat <<EOF | tee /tmp/x | sh\nmv .claude old\nEOF", "echo a; sh <<EOF\nmv .claude old\nEOF"):
+        refused(tg.subagent_decide, call("Bash", agent=W, command=command, cwd=root), str(root))
+
+
+# -- who may start claude (the CEO's ruling, brief ceo-trio-20261211-4, lane N6-fix). The tests only drive the guard
+# with hook JSON; none of them starts claude. -----------------------------------------------------------------------
+
+import tempfile  # noqa: E402
+
+
+@pytest.fixture
+def scratch():
+    """A folder outside the project's parent: the temp folder itself, not the one pytest's tmp_path lives in."""
+    folder = tempfile.mkdtemp(prefix="trio-scratch-")
+    yield Path(folder)
+    import shutil
+    shutil.rmtree(folder, ignore_errors=True)
+
+
+CLAUDE_FORMS = ["claude", "claude -p 'hi'", "claude -p hi --max-budget-usd 1", "claude.exe -p hi",
+                "/usr/local/bin/claude -p hi", "C:\\Users\\x\\.local\\bin\\claude.exe -p hi",
+                "'C:/Program Files/claude/claude.exe' -p hi", "npx @anthropic-ai/claude-code -p hi",
+                "npx -y @anthropic-ai/claude-code@latest -p hi", "pnpm dlx @anthropic-ai/claude-code",
+                "bash -c 'claude -p hi'", "sh -c \"cd /tmp && claude -p hi\"", "cmd /c claude -p hi",
+                "cmd /c \"claude -p hi\"", "pwsh -c claude", "pwsh -Command 'claude -p hi'", "powershell -c claude -p hi",
+                "FOO=1 claude -p hi", "env X=1 claude -p hi", "cd /tmp; claude -p hi", "echo a && claude", "echo | claude",
+                "& claude -p hi", "& 'C:\\bin\\claude.exe' -p hi", "Start-Process claude", "Start-Process -FilePath claude.exe",
+                "Start-Process claude -ArgumentList '-p','hi'", "saps claude", "start claude -p hi", "bash <<'EOF'\nclaude -p hi\nEOF"]
+
+
+@pytest.mark.parametrize("command", CLAUDE_FORMS)
+def test_a_worker_or_a_reviewer_or_any_sub_agent_never_starts_claude(root, command):
+    for agent in (W, R, "general-purpose", "made-up-type"):
+        for tool in ("Bash", "PowerShell"):
+            reason = refused(tg.subagent_decide, call(tool, agent=agent, command=command, cwd=root), str(root))
+            assert "ruling on Claude starts" in reason and "never start claude" in reason
+
+
+def test_a_sub_agent_start_is_refused_even_with_the_cap_and_a_scratch_folder(root, scratch):
+    command = "cd %s && claude -p hi --max-budget-usd 1" % str(scratch).replace("\\", "/")
+    refused(tg.subagent_decide, call("Bash", agent=W, command=command, cwd=scratch), str(root))
+    cfg = json.loads(json.dumps(CONFIG))
+    cfg["sub_agents"][W] = {}
+    put_config(root, cfg)  # whatever the entry says
+    refused(tg.subagent_decide, call("Bash", agent=W, command=command, cwd=scratch), str(root))
+
+
+@pytest.mark.parametrize("command", CLAUDE_FORMS)
+def test_the_cto_and_the_architect_never_start_claude(root, scratch, command):
+    for role in ("ceo-trio-cto", "ceo-trio-architect"):
+        reason = refused(tg.role_decide, role, call("Bash", command=command, cwd=scratch), str(root))
+        assert "ruling on Claude starts" in reason
+    refused(tg.role_decide, "ceo-trio-cto",
+            call("Bash", command="claude -p hi --max-budget-usd 2", cwd=scratch), str(root))
+
+
+def sc(scratch):
+    return str(scratch).replace("\\", "/")
+
+
+def test_the_tl_may_start_the_capped_form_in_a_scratch_fixture(root, scratch):
+    for command in ("claude -p 'hi' --max-budget-usd 1", "claude --max-budget-usd 0.5 -p hi",
+                    "claude --print --max-budget-usd=2 hi", "claude.exe -p hi --max-budget-usd 1.25",
+                    "cd %s && claude -p hi --max-budget-usd 1" % sc(scratch),
+                    "cd /nowhere; cd %s; claude -p hi --max-budget-usd 1" % sc(scratch),
+                    "bash -c 'cd %s && claude -p hi --max-budget-usd 1'" % sc(scratch),
+                    "cd %s && claude -p hi --max-budget-usd 1 --add-dir %s" % (sc(scratch), sc(scratch))):
+        tg.role_decide("ceo-trio-tl", call("Bash", command=command, cwd=scratch), str(root))
+    tg.role_decide("ceo-trio-tl", call("Bash", command="cd %s && claude -p hi --max-budget-usd 1" % sc(scratch),
+                                       cwd=root), str(root))  # the window sits in the project; the cd moves it out
+    tg.role_decide("ceo-trio-tl", call("PowerShell", command="Set-Location %s; & claude -p hi --max-budget-usd 1"
+                                       % sc(scratch), cwd=root), str(root))
+
+
+@pytest.mark.parametrize("command", ["claude", "claude -p hi", "claude --max-budget-usd 1", "claude hi --max-budget-usd 1",
+                                     "claude -p hi --max-budget-usd 0", "claude -p hi --max-budget-usd -3",
+                                     "claude -p hi --max-budget-usd abc", "claude -p hi --max-budget-usd inf",
+                                     "claude -p hi --max-budget-usd", "claude --version", "claude mcp list"])
+def test_the_tl_may_not_start_claude_without_the_cap(root, scratch, command):
+    reason = refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=command, cwd=scratch), str(root))
+    assert "max-budget-usd" in reason and "ruling on Claude starts" in reason
+
+
+def test_the_tl_may_not_start_claude_outside_a_scratch_fixture(root, scratch, tmp_path):
+    capped = "claude -p hi --max-budget-usd 1"
+    sibling = tmp_path / "sibling"
+    sibling.mkdir()
+    inside = root / "tools"
+    inside.mkdir()
+    worktree = root / ".worktrees" / "w1"
+    worktree.mkdir(parents=True)
+    for folder in (root, inside, worktree, tmp_path, sibling, tmp_path.parent):
+        reason = refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=capped, cwd=folder), str(root))
+        assert "scratch fixture" in reason and "ruling on Claude starts" in reason
+    for command in ("cd %s && %s" % (str(root).replace("\\", "/"), capped), "cd %s && %s" % (str(tmp_path).replace("\\", "/"), capped),
+                    "pushd %s; %s" % (str(sibling).replace("\\", "/"), capped),
+                    "cd %s && cd %s && %s" % (sc(scratch), str(root).replace("\\", "/"), capped),
+                    "cd $WORK && " + capped, "cd && " + capped, "cd ~ && " + capped, "cd - && " + capped):
+        refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=command, cwd=scratch), str(root))
+    refused(tg.role_decide, "ceo-trio-tl", call("Bash", command="cd tools && " + capped, cwd=root), str(root))
+    refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=capped), str(root))  # no cwd: cannot prove it
+    refused(tg.role_decide, "ceo-trio-tl", call("PowerShell", command="Set-Location %s; & %s"
+                                                % (str(root).replace("\\", "/"), capped), cwd=scratch), str(root))
+
+
+def test_the_scratch_definition_is_outside_the_parent_and_not_above_it(root, tmp_path, scratch):
+    assert tg.is_scratch(str(scratch), str(root))
+    assert not tg.is_scratch(str(root), str(root))
+    assert not tg.is_scratch(str(root / "a" / "b"), str(root))
+    assert not tg.is_scratch(str(tmp_path), str(root))            # the project's parent
+    assert not tg.is_scratch(str(tmp_path / "sibling"), str(root))  # inside the parent
+    assert not tg.is_scratch(str(tmp_path.parent), str(root))      # above the parent: it contains the project
+    assert not tg.is_scratch(os.path.splitdrive(str(root))[0] + os.sep, str(root))   # a drive root
+
+
+def test_the_tl_may_not_add_the_project_to_the_capped_start(root, scratch):
+    base = "cd %s && claude -p hi --max-budget-usd 1 " % sc(scratch)
+    rootp = str(root).replace("\\", "/")
+    for extra in ("--add-dir " + rootp, "--add-dir=" + rootp, "--add-dir %s/tools" % rootp,
+                  "--add-dir %s --add-dir %s" % (sc(scratch), rootp), "--add-dir %s %s" % (sc(scratch), rootp),
+                  "--add-dir " + str(root.parent).replace("\\", "/"), "--add-dir $PROJECT", "--add-dir ~/x"):
+        reason = refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=base + extra, cwd=scratch), str(root))
+        assert "--add-dir" in reason and "ruling on Claude starts" in reason
+
+
+def test_start_process_is_not_the_tls_form_and_is_refused_for_every_role(root, scratch):
+    capped = "Start-Process claude -ArgumentList '-p','hi','--max-budget-usd','1' -WorkingDirectory %s" % sc(scratch)
+    for role in ("ceo-trio-cto", "ceo-trio-architect", "ceo-trio-tl"):
+        refused(tg.role_decide, role, call("PowerShell", command=capped, cwd=scratch), str(root))
+
+
+HONEST_CLAUDE_WORDS = ["cat CLAUDE.md", "ls .claude", "ls -la .claude/skills", "cat .claude/trio.json", "cd .claude && ls",
+                       "ls ~/.claude", "ls ~/.claude/projects", "cat /home/x/.claude/settings.json", "type CLAUDE.md",
+                       "Get-Content .claude\\trio.json", "cp CLAUDE.md /tmp/c.md", "ls C:/Users/x/.claude",
+                       "cd ~/.claude/projects/p && ls", "cat docs/claude-notes.md", "git diff -- skills/claude-x",
+                       "cat docs/CLAUDE.md.bak", "ls /home/x/claude/projects", "cat C:\\x\\claude\\a.txt",
+                       "echo claude_x claude-foo claudeish xclaude claude.md", "git log --oneline -3"]
+# the accepted price of the raw-text rule: any match of the word, even in a command that only mentions it
+HONEST_MENTIONS_REFUSED = ["git log --grep claude", "git log --grep=claude --oneline", "echo claude", "which claude",
+                           "git log --format=%s --grep 'claude starts'", "command -v claude", "where claude",
+                           "grep -r claude docs", "Select-String claude docs\\a.md", "python -m pytest tools -k claude",
+                           "bash -c 'echo claude'", "Write-Output claude", "cat ~/.claude/claude", "ls /usr/bin/claude",
+                           "npm view @anthropic-ai/claude-code version",
+                           "npm ls @anthropic-ai/claude-code", "npm install -g @anthropic-ai/claude-code",
+                           "cat > n.md <<'EOF'\nclaude -p hi\nEOF", "cat <<EOF | wc -l\nclaude\nEOF",
+                           "echo 'the claude session'", "echo \"claude\""]
+
+
+@pytest.mark.parametrize("command", HONEST_CLAUDE_WORDS)
+def test_words_that_only_contain_claude_pass_for_every_caller(root, command):
+    for tool in ("Bash", "PowerShell"):
+        for role in ("ceo-trio-cto", "ceo-trio-architect", "ceo-trio-tl"):
+            tg.role_decide(role, call(tool, command=command, cwd=root), str(root))
+        for agent in (W, R, "general-purpose"):
+            tg.subagent_decide(call(tool, agent=agent, command=command, cwd=root), str(root))
+
+
+@pytest.mark.parametrize("command", HONEST_MENTIONS_REFUSED)
+def test_a_command_that_only_mentions_the_word_is_refused_and_told_to_rephrase(root, command):
+    for agent in (W, R):
+        reason = refused(tg.subagent_decide, call("Bash", agent=agent, command=command, cwd=root), str(root))
+        assert "rephrase" in reason and "ruling on Claude starts" in reason
+    refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=command, cwd=root), str(root))
+    refused(tg.role_decide, "ceo-trio-cto", call("Bash", command=command, cwd=root), str(root))
+
+
+WRAPPERS_IN_FRONT = ["timeout 600", "timeout -s KILL 30", "timeout --kill-after=5 60s", "stdbuf -oL", "stdbuf -o L -e0", "nice",
+                     "nice -n 10", "winpty", "env X=1", "env X=1 Y=2", "xargs", "xargs -n1", "time", "sudo", "nohup",
+                     "timeout 600 stdbuf -oL nice -n5", "command", "exec"]
+
+
+@pytest.mark.parametrize("wrapper", WRAPPERS_IN_FRONT)
+def test_a_wrapper_in_front_does_not_hide_a_claude_start(root, scratch, wrapper):
+    for command in (wrapper + " claude -p hi", wrapper + " claude.exe -p hi --max-budget-usd 1",
+                    wrapper + " /usr/bin/claude -p hi", wrapper + " npx @anthropic-ai/claude-code -p hi"):
+        for agent in (W, R, "general-purpose"):
+            refused(tg.subagent_decide, call("Bash", agent=agent, command=command, cwd=scratch), str(root))
+        for role in ("ceo-trio-cto", "ceo-trio-architect"):
+            refused(tg.role_decide, role, call("Bash", command=command, cwd=scratch), str(root))
+    refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=wrapper + " claude -p hi", cwd=scratch), str(root))
+    refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=wrapper + " claude hi --max-budget-usd 1", cwd=scratch),
+            str(root))
+    refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=wrapper + " claude -p hi --max-budget-usd 1", cwd=root),
+            str(root))
+
+
+@pytest.mark.parametrize("wrapper", ["timeout 600", "stdbuf -oL", "nice -n 5", "winpty", "env X=1", "time", "xargs",
+                                     "timeout 600 stdbuf -oL"])
+def test_the_tl_may_start_the_capped_form_behind_a_wrapper(root, scratch, wrapper):
+    tg.role_decide("ceo-trio-tl", call("Bash", command=wrapper + " claude -p hi --max-budget-usd 1", cwd=scratch),
+                   str(root))
+    tg.role_decide("ceo-trio-tl", call("Bash", command="cd %s && %s claude -p hi --max-budget-usd 1" % (sc(scratch), wrapper),
+                                       cwd=root), str(root))
+
+
+def test_a_whole_number_budget_before_a_redirect_is_read(root, scratch):
+    for command in ("claude -p hi --max-budget-usd 1 < /dev/null", "claude -p hi --max-budget-usd 2 > /tmp/out.txt",
+                    "claude -p hi --max-budget-usd 3 2>&1", "claude -p hi --max-budget-usd 1 >> /tmp/o 2>/dev/null",
+                    "claude --max-budget-usd 1 -p hi 1<&0", "claude -p hi --max-budget-usd 5 | tee /tmp/o"):
+        tg.role_decide("ceo-trio-tl", call("Bash", command=command, cwd=scratch), str(root))
+    refused(tg.role_decide, "ceo-trio-tl", call("Bash", command="claude -p hi --max-budget-usd 0 < /dev/null", cwd=scratch),
+            str(root))
+
+
+def test_a_descriptor_glued_to_the_operator_is_still_not_an_argument(root):
+    out = tg._simple_commands("cat x 2>/dev/null; echo 3 > f; ls 1>&2")
+    assert out == [("cat", ["x"]), ("echo", ["3"]), ("ls", [])]
+
+
+@pytest.mark.parametrize("command", ["timeout 60 git push origin main", "timeout -s KILL 60 git push origin main",
+                                     "nice -n 5 git push --force origin HEAD", "stdbuf -oL git push origin main",
+                                     "winpty git push origin main", "xargs git push origin main",
+                                     "env X=1 timeout 5 git -C x push origin main"])
+def test_git_push_is_read_through_a_wrapper(root, command):
+    for agent in (W, "general-purpose"):
+        refused(tg.subagent_decide, call("Bash", agent=agent, command=command, cwd=root), str(root))
+
+
+def test_an_allowed_push_behind_a_wrapper_still_passes(root):
+    tg.subagent_decide(call("Bash", agent=W, command="timeout 60 git push origin issue/x", cwd=root), str(root))
+    tg.subagent_decide(call("Bash", agent=W, command="timeout 60 git status", cwd=root), str(root))
+
+
+def test_other_refusals_are_read_through_a_wrapper(root):
+    cfg = json.loads(json.dumps(CONFIG))
+    cfg["sub_agents"][W]["no_write"] = ["governing", "ceo_gated"]
+    put_config(root, cfg)
+    for command in ("timeout 30 rm -rf skills/trio", "timeout 60 git merge x", "nice python tools/merge.py b",
+                    "timeout 5 tee .claude/settings.json"):
+        refused(tg.subagent_decide, call("Bash", agent=W, command=command, cwd=root), str(root))
+        refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=command, cwd=root), str(root))
+
+
+def test_npm_views_are_not_starts_but_runners_are(root, scratch):
+    for command in ("npx @anthropic-ai/claude-code -p hi", "npx -y @anthropic-ai/claude-code@latest", "bunx @anthropic-ai/claude-code",
+                    "pnpm dlx @anthropic-ai/claude-code", "npm exec @anthropic-ai/claude-code -- -p hi",
+                    "yarn dlx @anthropic-ai/claude-code", "bun x @anthropic-ai/claude-code"):
+        refused(tg.subagent_decide, call("Bash", agent=W, command=command, cwd=scratch), str(root))
+        refused(tg.role_decide, "ceo-trio-cto", call("Bash", command=command, cwd=scratch), str(root))
+
+
+def test_an_open_arithmetic_hides_a_here_document_but_a_closed_one_does_not(root):
+    refused(tg.subagent_decide, call("Bash", agent=W, command="x=$((1+2)); cat <<EOF\nq\nEOF\necho x > .claude/trio.json",
+                                     cwd=root), str(root))
+    refused(tg.subagent_decide, call("Bash", agent=W, command="echo $((1+2)) && cat <<'EOF' > .claude/trio.json\nx\nEOF",
+                                     cwd=root), str(root))
+    tg.subagent_decide(call("Bash", agent=W, command="echo $((1+2)) && cat > n.md <<'EOF'\necho x > .claude/trio.json\nEOF",
+                            cwd=root), str(root))
+
+
+@pytest.mark.parametrize("command", ["cmd /c ren skills\\trio old", "cmd /c del .claude\\trio.json",
+                                     "cmd /c echo x > .claude\\trio.json", "pwsh -c Set-Content .claude/trio.json x",
+                                     "powershell -Command Remove-Item .claude/trio.json"])
+def test_the_write_scan_reads_an_unquoted_shell_command(root, command):
+    cfg = json.loads(json.dumps(CONFIG))
+    cfg["sub_agents"][W]["no_write"] = ["governing", "ceo_gated"]
+    put_config(root, cfg)
+    refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=command, cwd=root), str(root))
+    refused(tg.subagent_decide, call("Bash", agent=W, command=command, cwd=root), str(root))
+
+
+def test_the_refusal_does_not_cite_i6_for_a_claude_start(root):
+    reason = refused(tg.subagent_decide, call("Bash", agent=W, command="claude -p hi", cwd=root), str(root))
+    assert "(I6)" not in reason
+
+
+def test_the_hook_main_refuses_a_start_end_to_end(root):
+    hook = json.dumps(call("Bash", agent=W, command="claude -p hi", cwd=root))
+    out, err = io.StringIO(), io.StringIO()
+    assert tg.main(["subagent"], hook, {"CLAUDE_PROJECT_DIR": str(root)}, out, err) == 0
+    decision = json.loads(out.getvalue())["hookSpecificOutput"]
+    assert decision["permissionDecision"] == "deny" and "ruling on Claude starts" in decision["permissionDecisionReason"]
+
+
+# -- the raw-text rule (the CTO's ruling /cto/31): every form from both reviews, for every role --------------------------
+
+RAW_FORMS = [
+    "Start-Process wt -ArgumentList 'claude'", "Start-Process pwsh -ArgumentList '-NoExit','-Command','claude'",
+    "Start-Process cmd -ArgumentList '/c','claude -p hi'", "Start-Process -FilePath powershell -ArgumentList '-c claude'",
+    "Start-Process -FilePath claude.exe", "saps wt -ArgumentList claude", "Start-Process claude",
+    "npx.cmd @anthropic-ai/claude-code -p hi", "npm.cmd exec @anthropic-ai/claude-code", "pnpm.cmd dlx @anthropic-ai/claude-code",
+    "npx --yes @anthropic-ai/claude-code@latest", "out=`claude -p hi`", "echo `claude -p hi`", "x=$(claude -p hi)",
+    "{claude -p hi}", "& {claude -p hi}", "$sb = {claude -p hi}; & $sb", "(claude -p hi)", "if true; then claude; fi",
+    "'claude' -p hi", "\"claude\" -p hi", "& \"claude\" -p hi", "Invoke-Expression 'claude -p hi'", "iex \"claude\"",
+    "pwsh -NoProfile -Command \"claude -p hi\"", "powershell -c {claude}", "cmd /c \"claude -p hi\"", "cmd /c claude",
+    "bash -lc 'claude -p hi'", "wt claude", "wt.exe -d . claude", "start /b claude", "/usr/bin/claude -p hi",
+    "C:\\Users\\x\\bin\\claude.exe -p hi", "C:/x/claude.cmd -p hi", "claude.ps1 -p hi", 
+    "env -i claude -p hi", "find . -exec claude {} \\;", "echo hi | claude -p", "claude\n", "echo a\nclaude -p hi\n",
+    "x=claude; $x -p hi", "python -c \"import os; os.system('claude -p hi')\"",
+    "cat > run.sh <<'EOF'\nclaude -p hi\nEOF", "git log --grep=claude",
+]
+
+
+@pytest.mark.parametrize("command", RAW_FORMS)
+def test_every_form_that_names_claude_is_refused_for_every_role_and_agent(root, scratch, command):
+    for tool in ("Bash", "PowerShell"):
+        for role in ("ceo-trio-cto", "ceo-trio-architect"):
+            reason = refused(tg.role_decide, role, call(tool, command=command, cwd=scratch), str(root))
+            assert "ruling on Claude starts" in reason
+        for agent in (W, R, "general-purpose", "made-up-type"):
+            reason = refused(tg.subagent_decide, call(tool, agent=agent, command=command, cwd=scratch), str(root))
+            assert "ruling on Claude starts" in reason
+
+
+@pytest.mark.parametrize("command", RAW_FORMS)
+def test_the_tl_is_refused_every_form_that_is_not_the_one_plain_start(root, scratch, command):
+    refused(tg.role_decide, "ceo-trio-tl", call("PowerShell", command=command, cwd=scratch), str(root))
+
+
+@pytest.mark.parametrize("command", ["{claude -p hi --max-budget-usd 1}", "out=`claude -p hi --max-budget-usd 1`",
+                                     "Start-Process claude -ArgumentList '-p','hi','--max-budget-usd','1'",
+                                     "npx.cmd @anthropic-ai/claude-code -p hi --max-budget-usd 1",
+                                     "Invoke-Expression 'claude -p hi --max-budget-usd 1'",
+                                     "claude -p 'ask claude' --max-budget-usd 1",
+                                     "claude -p hi --max-budget-usd 1 && claude -p again --max-budget-usd 1",
+                                     "claude -p hi --max-budget-usd 1; echo claude", "echo claude; claude -p hi --max-budget-usd 1",
+                                     "claude -p hi --max-budget-usd 1 --append-system-prompt claude",
+                                     "bash -c 'claude -p hi --max-budget-usd 1' && claude -p x --max-budget-usd 1"])
+def test_the_tl_passes_only_when_the_raw_match_is_the_one_parsed_start(root, scratch, command):
+    reason = refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=command, cwd=scratch), str(root))
+    assert "ruling on Claude starts" in reason
+
+
+def test_the_tls_one_plain_start_still_passes_and_may_skip_permissions(root, scratch):
+    for command in ("claude -p hi --max-budget-usd 1", "timeout 600 claude -p hi --max-budget-usd 1",
+                    "claude -p hi --max-budget-usd 1 --dangerously-skip-permissions",
+                    "claude --dangerously-skip-permissions -p hi --max-budget-usd 2 --model x < /dev/null",
+                    "cd %s && env X=1 claude -p hi --max-budget-usd 1 2>&1 | tee /tmp/o" % sc(scratch)):
+        tg.role_decide("ceo-trio-tl", call("Bash", command=command, cwd=scratch), str(root))
+
+
+@pytest.mark.parametrize("text,expect", [
+    ("claude", True), ("/usr/bin/claude", True), ("C:\\x\\claude.exe", True), ("{claude", True), ("`claude", True),
+    ("'claude'", True), ('"-Command claude"', True), ("claude.cmd", True), ("claude.bat", True), ("a claude b", True),
+    ("(claude)", True), ("=claude", True), (";claude", True), ("claude\n", True), ("x/claude", True),
+    ("CLAUDE.md", False), (".claude/x", False), ("~/.claude/projects", False), ("claude-foo", False),
+    ("claude_x", False), ("xclaude", False), ("1claude", False), ("claudeish", False), ("claude.md", False),
+    ("claude/x", False), ("claude\\x", False), ("/home/claude/x", False), ("claude.exe.bak", False),
+    ("claude.exe/x", False), ("my-claude", False), ("my_claude", False), ("a.claude", False),
+    ("@anthropic-ai/claude-code", True), ("npx @anthropic-ai/claude-code@latest", True),
+    ("claude-code", False), ("x-claude-code-y", False), ("https://claude.com/claude-code", False),
+    ("CLAUDE", False), ("Claude", False), ("Claude.EXE", False), ("claude.BAT", False), ("Co-Authored-By: Claude Opus", False),
+])
+def test_the_raw_pattern(text, expect):
+    assert bool(tg._claude_matches(text)) is expect
+
+
+def test_echo_git_push_is_no_push_but_a_wrapped_one_still_is(root):
+    for command in ("echo git push origin main", "printf 'git push origin main'", "grep 'git push' docs/a.md",
+                    "cat docs/git push.md", "man git push"):
+        tg.subagent_decide(call("Bash", agent=W, command=command, cwd=root), str(root))
+    for command in ("xargs git push origin main", "parallel git push origin main", "timeout 5 git push origin main"):
+        refused(tg.subagent_decide, call("Bash", agent=W, command=command, cwd=root), str(root))
+
+
+# -- prose is not a start: the commit trailer and PR footer the standard requires (the CTO's ruling /cto/33) ------------
+
+EVERY_CALLER = [("role", "ceo-trio-tl"), ("role", "ceo-trio-cto"), ("role", "ceo-trio-architect"), ("agent", W),
+                ("agent", R), ("agent", "made-up-type")]
+TRAILER = "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+PROSE_PASSES = [
+    'git commit -m "Change the guard\n\n%s"' % TRAILER,
+    "git commit -m 'Change the guard' -m '%s'" % TRAILER,
+    "git commit -q -F - <<'EOF'\nChange the guard\n\n%s\nEOF" % TRAILER,
+    'git commit -m "$(cat <<\'EOF\'\nChange the guard\n\n%s\nEOF\n)"' % TRAILER,
+    'gh pr create --title t --body "Notes\n\n\U0001F916 Generated with [Claude Code](https://claude.com/claude-code)"',
+    'git commit -m "Document how Claude Code starts sessions"', 'echo "Claude Code is a tool"',
+    "echo Claude", "echo CLAUDE", "cat CLAUDE.md", "ls .claude",
+]
+STILL_REFUSED = ["claude -p hi", "echo claude", "npx @anthropic-ai/claude-code", "npx @anthropic-ai/claude-code -p hi",
+                 "Start-Process pwsh -ArgumentList '-Command','claude'", "git commit -m x && claude -p hi",
+                 "timeout 600 claude -p hi"]
+
+
+def _call_as(kind, name, command, root, scratch):
+    if kind == "role":
+        return tg.role_decide, (name, call("Bash", command=command, cwd=scratch), str(root))
+    return tg.subagent_decide, (call("Bash", agent=name, command=command, cwd=scratch), str(root))
+
+
+@pytest.mark.parametrize("command", PROSE_PASSES)
+def test_prose_and_trailers_that_say_claude_in_capitals_pass_for_every_caller(root, scratch, command):
+    for kind, name in EVERY_CALLER:
+        if name == R and command.startswith(("git commit",)):
+            continue  # the reviewer never commits (its own rule); the claude rule is what is under test
+        fn, args = _call_as(kind, name, command, root, scratch)
+        fn(*args)
+
+
+@pytest.mark.parametrize("command", STILL_REFUSED)
+def test_a_lowercase_start_is_still_refused_for_every_caller(root, scratch, command):
+    for kind, name in EVERY_CALLER:
+        fn, args = _call_as(kind, name, command, root, scratch)
+        if name == "ceo-trio-tl" or kind == "agent" or "cto" in name or "architect" in name:
+            refused(fn, *args)
+
+
+def test_the_reviewer_may_name_claude_in_prose_but_not_commit(root, scratch):
+    reason = refused(tg.subagent_decide, call("Bash", agent=R, command='git commit -m "%s"' % TRAILER, cwd=scratch),
+                     str(root))
+    assert "commit" in reason and "ruling on Claude starts" not in reason
+
+
+def test_a_capitalised_start_passes_the_scanner_a_named_limit(root, scratch):
+    tg.subagent_decide(call("Bash", agent=W, command="Claude -p hi", cwd=scratch), str(root))
