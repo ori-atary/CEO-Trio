@@ -98,6 +98,8 @@ without a verdict (item 17). Spend has not moved since the hold.
 ## Messages drafted, not sent
 
 ## Files outside the repo
+- One private CEO item (received 2026-12-11) is queued to start after the ATRIO cut-over. Its record is in the
+  installation folder's private area, and it never enters this repository.
 - The board contract's source study is a desk file of the CEO's other project. Read it there and never copy it in.
 - Pre-install skill copies are in a dated backup in the installation folder.
 
