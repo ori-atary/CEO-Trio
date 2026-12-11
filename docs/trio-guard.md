@@ -92,8 +92,10 @@ config refuses; there is no default config.
   or `push.default=upstream` (or `tracking`) with a branch that tracks `origin/main`. The trio's flow is safe because
   the TL makes worktrees from local `main`, which has no upstream, and the machine uses git's default. A project that
   sets either option should not rely on this rule.
-- A push run through another program is not recognised as a push: `timeout`, `nice`, `xargs`, `env -i`, an unquoted
-  `cmd /c`, `eval`, `pwsh -c`, `iex` or `Invoke-Expression`, `Start-Process`.
+- A push run through another program is read when `timeout`, `stdbuf`, `nice`, `winpty`, `time`, `env NAME=value` or
+  `sudo` stands in front, and when a `git` word is followed by a `push` word after any other program (`xargs git
+  push`). It is not recognised through `env -i`, `eval`, `iex` or `Invoke-Expression`, `Start-Process`, or a
+  variable that holds the program.
 - The merge tool is not flagged when it is run through `cmd /c python tools/merge.py` or `"$PY" -m merge`, and an
   editor named by a variable (`$EDITOR tools/merge.py`) is refused as if it ran the tool. A heredoc's body is scanned
   as commands, so a merge line inside a heredoc is flagged.
@@ -112,14 +114,14 @@ guards also read the command text for the plain write forms and refuse one that 
 against a mistake (an agent that redirects into `.claude/settings.local.json` to "fix" a setting), not against a
 determined agent.
 
-- **Refused:** a write to a `settings.local.json` in any folder (it outranks the committed settings and can switch every
-  guard off), for every role window and every sub-agent, inside the repository or not. A plain main window, one
+- **Refused:** a write to a `settings.local.json` in any folder (it outranks the committed settings and can switch
+  every guard off), for every role window and every sub-agent, inside the repository or not. A plain main window, one
   that no role command was typed in, is judged by neither guard, so the CEO's own window can still write the file
-  ("Locked out"). The rule covers the shell wherever the file is; the
-  file tools are judged by the path rules alone, so a Write outside the repository is not refused. Also refused: a
-  write to a governing or CEO-gated path, for a role's main window, for a sub-agent whose `no_write` names that class
-  (the worker's names `governing`), and for an agent marked `write_only_outside_repo` (the reviewer gets both
-  classes). The reason names the path and the rule (I6).
+  ("Locked out"). The rule covers the shell wherever the file is; the file tools are judged by the path rules alone,
+  so a Write outside the repository is not refused. Also refused: a write to a governing or CEO-gated path, for a
+  role's main window, for a sub-agent whose `no_write` names that class (the worker's names `governing`), and for an
+  agent marked `write_only_outside_repo` (the reviewer gets both classes). The reason names the path and the rule
+  (I6).
 - **Forms read:** the redirects `>`, `>>`, `1>`, `2>`, `&>`, `>|` (with or without a space before the path); `tee`,
   `tee -a`; `cp`, `install`, `ln` (the destination, or the `-t` folder); `mv` (the sources, which go away, and the
   destination); `rm`, `rmdir`, `touch`, `truncate` (every argument); `sed -i` (its files; the script is not one, with
@@ -172,16 +174,27 @@ determined agent.
   folder.
 - **`--add-dir`** values (`--add-dir a b`, `--add-dir=a`) are resolved against the working folder and refused when
   they are the project, inside it, above it or not literal.
-- **Forms read:** `claude`, `claude.exe` (also `.cmd`, `.bat`, `.ps1`) by name or full path; `npx`, `pnpx`, `bunx`,
-  `npm`, `pnpm`, `yarn` or `bun` given `@anthropic-ai/claude-code`; inside `bash -c`, `sh -c`, `cmd /c`,
-  `pwsh -c` and `powershell -Command`, with the command quoted or not; a here-document fed to a shell; the
-  PowerShell `& claude`, `Start-Process claude` and `saps`; and `start claude`.
-- **Passes:** a command that only mentions the word: `git log --grep claude`, `cat CLAUDE.md`, `ls .claude`,
-  `echo claude`, `which claude`, a path with a `claude` folder in it. Only the program being run counts.
-- **Limits (named, not closed):** a start that runs through a wrapper the scanner does not read (`xargs claude`,
-  `timeout 5 claude`, `env -i claude`, `find -exec`), a script or an interpreter one-liner that starts it (`python -c`,
-  `node cli.js`), a variable that holds the program (`$CLAUDE -p`), an alias or a shell function, and a folder moved
-  by something other than a literal `cd`. The refusal reason names the ruling.
+- **What counts as a start:** the call is split on the shell's separators (`;`, `&&`, `||`, `|`, newlines,
+  subshells), here-document bodies fed to a shell are included, and so are the payloads of `bash -c`, `sh -c`,
+  `cmd /c`, `pwsh -c` and `powershell -Command`, quoted or not. In each simple command, ANY word that is `claude`
+  or ends in `/claude`, `\claude` or `claude.exe` (also `.cmd`, `.bat`, `.ps1`; case folded) makes the call a start. So a
+  wrapper cannot hide it: `timeout 600 claude`, `stdbuf`, `nice`, `winpty`, `env X=1`, `xargs`, `time` and the
+  rest read the same as the bare program. A package runner (`npx`, `pnpx`, `bunx`, `npm exec`, `pnpm dlx`,
+  `yarn dlx`, `bun x`) given `@anthropic-ai/claude-code` is a start; `npm view`, `npm ls` and `npm install` of the
+  package are not. The PowerShell `& claude`, `Start-Process claude` and `saps` are read too.
+- **The TL's form is read on the whole command.** The words in front of the claude word (`timeout 600`) are ignored,
+  and the arguments after it must be the one allowed form: `-p` or `--print`, a positive finite `--max-budget-usd`, a
+  working folder that is a scratch fixture, and no `--add-dir` into the project. A descriptor such as the `2` of `2>&1`
+  is dropped from the arguments only when it is glued to the operator, so `--max-budget-usd 1 < /dev/null` keeps its
+  `1`.
+- **The price, named plainly:** a command that only mentions the word as a whole word is refused too, because the
+  scanner cannot tell a mention from a start: `which claude`, `echo claude`, `git log --grep claude`,
+  `grep -r claude docs`. The reason says to rephrase it so that no word is `claude`. Words that merely contain it
+  pass: `CLAUDE.md`, `.claude/x`, `~/.claude/projects`, `--grep=claude`, `claude-notes.md`.
+- **Limits (named, not closed):** a start whose name is built at run time (`$CLAUDE -p`, a command substitution, an
+  alias or a shell function, `eval`), a script or an interpreter one-liner that starts it (`python -c`, `node cli.js`),
+  a program with another name that is claude (a renamed copy), and a folder moved by something other than a literal
+  `cd`. The refusal reason names the ruling.
 
 ## Locked out
 

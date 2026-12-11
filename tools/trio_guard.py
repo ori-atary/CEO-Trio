@@ -170,9 +170,32 @@ def _simple_commands(command, depth=0):
     return _parse(command, depth)[0]
 
 
+_DURATION = re.compile(r"^[0-9]+(\.[0-9]+)?[smhd]?$")
+
+
+def _strip_wrapper(words):
+    """The command a `timeout`, `stdbuf`, `nice` or `winpty` runs (its options and duration skipped), or None when
+    `words` does not start with one of them."""
+    name = os.path.basename(words[0].replace("\\", "/")).lower()
+    if name.endswith(".exe"):
+        name = name[:-4]
+    takes_value = {"timeout": ("-s", "-k", "--signal", "--kill-after"), "stdbuf": ("-i", "-o", "-e"),
+                   "nice": ("-n", "--adjustment"), "winpty": ()}.get(name)
+    if takes_value is None:
+        return None
+    i = 1
+    while i < len(words) and words[i].startswith("-") and len(words[i]) > 1:
+        i += 2 if words[i] in takes_value else 1
+    if name == "timeout" and i < len(words) and _DURATION.match(words[i]):
+        i += 1
+    return words[i:]
+
+
 def _parse(command, depth=0):
     """(the simple commands as (program, args), the files the line's redirects write). Reads text only."""
-    lex = shlex.shlex(_split_lines(command), posix=True, punctuation_chars=True)
+    # a digit glued to a redirect operator (`2>&1`) is a descriptor: mark it, so `--max-budget-usd 1 < f` keeps its 1
+    lex = shlex.shlex(re.sub(r"(?<![^\s;&|()])(\d+)(?=[<>])", "\x01\\1", _split_lines(command)), posix=True,
+                      punctuation_chars=True)
     lex.whitespace_split = True
     lex.commenters = ""
     lex.escape = ""  # keep a Windows path's backslashes in a token (an escaped quote is a named limit)
@@ -182,6 +205,9 @@ def _parse(command, depth=0):
         tokens = command.split()
     found, current, target, redirects = [], [], False, []
     for token in tokens + [";"]:
+        if token[:1] == "\x01" and token[1:].isdigit():
+            continue  # the descriptor of `2>&1`
+        token = token.replace("\x01", "")
         separator = bool(token) and all(c in ";&|()" for c in token)
         if target and not separator:
             if target == "write" and not token.isdigit() and token != "-":
@@ -194,15 +220,19 @@ def _parse(command, depth=0):
                 found.append(current)
             current = []
         elif token and all(c in "<>&|" for c in token) and ("<" in token or ">" in token):
-            if current and current[-1].isdigit():
-                current.pop()  # the descriptor of `2>&1`
             target = "write" if ">" in token else "read"  # `2>&1`, `>>`, `&>`, `> out`: no argument of the command
         else:
             current.append(token)
     simple = []
     for words in found:
-        while words and (_ENV_ASSIGNMENT.match(words[0]) or words[0].lower() in WRAPPERS):
-            words = words[1:]
+        while words:
+            if _ENV_ASSIGNMENT.match(words[0]) or words[0].lower() in WRAPPERS:
+                words = words[1:]
+                continue
+            inner = _strip_wrapper(words)
+            if inner is None:
+                break
+            words = inner
         if not words:
             continue
         program = os.path.basename(words[0].replace("\\", "/")).lower()
@@ -396,7 +426,8 @@ def _strip_heredocs(command):
             continue
         out.append(line)
         match = _HEREDOC.search(line)
-        if match and "((" not in line[:match.start()] and not _feeds_shell(line):
+        before = line[:match.start()] if match else ""
+        if match and before.count("((") <= before.count("))") and not _feeds_shell(line):
             end, strip_tabs = match.group(3), bool(match.group(1))
     return "\n".join(out)
 
@@ -404,7 +435,7 @@ def _strip_heredocs(command):
 def written_names(command):
     """(name, destructive) for every file a command line writes by one of the plain forms: the text the command
     gave it, and whether the command removes or moves it. Here-document bodies are skipped."""
-    simple, redirects = _parse(_strip_heredocs(command))
+    simple, redirects = _flat(command)
     names = [(n, False) for n in redirects]
     for program, args in simple:
         names.extend(_program_targets(program, args))
@@ -531,14 +562,14 @@ def refuse_shell_writes(command, hook, root, classes):
 
 CLAUDE_SUFFIXES = (".exe", ".cmd", ".bat", ".ps1")
 CLAUDE_PACKAGE = "@anthropic-ai/claude-code"
-PACKAGE_RUNNERS = ("npx", "pnpx", "bunx", "npm", "pnpm", "yarn", "bun")
-START_PROGRAMS = ("start-process", "saps", "start")
+PACKAGE_RUNNERS = ("npm", "pnpm", "yarn", "bun")
 SHELL_COMMAND_FLAGS = ("/c", "/k", "-c", "-lc", "-ic", "-command", "-cmd")
 PS_START_VALUE_PARAMS = ("-verb", "-windowstyle", "-credential", "-redirectstandardoutput", "-redirectstandarderror",
                          "-redirectstandardinput", "-inputobject")
 CLAUDE_RULE = ("the CEO's ruling on Claude starts: workers and reviewers never start claude; the TL starts it only "
                "as `claude -p ... --max-budget-usd <number>` in a scratch fixture; the CTO and the Architect never "
-               "start it (I6)")
+               "start it. Any word that is claude counts, even in a command that only mentions it: rephrase "
+               "such a command so that no word is claude")
 
 
 def _is_claude_word(word):
@@ -549,19 +580,26 @@ def _is_claude_word(word):
     return name == "claude"
 
 
-def _flat_commands(command, depth=0):
-    """The simple commands of a line in order, as (program, args), here-document bodies fed to a shell included,
-    and a shell's `-c` / `/c` command read even when it is not one quoted word (`cmd /c claude -p`)."""
-    simple = _parse(_strip_heredocs(command) if depth == 0 else command)[0]
+def _flat(command, depth=0):
+    """(the simple commands of a line in order as (program, args), the files its redirects write): here-document
+    bodies fed to a shell included, and a shell's `-c` / `/c` command read even when it is not one quoted word
+    (`cmd /c claude -p`, `cmd /c ren a b`)."""
+    simple, redirects = _parse(_strip_heredocs(command) if depth == 0 else command)
     out = []
     for program, args in simple:
         out.append((program, args))
         if program in SHELLS and depth < 3 and not any(" " in a for a in args):
             for i, arg in enumerate(args):
                 if arg.lower() in SHELL_COMMAND_FLAGS:
-                    out.extend(_flat_commands(" ".join(args[i + 1:]), depth + 1))
+                    inner, inner_redirects = _flat(" ".join(args[i + 1:]), depth + 1)
+                    out.extend(inner)
+                    redirects = redirects + inner_redirects
                     break
-    return out
+    return out, redirects
+
+
+def _flat_commands(command, depth=0):
+    return _flat(command, depth)[0]
 
 
 def _start_process_parts(args):
@@ -591,28 +629,49 @@ def _start_process_parts(args):
     return file, words, named.get("-workingdirectory")
 
 
+PACKAGE_ALWAYS_RUNNERS = ("npx", "pnpx", "bunx")
+PACKAGE_RUNNER_SUBCOMMANDS = ("exec", "dlx", "x")  # `npm exec`, `pnpm dlx`, `yarn dlx`, `bun x`
+
+
+def _base(word):
+    name = os.path.basename(word.replace("\\", "/")).lower()
+    return name[:-4] if name.endswith(".exe") else name
+
+
+def _claude_index(words):
+    """The index of the word that is claude (or the package that a runner runs), or None. The words before it are
+    whatever wraps it (`timeout 600`, `env X=1`, `xargs`, `stdbuf -oL`): the start is read all the same."""
+    for i, word in enumerate(words):
+        if _is_claude_word(word):
+            return i
+    for k, word in enumerate(words):
+        if word.lower().startswith(CLAUDE_PACKAGE):
+            for i in range(k):
+                name = _base(words[i])
+                if name in PACKAGE_ALWAYS_RUNNERS or (
+                        name in PACKAGE_RUNNERS and any(w in PACKAGE_RUNNER_SUBCOMMANDS for w in words[i + 1:k])):
+                    return k
+    return None
+
+
 def _claude_starts(command):
-    """Every start of claude in a line, in order, as (its arguments, the folder moves before it). A folder move
-    is ("cd", target) or ("workdir", target) for a `Start-Process -WorkingDirectory`."""
+    """Every start of claude in a line, in order, as (the arguments after the claude word, the folder moves before
+    it, a working folder given to Start-Process). ANY word that is claude counts, not only the program: so a
+    wrapper in front cannot hide it, and `which claude` is read as a start too (a price the docs name)."""
     starts, moves = [], []
     for program, args in _flat_commands(command):
         if program in CD_PROGRAMS:
             plain = [a for a in args if not a.startswith("-")]
             moves.append(("cd", plain[0] if len(plain) == 1 else None))
-        elif _is_claude_word(program):
-            starts.append((args, list(moves), None))
-        elif program in PACKAGE_RUNNERS and any(a.startswith(CLAUDE_PACKAGE) for a in args):
-            i = next(i for i, a in enumerate(args) if a.startswith(CLAUDE_PACKAGE))
-            starts.append((args[i + 1:], list(moves), None))
-        elif program in START_PROGRAMS:
-            if program == "start":
-                hit = next((i for i, a in enumerate(args) if _is_claude_word(a)), None)
-                if hit is not None:
-                    starts.append((args[hit + 1:], list(moves), None))
-            else:
-                file, words, workdir = _start_process_parts(args)
-                if file and _is_claude_word(file):
-                    starts.append((words, list(moves), workdir))
+        elif program in ("start-process", "saps"):
+            file, words, workdir = _start_process_parts(args)
+            if file and _is_claude_word(file):
+                starts.append((words, list(moves), workdir))
+        else:
+            words = [program] + args
+            index = _claude_index(words)
+            if index is not None:
+                starts.append((words[index + 1:], list(moves), None))
     return starts
 
 
@@ -772,6 +831,13 @@ def _command_flags(command):
             if sub == "merge":
                 merges = True
             if sub == "push":
+                pushes.append(rest)
+        elif "git" in [os.path.basename(a.replace("\\", "/")).lower().removesuffix(".exe") for a in args]:
+            # `xargs git push`, a wrapper the scanner does not strip: a git word, then the subcommand
+            at = [os.path.basename(a.replace("\\", "/")).lower().removesuffix(".exe") for a in args].index("git")
+            sub, rest = _git(args[at + 1:])
+            if sub == "push":
+                git_subs.add(sub)
                 pushes.append(rest)
         elif program == "gh":
             words = [a for a in args if not a.startswith("-")]

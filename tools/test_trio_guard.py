@@ -1156,24 +1156,137 @@ def test_start_process_is_judged_like_a_direct_start(root, scratch):
                                                 cwd=scratch), str(root))
 
 
-HONEST_CLAUDE_WORDS = ["git log --grep claude", "git log --grep=claude --oneline", "cat CLAUDE.md", "ls .claude",
-                       "ls -la .claude/skills", "echo claude", "echo 'run claude -p later'", "grep -r claude docs",
-                       "cat .claude/trio.json", "cd .claude && ls", "ls ~/.claude/projects", "cat /home/x/.claude/settings.json",
-                       "type CLAUDE.md", "Get-Content .claude\\trio.json", "Select-String claude docs\\a.md",
-                       "which claude", "command -v claude", "where claude", "git log --format=%s --grep 'claude starts'",
-                       "python -m pytest tools -k claude", "cp CLAUDE.md /tmp/c.md", "ls C:/Users/x/.claude",
-                       "cd ~/.claude/projects/p && ls", "cat docs/claude-notes.md", "git diff -- skills/claude-x",
-                       "cat > n.md <<'EOF'\nclaude -p hi\nEOF", "cat <<EOF | wc -l\nclaude\nEOF",
-                       "bash -c 'echo claude'", "Write-Output claude", "echo claude-code is a tool"]
+HONEST_CLAUDE_WORDS = ["cat CLAUDE.md", "ls .claude", "ls -la .claude/skills", "cat .claude/trio.json", "cd .claude && ls",
+                       "ls ~/.claude/projects", "cat /home/x/.claude/settings.json", "type CLAUDE.md",
+                       "Get-Content .claude\\trio.json", "git log --format=%s --grep 'claude starts'", "git log --grep=claude --oneline",
+                       "cp CLAUDE.md /tmp/c.md", "ls C:/Users/x/.claude", "cd ~/.claude/projects/p && ls",
+                       "cat docs/claude-notes.md", "git diff -- skills/claude-x", "cat docs/CLAUDE.md.bak",
+                       "echo claude-code is a tool", "cat > n.md <<'EOF'\nclaude -p hi\nEOF",
+                       "cat <<EOF | wc -l\nclaude\nEOF", "npm view @anthropic-ai/claude-code version",
+                       "npm ls @anthropic-ai/claude-code", "npm install -g @anthropic-ai/claude-code"]
+# the accepted price of closing the class: a word that is claude makes the call a start, even when it only mentions it
+HONEST_MENTIONS_REFUSED = ["git log --grep claude", "echo claude", "which claude",
+                           "command -v claude", "where claude", "grep -r claude docs", "Select-String claude docs\\a.md",
+                           "python -m pytest tools -k claude", "bash -c 'echo claude'", "Write-Output claude",
+                           "cat ~/.claude/claude", "ls /usr/bin/claude"]
 
 
 @pytest.mark.parametrize("command", HONEST_CLAUDE_WORDS)
-def test_honest_mentions_of_claude_pass_for_every_caller(root, command):
+def test_words_that_only_contain_claude_pass_for_every_caller(root, command):
     for tool in ("Bash", "PowerShell"):
         for role in ("ceo-trio-cto", "ceo-trio-architect", "ceo-trio-tl"):
             tg.role_decide(role, call(tool, command=command, cwd=root), str(root))
         for agent in (W, R, "general-purpose"):
             tg.subagent_decide(call(tool, agent=agent, command=command, cwd=root), str(root))
+
+
+@pytest.mark.parametrize("command", HONEST_MENTIONS_REFUSED)
+def test_a_command_that_only_mentions_the_word_is_refused_and_told_to_rephrase(root, command):
+    for agent in (W, R):
+        reason = refused(tg.subagent_decide, call("Bash", agent=agent, command=command, cwd=root), str(root))
+        assert "rephrase" in reason and "ruling on Claude starts" in reason
+    refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=command, cwd=root), str(root))
+    refused(tg.role_decide, "ceo-trio-cto", call("Bash", command=command, cwd=root), str(root))
+
+
+WRAPPERS_IN_FRONT = ["timeout 600", "timeout -s KILL 30", "timeout --kill-after=5 60s", "stdbuf -oL", "stdbuf -o L -e0", "nice",
+                     "nice -n 10", "winpty", "env X=1", "env X=1 Y=2", "xargs", "xargs -n1", "time", "sudo", "nohup",
+                     "timeout 600 stdbuf -oL nice -n5", "command", "exec"]
+
+
+@pytest.mark.parametrize("wrapper", WRAPPERS_IN_FRONT)
+def test_a_wrapper_in_front_does_not_hide_a_claude_start(root, scratch, wrapper):
+    for command in (wrapper + " claude -p hi", wrapper + " claude.exe -p hi --max-budget-usd 1",
+                    wrapper + " /usr/bin/claude -p hi", wrapper + " npx @anthropic-ai/claude-code -p hi"):
+        for agent in (W, R, "general-purpose"):
+            refused(tg.subagent_decide, call("Bash", agent=agent, command=command, cwd=scratch), str(root))
+        for role in ("ceo-trio-cto", "ceo-trio-architect"):
+            refused(tg.role_decide, role, call("Bash", command=command, cwd=scratch), str(root))
+    refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=wrapper + " claude -p hi", cwd=scratch), str(root))
+    refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=wrapper + " claude hi --max-budget-usd 1", cwd=scratch),
+            str(root))
+    refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=wrapper + " claude -p hi --max-budget-usd 1", cwd=root),
+            str(root))
+
+
+@pytest.mark.parametrize("wrapper", ["timeout 600", "stdbuf -oL", "nice -n 5", "winpty", "env X=1", "time", "xargs",
+                                     "timeout 600 stdbuf -oL"])
+def test_the_tl_may_start_the_capped_form_behind_a_wrapper(root, scratch, wrapper):
+    tg.role_decide("ceo-trio-tl", call("Bash", command=wrapper + " claude -p hi --max-budget-usd 1", cwd=scratch),
+                   str(root))
+    tg.role_decide("ceo-trio-tl", call("Bash", command="cd %s && %s claude -p hi --max-budget-usd 1" % (sc(scratch), wrapper),
+                                       cwd=root), str(root))
+
+
+def test_a_whole_number_budget_before_a_redirect_is_read(root, scratch):
+    for command in ("claude -p hi --max-budget-usd 1 < /dev/null", "claude -p hi --max-budget-usd 2 > /tmp/out.txt",
+                    "claude -p hi --max-budget-usd 3 2>&1", "claude -p hi --max-budget-usd 1 >> /tmp/o 2>/dev/null",
+                    "claude --max-budget-usd 1 -p hi 1<&0", "claude -p hi --max-budget-usd 5 | tee /tmp/o"):
+        tg.role_decide("ceo-trio-tl", call("Bash", command=command, cwd=scratch), str(root))
+    refused(tg.role_decide, "ceo-trio-tl", call("Bash", command="claude -p hi --max-budget-usd 0 < /dev/null", cwd=scratch),
+            str(root))
+
+
+def test_a_descriptor_glued_to_the_operator_is_still_not_an_argument(root):
+    out = tg._simple_commands("cat x 2>/dev/null; echo 3 > f; ls 1>&2")
+    assert out == [("cat", ["x"]), ("echo", ["3"]), ("ls", [])]
+
+
+@pytest.mark.parametrize("command", ["timeout 60 git push origin main", "timeout -s KILL 60 git push origin main",
+                                     "nice -n 5 git push --force origin HEAD", "stdbuf -oL git push origin main",
+                                     "winpty git push origin main", "xargs git push origin main",
+                                     "env X=1 timeout 5 git -C x push origin main"])
+def test_git_push_is_read_through_a_wrapper(root, command):
+    for agent in (W, "general-purpose"):
+        refused(tg.subagent_decide, call("Bash", agent=agent, command=command, cwd=root), str(root))
+
+
+def test_an_allowed_push_behind_a_wrapper_still_passes(root):
+    tg.subagent_decide(call("Bash", agent=W, command="timeout 60 git push origin issue/x", cwd=root), str(root))
+    tg.subagent_decide(call("Bash", agent=W, command="timeout 60 git status", cwd=root), str(root))
+
+
+def test_other_refusals_are_read_through_a_wrapper(root):
+    cfg = json.loads(json.dumps(CONFIG))
+    cfg["sub_agents"][W]["no_write"] = ["governing", "ceo_gated"]
+    put_config(root, cfg)
+    for command in ("timeout 30 rm -rf skills/trio", "timeout 60 git merge x", "nice python tools/merge.py b",
+                    "timeout 5 tee .claude/settings.json"):
+        refused(tg.subagent_decide, call("Bash", agent=W, command=command, cwd=root), str(root))
+        refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=command, cwd=root), str(root))
+
+
+def test_npm_views_are_not_starts_but_runners_are(root, scratch):
+    for command in ("npx @anthropic-ai/claude-code -p hi", "npx -y @anthropic-ai/claude-code@latest", "bunx @anthropic-ai/claude-code",
+                    "pnpm dlx @anthropic-ai/claude-code", "npm exec @anthropic-ai/claude-code -- -p hi",
+                    "yarn dlx @anthropic-ai/claude-code", "bun x @anthropic-ai/claude-code"):
+        refused(tg.subagent_decide, call("Bash", agent=W, command=command, cwd=scratch), str(root))
+        refused(tg.role_decide, "ceo-trio-cto", call("Bash", command=command, cwd=scratch), str(root))
+
+
+def test_an_open_arithmetic_hides_a_here_document_but_a_closed_one_does_not(root):
+    refused(tg.subagent_decide, call("Bash", agent=W, command="x=$((1+2)); cat <<EOF\nq\nEOF\necho x > .claude/trio.json",
+                                     cwd=root), str(root))
+    refused(tg.subagent_decide, call("Bash", agent=W, command="echo $((1+2)) && cat <<'EOF' > .claude/trio.json\nx\nEOF",
+                                     cwd=root), str(root))
+    tg.subagent_decide(call("Bash", agent=W, command="echo $((1+2)) && cat > n.md <<'EOF'\necho x > .claude/trio.json\nEOF",
+                            cwd=root), str(root))
+
+
+@pytest.mark.parametrize("command", ["cmd /c ren skills\\trio old", "cmd /c del .claude\\trio.json",
+                                     "cmd /c echo x > .claude\\trio.json", "pwsh -c Set-Content .claude/trio.json x",
+                                     "powershell -Command Remove-Item .claude/trio.json"])
+def test_the_write_scan_reads_an_unquoted_shell_command(root, command):
+    cfg = json.loads(json.dumps(CONFIG))
+    cfg["sub_agents"][W]["no_write"] = ["governing", "ceo_gated"]
+    put_config(root, cfg)
+    refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=command, cwd=root), str(root))
+    refused(tg.subagent_decide, call("Bash", agent=W, command=command, cwd=root), str(root))
+
+
+def test_the_refusal_does_not_cite_i6_for_a_claude_start(root):
+    reason = refused(tg.subagent_decide, call("Bash", agent=W, command="claude -p hi", cwd=root), str(root))
+    assert "(I6)" not in reason
 
 
 def test_the_hook_main_refuses_a_start_end_to_end(root):
