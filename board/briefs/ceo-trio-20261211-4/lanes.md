@@ -177,3 +177,9 @@ Then the cut-over: the freeze, the rename run, the delta review, the merge, and 
   - **Throughout:** at most two agents; the CTO holds the raise authority (`/cto/37`).
   - **State now:** N3+D PASS-WITH-MINORS at 9436e34a (`...-governing-3-9436e34a.md`), and the tests branch f9776bf5
     is merging to main. N6-fix round 3 (1af90b9) and N2b-tail round 2 (94ad60c) are in review.
+- **Post-cut-over items (TL):**
+  - N6-fix Should 1 (`...-guard-fix-1af90b95.md`): the scratch check accepts a `cd` into a folder that does not
+    exist. Until fixed, the TL writes every live-test line with `&&` after the `cd`, never `;`.
+  - N6-fix Nice 1-5.
+  - -rename-absent Nice 1-2.
+  - The CTO skill's live-run relay (N3+D round 3, Nice 2).
