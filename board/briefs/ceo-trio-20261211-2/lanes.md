@@ -73,3 +73,21 @@ at once, `.claude/trio/PROFILE.md`, "Expected load").
   - I-tail review S1 (the example's fallback wording) and N1, N2.
 
   P confirms the profile values live, then sets the example's numbers and every doc that states them.
+
+## Lane P: plan (TL, before the Architect's consult `ceo-trio-20261211-2/tl/24`)
+- **Outcome:** the CEO's §3.7. Each case listed there is verified and labelled unit, simulated or observed live, never
+  one called another. The record is one doc page, `docs/persistence-verification.md`: a matrix of case, label,
+  evidence (test name or run record), harness version, and what is not covered. Live findings go to the Architect for
+  `docs/harness-facts.md`.
+- **Profile values:** confirm the gauge's utilisation against the harness's own reading. Then set the example
+  profile's `context_window` and `autocompact` numbers, and every doc that states 55/60/65 %, only from that evidence
+  (scope `/2`).
+- **Carried minors:** G review N2 to N4; I-tail review S1, N1 and N2.
+- **Class: standard.** It is verification and docs, plus small fixes. The live runs are in a fixture outside the
+  repository, each capped.
+- **Cost idea, to check with the Architect:** fill a 1M window to 60 % live only once, if at all. Exercise the
+  hand-over cycle with a small `--autocompact` value (for example 60k), so a full cycle costs cents, not dollars.
+  Compare the gauge's percentage with the harness's own context reading at a low fill. Then project the result, and
+  say that it is projected.
+- **Estimate:** about $30 (the brief's figure). Live runs total at most $12, each capped, and the TL is told before
+  any run over $1.
