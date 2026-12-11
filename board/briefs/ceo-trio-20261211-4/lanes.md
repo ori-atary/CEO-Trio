@@ -36,9 +36,14 @@ plans, not caps: the grant is the cap.
   push, each with a time limit.
 
 ## Lane state
-- N1: PASS-WITH-MINORS at a21940f4 (`board/reviews/issue-ceo-trio-20261211-4-installer-a21940f4.md`). Every
-  finding was folded, with the Architect's bar for Should-fix 1, at ebec5afb (854 passed, WSL 53). A fresh review is
-  running.
+- N1: merged 1258d00 on its round-2 PASS-WITH-MINORS at ebec5afb
+  (`board/reviews/issue-ceo-trio-20261211-4-installer-ebec5afb.md`; round 1 at a21940f4). **Accepted on the product
+  side by the CTO:** one command migrates and the same command undoes, probed old to new to old to new on real
+  junctions and in WSL, with no byte lost.
+- N1-tail: round 2's three Should-fixes and three Nice-to-haves, on `issue/ceo-trio-20261211-4-installer-tail`
+  from 1258d00. It must merge before the freeze. The case of no skill link after a failed folder rename gets the
+  migration page's recovery line, "run it again" (the Architect's).
+- Lane P (brief 2) rebases onto N1 before it merges.
 - N2a: phase 1 at 03575e3 (859 passed; the name check is dormant until `skills/atrio/SKILL.md` is tracked). The
   trial is at 6d7c54c on `issue/ceo-trio-20261211-4-rename-trial`: 8 renames and 28 edits, plus 11 `.claude/**`
   files in `n2a-claude.patch`. With the patch applied the suite gives 860 with the name check live. Next: the check
