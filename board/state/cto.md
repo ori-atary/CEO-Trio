@@ -4,6 +4,11 @@ Written only by the CTO, rewritten in place at each hand-over (STANDARD §8); hi
 name a file outside the repository by a placeholder, never a machine path.
 
 ## Decisions and where each is recorded
+- 2026-12-11: the board contract (brief `ceo-trio-20261211-3`, $80): the standard unfrozen for one section, before
+  public release. The seven rules were approved word for word (`board/decisions/2026-12-11-board-contract.md`). The
+  source study stays outside the repo. Lane S is released; bind its go at review.
+- 2026-12-11: A1 round 7 was approved by the CEO; the Architect's three name rules are folded first
+  (`docs/consults/ceo-trio-20261211-1-20.md`), and the rest go to lane C.
 - 2026-12-11: milestone public adoption readiness; the standard is frozen
   (`board/decisions/2026-12-11-milestone-public-adoption.md`). Brief `ceo-trio-20261211-2`, $200, Windows plus
   Linux in WSL (`...-grant-and-platforms-ceo-trio-20261211-2.md`). The CEO approves the final README text.
