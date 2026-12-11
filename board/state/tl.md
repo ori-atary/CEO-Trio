@@ -11,11 +11,11 @@ Brief `ceo-trio-20261211-1` (grant $180; alarm the CTO if the projection passes 
 - A1 merged at `1b0d3e0` (PASS-WITH-MINORS at d56b5586, round 7). Config gap for the CEO (nested `CLAUDE.md` and
   `.claude/`) carried in `lanes.md` for lane D.
 - A2 merged at `5f95295` (PASS-WITH-MINORS at 72472c64, round 2); product acceptance after lane D arms it.
-- A3 (guard fixes: `merge.py` pattern; implicit-target push, fixed not named): A2's worker, in
-  `.worktrees/ceo-trio-20261211-1-guard-fixes`. About $8.
-- C (merge tool): FAIL at 2eccc819 (security: merge commits); round 2 folding (CTO's go). Refuses to run until
+- A3 (guard fixes): FAIL at 978d6991 (a redirect hides an implicit push); round 2 folding (CTO's go), in
+  `.worktrees/ceo-trio-20261211-1-guard-fixes`.
+- C (merge tool): FAIL at 2eccc819 (security: merge commits); round 2 under review at 9ea6f31f. Refuses to run until
   lane D's nested patterns are on main.
-- Brief 1 projects to about $153 (the CTO's read); alarm at $160.
+- Brief 1 projects to about $157 after A3's round 2 (2026-12-11).
 - B merged `a16b644`; F merged `bd057c9`; both accepted.
 - E (CLAUDE.md): PASS at 33df433a, go bound; merges after D.
 - D waits for A2 (and C for the merge road) (notes in `lanes.md`, plus brief 3's `/trio`-window changes).
@@ -63,7 +63,8 @@ Brief `ceo-trio-20261211-3` (the board contract, $80; acked `/1`, `/3`, `/4`): S
   brief's lane file (`board/briefs/<id>/lanes.md`); the TL's findings go in that file with a pointer to the CTO, not
   into `board/BACKLOG.md`; new message ids are `<brief-id>/tl/<n>` (the earlier `/20`-up split stands for ids
   already sent).
-- Brief 1's grant is $180 (the CTO's one raise). Alarm the CTO at once if the projection passes $160.
+- Brief 1's grant is $180 (the CTO's one raise). $160 is an alarm: report to the CTO and keep going. $180 is the cap:
+  at a projected pass of $180, hold every brief 1 lane at its pushed head and report (only the CEO can raise).
 - Review bars: the CEO's guard bar (`board/decisions/2026-12-11-guard-review-bar.md`) relaxes A2 only. Lane C's
   reviewer judges strictly that no crafted name merges unreviewed.
 - On this machine the suite needs a global pytest plugin's autoload disabled; the env var goes into every
