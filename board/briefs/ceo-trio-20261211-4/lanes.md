@@ -41,7 +41,17 @@ plans, not caps: the grant is the cap.
 - N3 + D: waits for N2a's map.
 - N4: asked of the Architect.
 
-## Open questions
-- **Variable names and the casing rule** (`/cto/4`). Hook-command variables (`TRIO_PY`, which becomes `ATRIO_PY` in
-  the consult's map, and `ROLEOPT_STATE_DIR`) are upper case by shell convention. Does the rule's "variables, lower
-  case" cover environment variables? Asked of the CTO. Until the answer, N2a's map keeps `ATRIO_PY`, flagged.
+## Answered
+- **Variable names** (`/cto/6`): environment variables keep the upper-case shell convention, so `ATRIO_PY` stands.
+  The name check allows upper case only as an environment variable's `ATRIO_` prefix. The plan was accepted the same
+  day ($34 at P50, $67 at P90, on $120).
+
+## N4 (the Architect, `ceo-trio-20261211-4/architect/1`)
+- Its plan is `docs/consults/ceo-trio-20261211-4-n4.md` (a0d0d2a). The migration page is drafted on main as
+  `docs/migrating-to-atrio.md` and marked planned. The README draft is `docs/readme-atrio-draft.md`, for the CTO and
+  the CEO. There is no docs branch: N2a's script converts the active docs, and the Architect sends fixes as map
+  changes.
+- Its estimate is $10 at P50 and $18 at P90, up from $4 to $7, since it runs in the Architect's own window. The plan's
+  total becomes $40 at P50 and $78 at P90, within $120.
+- For N5's runbook: after the rename merges, `/atrio` exists only once the installer has run, so the installer runs
+  before the CEO's `/atrio` window.
