@@ -7,23 +7,26 @@ name a file outside the repository by a placeholder, never a machine path.
 - Lane plan, classes and models of `ceo-trio-20261211-1`: `board/briefs/ceo-trio-20261211-1/lanes.md`.
 
 ## Work in flight (agent task ids, brief ids)
-- `ceo-trio-20261211-1` lane 0: merged at `7ef331b` (PASS at `861ccd61`), accepted by the CTO.
-- A1 (paths): FAIL twice (7f8fd2e5 security, 7ad0a7d4 data-loss); stopped under the §6 loop rule. Waiting for the
-  Architect (`/6`, placement of the worktree stripping) and the CTO (option 1: fold plus a third review).
-  Worktree `.worktrees/ceo-trio-20261211-1-paths`; its worker keeps context and gets A2 after A1 merges.
-- B (seats): merged at `a16b644` (PASS-WITH-MINORS at 44780a2b; minors in the backlog). Installed gauge checked by hand.
-- E (CLAUDE.md tests line, scope `/5`): build near lane D; the CTO binds the go to the reviewed head; merge after D.
-- C waits for A1's merge.
+- A1 (paths): FAIL three times (7f8fd2e5 security, 7ad0a7d4 data-loss, 720243a5 security: Unicode folding).
+  Stopped; options with the CTO (`lanes.md`, "A1 after its third failed round"). Worktree
+  `.worktrees/ceo-trio-20261211-1-paths`; its worker keeps context and gets A2 after A1 merges.
+- B (seats): merged at `a16b644`, accepted by the CTO.
+- E (CLAUDE.md): PASS at 33df433a; go bound (39cfa72); merges after lane D.
+- F (summary cap, scope `/9`): PASS-WITH-MINORS at 9d8d4fad; ON HOLD by the CTO (the CEO froze the standard;
+  the CTO confirms whether F lands). After any merge: tell the Architect to close gap 3 in `docs/standard-vs-readme.md`.
+- C waits for A1; D waits for A1, A2 and B.
+- A second brief (public adoption readiness) is coming from the CTO.
 
 ## Messages received, not yet handled
 
 ## Messages sent, not yet acknowledged
-- `ceo-trio-20261211-1/6` to the Architect (A1 placement); A1 options to the CTO.
+- A1 options after round 3 to the CTO.
 
 ## Message ids handled since the last hand-over
 - `ceo-trio-20261211-1/1` (brief), `ceo-trio-20261211-1/2` (scope): acked to the CTO.
 - `ceo-trio-20261211-1/3`: answered by the Architect (`docs/consults/ceo-trio-20261211-1-3.md`).
-- `ceo-trio-20261211-1/4` (scope: A4 to A6), `/5` (scope: lane E): acked to the CTO.
+- `ceo-trio-20261211-1/4` to `/9` (scopes: A4 to A6, lane E, E's vision line, A7, lane F): acked to the CTO.
+- `/6` answered by the Architect (`docs/consults/ceo-trio-20261211-1-6.md`).
 
 ## Messages drafted, not sent
 
