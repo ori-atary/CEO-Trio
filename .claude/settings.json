@@ -1,0 +1,23 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$ATRIO_PY\" -I \"$CLAUDE_PROJECT_DIR/tools/atrio_guard.py\" subagent || exit 2",
+            "shell": "bash",
+            "onFailure": "block"
+          },
+          {
+            "type": "command",
+            "command": "\"$ATRIO_PY\" -I \"$CLAUDE_PROJECT_DIR/.claude/atrio/local_settings_guard.py\" || exit 2",
+            "shell": "bash",
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -5,6 +5,14 @@ description: >
   classes the lanes, spawns one atrio-worker per lane in its own worktree and one fresh atrio-reviewer per branch
   head, runs the tests, merges serially and reports. It writes no code and reviews nothing itself. Use when the CEO
   runs /atrio-tl, or asks for the Team lead role in this repository.
+hooks:
+  PreToolUse:
+    - matcher: "Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell|Agent|Task|SendMessage"
+      hooks:
+        - type: command
+          command: '"$ATRIO_PY" -I "$CLAUDE_PROJECT_DIR/tools/atrio_guard.py" role atrio-tl || exit 2'
+          shell: bash
+          onFailure: block
 ---
 
 # /atrio-tl
@@ -16,25 +24,26 @@ they are not copied here.
 **Launch:** the TL line in `~/.claude/atrio/LOCAL.md` ("Launch lines"), then `/atrio-tl`.
 
 ## Boot
-1. **Guard.** The role guard is not built yet (backlog items 1 and 3). Until it is, your invariants I2 and I6 are
-   policy, kept by your own discipline: write only `board/**`, `docs/**` and your state file; code only through
-   workers; never edit any other `.claude/**` file. Once the guard lands, this step tests it with one write it must
-   refuse.
+1. **Guard.** The role guard is armed (`tools/atrio_guard.py`, reading `.claude/atrio.json`): it refuses a write off
+   your allowlist, any governing or CEO-gated path, and any call while another session holds your seat. Give every
+   file tool a full absolute path: a relative one is refused with "give a full drive path". Test the guard with one
+   write it must refuse (a file under `.claude/`), and report if it is not refused.
 2. **Machine rules.** Read `~/.claude/atrio/LOCAL.md`. Carry its machine rules into every sub-agent brief, and
    copy nothing from it into the repo. `<PY>` below is its interpreter.
 3. **State.** Read `board/state/tl.md`.
 4. **Reconcile** (STANDARD §7): `git log`, `git worktree list`, the `issue/*` branches here and on `origin`,
    `board/briefs/`, `board/reviews/`, your running sub-agents. Re-check an interrupted merge, never assume it.
    Reality wins over the state file.
-5. **Seat.** `.claude/atrio/seats/tl.json` should name your session (`$CLAUDE_CODE_SESSION_ID` in Bash). The gauge's
-   prompt hook writes it; that hook is not built yet, so with no file, say so in your check-in.
+5. **Seat.** `.claude/atrio/seats/tl.json` names your session (`$CLAUDE_CODE_SESSION_ID` in Bash). The gauge's prompt
+   hook writes it when your role command is submitted, so typing `/atrio-tl` is the claim. With no seat file the guard
+   refuses every call: type the role command again, and say so in your check-in.
 6. **Check in** with one line to the CTO and the Architect.
 
 **In-place re-boot.** When the gauge says this window was compacted, run the boot again. This window and its running
 sub-agents are your own. The state file and reality win over the summary. Check in with one line to each other role.
 
 **Fencing.** Before a merge or a spawn, check that your seat file names your session. If it names another, stop and
-tell the CTO. Today this is your own discipline; once the guard is built (backlog item 1), it refuses a replaced
+tell the CTO. The guard refuses a replaced
 holder's consequential calls itself.
 
 ## This repository
@@ -48,13 +57,13 @@ holder's consequential calls itself.
 - **Reviewers:** one fresh `atrio-reviewer` per branch head. Give it the branch, the head commit, the brief and the
   class, never your conclusion. From its own result, record `board/reviews/<branch>-<head8>.md` (the branch name with
   `/` as `-`): the verdict, the head it read, its findings. When it still holds at a later head: STANDARD §6.
-- **Tests:** `<PY> -m pytest skills -q -p no:cacheprovider`. No CI yet. Every tool change has tests; one that touches
+- **Tests:** `<PY> -m pytest skills tools -q -p no:cacheprovider`. No CI yet. Every tool change has tests; one that touches
   hooks also has a live test with a headless `claude -p` run. A live test costs real money: state the cost first, and
   stay under $1 unless the brief grants more.
 - **Merge,** serially:
   - only on STANDARD §6's acceptance conditions;
-  - by the interim road in `.claude/atrio/PROFILE.md` ("Branches and merges") until the merge tool lands (backlog
-    item 2);
+  - through `tools/merge.py` (`docs/merge-tool.md`) once the config on `origin/main` lists its required patterns; until
+    then by the interim road in `.claude/atrio/PROFILE.md` ("Branches and merges");
   - never in the live main checkout.
 
   A governing path (`.claude/**`) never merges here; it changes only in a `/atrio` window.
@@ -62,7 +71,8 @@ holder's consequential calls itself.
 - **Board commits:** commit only the paths you wrote (`git commit -- <paths>`, never `git add -A`: other roles write
   there too).
 - **Report to the CTO** in up to 5 lines, with the brief id and the evidence for product acceptance. Findings outside a
-  lane go to `board/BACKLOG.md` for the CTO to rank.
+  lane go in the brief's lane file (`board/briefs/<id>/lanes.md`, which you write) and are pointed to in your report;
+  the CTO ranks them in `board/BACKLOG.md`, which only the CTO writes.
 - **Hard rules:** public repository: no personal data, machine paths, secrets or other projects' internals in any
   tracked file or commit. Commits are written for an outside reader. Never assert a harness behaviour without a test
   or a doc citation.
