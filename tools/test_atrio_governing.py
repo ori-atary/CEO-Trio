@@ -278,6 +278,20 @@ def test_the_boot_text_no_longer_calls_the_guard_or_seat_hook_unbuilt():
         text = " ".join((CLAUDE / "skills" / role / "SKILL.md").read_text(encoding="utf-8").split())
         assert "not built" not in text and "guard lands" not in text and "backlog item 1" not in text, role
         assert "full drive path" in text, role  # the guard's refusal wording for a path it cannot place
+        assert "names that governing path" in text and '"no seat file" refusal is not a pass' in text, role
+
+
+def test_reviewers_are_told_to_read_by_archive_or_detached_worktree():
+    for name in ("skills/ceo-trio-tl/SKILL.md", "agents/ceo-trio-reviewer.md"):
+        text = " ".join((CLAUDE / name).read_text(encoding="utf-8").split())
+        assert "git archive" in text and "detached worktree" in text, name
+        assert "`git checkout`, `commit` and `merge`" in text, name
+
+
+def test_governing_wording_is_not_the_old_one_alone():
+    for name in ("skills/ceo-trio-cto/SKILL.md", "skills/ceo-trio-tl/SKILL.md", "agents/ceo-trio-reviewer.md"):
+        text = " ".join((CLAUDE / name).read_text(encoding="utf-8").split())
+        assert ".gitattributes" in text and ".worktrees/**" in text, name
 
 
 # -- the seat folder stays ignored ------------------------------------------------------------------------------------------
@@ -312,3 +326,62 @@ def test_the_seat_folder_keeps_its_own_ignore_file_without_the_root_one(tmp_path
     assert own.read_text(encoding="utf-8") == "*\n"
     assert _git(tmp_path, "check-ignore", "-q", ".claude/trio/seats/tl.json").returncode == 0
     assert _git(tmp_path, "status", "--porcelain", "--untracked-files=all").stdout.decode().strip() == ""
+
+
+# -- the hook commands, run through bash as the harness runs them -----------------------------------------------------------
+
+def _bash():
+    import shutil
+    found = shutil.which("bash")
+    if found and "system32" not in found.lower().replace("\\", "/"):
+        return found
+    git = shutil.which("git")
+    if git:
+        for rel in ("../bin/bash.exe", "../../bin/bash.exe", "../usr/bin/bash.exe"):
+            candidate = (Path(git).parent / rel).resolve()
+            if candidate.exists():
+                return str(candidate)
+    return found
+
+
+def _hook_commands():
+    commands = [("settings", e["command"]) for g in settings()["hooks"]["PreToolUse"] for e in g["hooks"]]
+    for role in ROLES:
+        m = re.search(r"command: '(.*)'", _frontmatter(role))
+        commands.append((role, m.group(1)))
+    return commands
+
+
+@pytest.fixture
+def project(tmp_path):
+    r = tmp_path / "project"
+    (r / ".git").mkdir(parents=True)
+    (r / "tools").mkdir()
+    for name in ("trio_guard.py", "trio_paths.py"):
+        (r / "tools" / name).write_text((TOOLS / name).read_text(encoding="utf-8"), encoding="utf-8")
+    (r / ".claude" / "trio" / "seats").mkdir(parents=True)
+    (r / ".claude" / "trio.json").write_text(json.dumps(CONFIG), encoding="utf-8")
+    return r
+
+
+@pytest.mark.skipif(_bash() is None, reason="no bash on this machine")
+@pytest.mark.parametrize("which,command", _hook_commands() if PATCHED else [])
+def test_each_hook_command_runs_through_bash_with_the_variable_set_and_fails_closed_without_it(project, which, command):
+    call = json.dumps({"session_id": "s1", "hook_event_name": "PreToolUse", "tool_name": "Read",
+                       "tool_input": {"file_path": str(project / "x.txt")}, "agent_type": "general-purpose"})
+    base = {k: v for k, v in __import__("os").environ.items() if k not in ("TRIO_PY", "CLAUDE_PROJECT_DIR")}
+    base["CLAUDE_PROJECT_DIR"] = str(project)
+    with_var = subprocess.run([_bash(), "-c", command], input=call.encode(), capture_output=True, timeout=60,
+                              env=dict(base, TRIO_PY=sys.executable))
+    assert with_var.returncode == 0, (which, with_var.stderr.decode())
+    without = subprocess.run([_bash(), "-c", command], input=call.encode(), capture_output=True, timeout=60, env=base)
+    assert without.returncode == 2, (which, without.returncode, without.stderr.decode())
+    # a governed write is denied, with the path named in the reason, through the same command
+    bad = json.dumps({"session_id": "s1", "hook_event_name": "PreToolUse", "tool_name": "Write",
+                      "tool_input": {"file_path": str(project / "docs" / ".claude" / "settings.local.json")},
+                      "agent_type": "ceo-trio-worker", "cwd": str(project)})
+    if "role" not in command:  # the sub-agent guard only; a role guard needs a seat file and its own session
+        denied = subprocess.run([_bash(), "-c", command], input=bad.encode(), capture_output=True, timeout=60,
+                                env=dict(base, TRIO_PY=sys.executable))
+        assert denied.returncode == 0 and b'"permissionDecision": "deny"' in denied.stdout
+        assert b"settings.local.json" in denied.stdout
