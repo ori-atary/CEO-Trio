@@ -26,7 +26,8 @@ building.
   class, and $, token and time estimates, with measured values at close. Time is estimated for forecasts and
   retrospectives, which the CEO will frame from a future project's needs (backlog item 14). Everything approved
   holds for the standard.
-- v2.2 (`...-standard-v2.2.md`): lane V2 changes the title line. Bind its go at review.
+- v2.2 (`...-standard-v2.2.md`): merged at 6763a3f and accepted; the go is bound to 00fbbd3c. README's badge goes to
+  lane R; `docs/adopting.md` to the Architect.
 - The pytest plugin-autoload rule is in the installation profile.
 
 ## Work in flight (brief ids)
@@ -46,16 +47,17 @@ building.
 - **`ceo-trio-20261211-3` (board contract; $80).** S is merged. V2 is building. K, T', D and R' fold into the lanes
   above.
 - **Spend** read at A1's 4th FAIL: about $60 on brief 1. Re-read before reporting to the CEO.
-- **Taffine:** the CTO drafted an informative prompt for Taffine's CTO window, asking for a read-only note on its
-  forecast and retrospective needs, to shape lane K's fields. The CEO pasted it on 2026-12-11. Await the Taffine CTO's
-  note; read it where it lives, and fold what lane K needs as a scope line before K's fields are fixed.
+- **Taffine:** its CTO's note was read where it lives. Adopted: estimates as ranges with $ derived, light estimates
+  for S, close-time measures (brief 3 `/5`), and eight `/trio` adoption rules (brief 2 `/3`). Taffine was thanked;
+  nothing is asked of it until M1.
 
 ## Messages received, not yet handled
 
 ## Messages sent, not yet acknowledged
 
 ## Message ids handled since the last hand-over
-- All of `ceo-trio-20261211-1` /1 to /9, `-2/1`, `-2/2` and `-3/1` to `/4` are acked.
+- All of `ceo-trio-20261211-1` /1 to /9, `-2/1`, `-2/2` and `-3/1` to `/4` are acked; `-2/3` and `-3/5` are sent, not
+  yet acked.
 
 ## Messages drafted, not sent
 
@@ -85,7 +87,6 @@ building.
 - A go record carries `branch:` and `head:` in its front matter.
 
 ## Checklist
-- [ ] Bind V2's go at its reviewed head.
 - [ ] Ask the CEO for the `/trio` window when lane D's patch is ready (one window for all three briefs).
 - [ ] One ask for the `SKILL.md` gos (G, T); the README text for the CEO's approval.
 - [ ] Brief 2 ends with the acceptance report in the CEO's format and a publication recommendation.
