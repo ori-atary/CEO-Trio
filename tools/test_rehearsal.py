@@ -71,6 +71,11 @@ PATCH = ('diff --git a/NEWFILE.txt b/NEWFILE.txt\nnew file mode 100644\n--- /dev
 RENAME = textwrap.dedent('''
     import subprocess, sys
     r = subprocess.run(['git', 'mv', 'skills/trio', 'skills/atrio'])
+    import os
+    f = 'skills/atrio/STANDARD.md'
+    if os.path.isfile(f):
+        text = open(f).read().replace('(v2.2,', '(v2.3,')
+        open(f, 'w').write(text)
     t = open('.gitignore').read().replace('.claude/trio/seats/', '.claude/atrio/seats/')
     open('.gitignore', 'w').write(t)
     sys.exit(r.returncode)
@@ -89,6 +94,7 @@ def src(tmp_path):
         (d / 'skills' / n).mkdir(parents=True)
         (d / 'skills' / n / 'SKILL.md').write_text('x\n')
     (d / 'install.py').write_text(INSTALLER % 'False')
+    (d / 'skills' / 'trio' / 'STANDARD.md').write_text('# The standard (v2.2, in force since 2026-12-11)\n')
     (d / '.gitignore').write_text('.claude/settings.local.json\n.claude/trio/seats/\n')
     d.mkdir(exist_ok=True)
     git(d, 'init', '-q', '-b', 'main')
@@ -339,3 +345,17 @@ def test_the_readme_temporary_line_is_deleted_alone_and_skipped_when_absent(tmp_
     assert order.index('rename') < order.index('readme-temp-line') < order.index('install')
     # the undo reverts it, so the fixture ends on the baseline README
     assert (tmp_path / 'work2' / 'local' / 'repo' / 'README.md').read_text().startswith('ATRIO is mid-rename')
+
+
+README_V = ('<img src="https://img.shields.io/badge/Standard-v2.2-blue">\n\nline\n\n## Project status\n\n'
+            'Version 2.2 of the operating standard is the current baseline.\n')
+
+
+def test_the_readme_version_follows_the_standard_and_skips_when_absent(tmp_path, src, files):
+    code, log = go(tmp_path, src, files)
+    assert 'SKIP local:readme-version' in log
+    (src / 'README.md').write_text(README_V)
+    git(src, 'add', 'README.md')
+    git(src, 'commit', '-q', '-m', 'readme')
+    code, log = go(tmp_path, src, files, work='work2')
+    assert code == 0 and 'PASS local:readme-version' in log and 'at 2 place' in log, log

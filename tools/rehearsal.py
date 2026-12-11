@@ -379,6 +379,35 @@ def rehearse(t, a, log):
         commit_if_dirty('rehearsal: delete the README temporary line')
         w('PASS', 'readme-temp-line', 'one line removed, the rest of README.md is unchanged by this piece')
 
+    # 3c. the fifth piece: the README's version (its badge and its status line) follows the converted standard's
+    code = ('import json,os,re,sys\nroot=sys.argv[1]\nstd=None\n'
+            'for d in ("atrio","trio"):\n f=os.path.join(root,"skills",d,"STANDARD.md")\n'
+            ' if os.path.isfile(f):\n  m=re.search(r"\\(v(\\d+\\.\\d+), in force since",open(f,encoding="utf-8").read())\n'
+            '  if m:\n   std=m.group(1)\n   break\n'
+            'p=os.path.join(root,"README.md")\nif std is None or not os.path.isfile(p):\n print(json.dumps({"skip":True}))\n sys.exit(0)\n'
+            't=open(p,encoding="utf-8",newline="").read()\n'
+            'pats=[r"(Standard-v)(\\d+\\.\\d+)(-)",r"(Version )(\\d+\\.\\d+)( of the operating standard)"]\n'
+            'found=[bool(re.search(x,t)) for x in pats]\n'
+            'if not any(found):\n print(json.dumps({"skip":True}))\n sys.exit(0)\n'
+            'for x in pats:\n t=re.sub(x,lambda m:m.group(1)+std+m.group(3),t)\n'
+            'open(p,"w",encoding="utf-8",newline="").write(t)\n'
+            'after=[m.group(2) for x in pats for m in re.finditer(x,t)]\n'
+            'print(json.dumps({"std":std,"readme":after,"found":found}))')
+    rc, out = t.run([py, '-c', code, t.repo])
+    try:
+        res = json.loads(out[out.index('{'):])
+    except ValueError:
+        res = None
+    if rc != 0 or res is None:
+        return w('FAIL', 'readme-version', _last(out), out) and False
+    if res.get('skip'):
+        w('SKIP', 'readme-version', 'the standard has no "(vX.Y, in force since" heading or the README has no version badge or status line')
+    elif any(v != res['std'] for v in res['readme']):
+        return w('FAIL', 'readme-version', "the README's version %s disagrees with the standard's v%s" % (res['readme'], res['std'])) and False
+    else:
+        commit_if_dirty("rehearsal: the README's version follows the standard")
+        w('PASS', 'readme-version', 'README.md says v%s at %d place(s), as the standard does' % (res['std'], len(res['readme'])))
+
     # 4. the installer migrates, right after the rename merge and before the CEO's window opens: the new role
     # skill exists in the config folder only once the installer has made its link, so the window needs it first
     rc, out = run_installer()
