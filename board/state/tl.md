@@ -7,30 +7,24 @@ name a file outside the repository by a placeholder, never a machine path.
 - Lane plan, classes and models of `ceo-trio-20261211-1`: `board/briefs/ceo-trio-20261211-1/lanes.md`.
 
 ## Work in flight (agent task ids, brief ids)
-Brief `ceo-trio-20261211-1` (grant $250; ~$206 spent; alarm $230). Lane file: `board/briefs/ceo-trio-20261211-1/lanes.md`.
-- Merged: A1 `1b0d3e0`, A2 `5f95295`, A3 `b6ead8d`, B `a16b644`, F `bd057c9`, **C `009c578`** (accepted by the CTO).
-  The guards are accepted on the product side only once armed.
-- **Interim road:** the merge tool refuses to run until the config on main carries the seven required patterns
-  (the N3+D patch). Until then, merges follow the interim road, with every path checked by hand.
-- D's content goes into brief 4's N3+D governing patch (D's share stays on brief 1's grant). E (`CLAUDE.md`, PASS at
-  33df433a): converted by the rename script; its go is re-bound at the cut-over.
-Brief `ceo-trio-20261211-2` (grant $200, ~$80 spent). Lane file: `board/briefs/ceo-trio-20261211-2/lanes.md`.
-- I `7e15adb`, I-tail `26a229c`, G `5fb3000` merged. P: phase 1 at 0376e28. Its live runs go on, each approved by
-  the CEO in this window (`2026-12-11-live-test-approvals.md`). It rebases onto N1 before it merges. T, R, V wait
-  for the cut-over.
-Brief `ceo-trio-20261211-4` (the ATRIO rename, $120, alarm $90; ~$30 spent). Lane file:
-  `board/briefs/ceo-trio-20261211-4/lanes.md`, which holds every ruling `/cto/3` to `/cto/14`.
-- Merged: N1 `1258d00` and N1-tail `5a0c1c3` (both accepted). The lock-out test (runs 1 to 4, $0.48) is accepted.
-  "Locked out" is written (fcef4aa).
-- N2a: round 1 FAIL at 878e4b4f; folded; round-2 review at ded847fe (`issue/...-rename-script-2`, a linear branch)
-  running. Trial-3 at 8d615af.
-- N2b: worker started on `issue/ceo-trio-20261211-4-merge-checks` from 009c578. Scope: the guard-starts check,
-  invisible text, `board/**` main-only, and lane C's Nice-to-haves.
-- N5: phase 1 at 191ba3f, with the runbook at `docs/atrio-cutover-runbook.md`. Phase 2 (the rehearsal and the
-  lock-out drill) waits for N2a's reviewed head, on my word.
-- N3+D: drafted after N2a's map is reviewed. Its named checks are in the lane file.
-- N4: the Architect (the migration page, active docs, the README draft).
-Brief `ceo-trio-20261211-3` (the board contract, $80): S 9115af6, V2 6763a3f merged. K folds into lane T.
+Brief `ceo-trio-20261211-1` (grant $250; ~$206): only D's content (inside brief 4's N3+D) and lane E (re-bound at the
+cut-over) remain. C merged 009c578, accepted. Interim road until N3+D puts the seven patterns on main.
+Brief `ceo-trio-20261211-2`: lane P PARKED at 0376e28 (worker ad1d22e3b75795bf6; two uncommitted edits in its
+worktree); it resumes with its live calls batched with N6's live check, and rebases onto N1 before review.
+Brief `ceo-trio-20261211-4` (ATRIO rename, $120, alarm $90; projected $150-170: a raise to ~$180 is asked, pending
+the CTO/CEO). Lane file `board/briefs/ceo-trio-20261211-4/lanes.md` holds every ruling (`/cto/3` to `/cto/20`).
+- Merged: N1 1258d00, N1-tail 5a0c1c3, N2a b3ae5bc, N2a-tail a604e10, N6 a11ea75, N6-tail 0b3d6bd.
+- N2a-anchors: 19599c4 (worker a6318d8a28b677712), awaiting ONE review shared with N6-fix.
+- N6-fix: worker af7a3256880fe53a1 on `issue/...-guard-fix` (Rename-Item, a delimiter regression, doc nits).
+- N2b: in review at 4edfe428 (reviewer a79d4eef6abd32207). The freeze waits for N2b.
+- N3+D: FAIL at 80fc4a74; rebuilding as `-governing-3` plus the tests branch on 0b3d6bd (worker af29c120fe0bee7a6).
+  A private CEO-only machine-settings point went to the CTO by message, not into the repo.
+- N5: runbook at ba23785 on `issue/...-rehearsal-2` (worker a96f0d10fcda2dc4d); ATRIO_PY is written by the governance
+  window, then /trio is ALWAYS reopened, then the patch. Three harness probes (P1-P3, ≤$0.80) are planned, not run.
+- Next: after N6-fix merges, ONE batched live sitting for the CEO: N6's check (D1 plus a Bash redirect into .claude),
+  P1-P3, and lane P's calls. Then the final offline rehearsal on the frozen head, N5's lane review, and the cut-over.
+- N4: the Architect (migration page, docs, README draft).
+Brief `ceo-trio-20261211-3`: S and V2 merged; K folds into lane T.
 
 ## Messages received, not yet handled
 
@@ -42,7 +36,7 @@ Brief `ceo-trio-20261211-3` (the board contract, $80): S 9115af6, V2 6763a3f mer
 - `ceo-trio-20261211-1/4` to `/9` (scopes: A4 to A6, lane E, E's vision line, A7, lane F): acked to the CTO.
 - `/6` answered by the Architect (`docs/consults/ceo-trio-20261211-1-6.md`).
 - `ceo-trio-20261211-1/10` (the CEO's rulings, hold lifted, respawn G and I reviewers): acked 07:35.
-- Brief 1: `/cto/10` to `/cto/13` acked. Brief 4: `/cto/3` to `/cto/14` acked; answers to `/tl/7` to `/tl/12` received.
+- Brief 1: `/cto/10` to `/cto/13` acked. Brief 4: `/cto/3` to `/cto/20` and `/architect/1` to `/7` acked; `/tl/7` to `/tl/25` sent.
 
 ## Messages drafted, not sent
 
@@ -59,6 +53,7 @@ Brief `ceo-trio-20261211-3` (the board contract, $80): S 9115af6, V2 6763a3f mer
   `git status` before acting on a pull error, and never `reset --hard` there.
 - Reviewers share the scratchpad: give each a unique folder name in its brief (a lane C reviewer's folder was
   deleted by a parallel agent).
+- A worker hung 100 min on `cat >` with no stdin despite the brief: watch every agent's transcript for 20 min of no activity (Monitor), not only live calls.
 - A sub-agent can hang mid-command with no sign: every brief puts `timeout` on each test or script command and
   stdin from `/dev/null`; after a re-boot, check each running agent's output file age before trusting "running".
 - `git commit -- <path>` does not take a new file: `git add -- <path>` first, and chain the merge only after the
