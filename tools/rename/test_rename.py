@@ -38,6 +38,11 @@ FILES = {
     "board/BACKLOG.md": "Item for ceo-trio-20260101-1 and the ceo-trio-tl role. See docs/consults/ceo-trio-20260101-1-1.md\n",
     "board/state/cto.md": "The CEO Trio's CTO wrote ceo-trio-cto here, in .claude/trio.json terms.\n",
     "tools/rename/note.md": "the old name trio stays in the rename tools\n",
+    # one file per keep anchor of the real map, so the map finds every entry's file in the fixture
+    "tools/test_install.py": "OLD, NEW = ('trio', 'ceo-trio'), ('atrio', 'atrio')\n",
+    "skills/compaction-roleopt/test_roleopt_differential.py":
+        "        for d in (self.root / 'proj' / '.claude' / 'trio' / 'seats',\n",
+    "docs/adopting.md": "**Two generations of names.** The old and the new makes the machine match the checkout it is run from.\n",
 }
 
 
@@ -728,10 +733,12 @@ def test_a_reworded_real_anchor_stops_the_script(repo, tmp_path):
     assert any("keep_lines" in b and "GENERATIONS" in b and "install.py" in b for b in lib.check_repo(repo, NM))
 
 
-def test_an_entry_whose_files_are_all_absent_is_left_alone(repo, tmp_path):
-    entry = {"paths": ["docs/no-such-file.md"], "pattern": "^x", "reason": "the file may be gone on purpose"}
+def test_an_entry_whose_files_are_all_absent_is_a_problem(repo, tmp_path):
+    entry = {"paths": ["docs/no-such-file.md"], "pattern": "^x", "reason": "an entry for a file that is not there"}
     mapfile, nm = _map_with(tmp_path, keep_lines=[entry])
-    assert lib.unmatched_anchors(repo, lib.tracked_files(repo), nm) == []
+    bad = lib.unmatched_anchors(repo, lib.tracked_files(repo), nm)
+    assert bad == [m for m in bad if "none of its listed paths is tracked" in m]
+    assert len([m for m in bad if "docs/no-such-file.md" in m]) == 1
 
 
 def test_one_shared_binary_glob_test():

@@ -20,9 +20,9 @@ NM = lib.NameMap.load()
 MUST_SURVIVE = [
     ("docs/adopting.md", "The installer knows the old names (`skills/trio`, profile folder `ceo-trio/`) and\n"
                          "the new ones (`skills/atrio`, profile folder `atrio/`), and makes the machine match the checkout it is run from."),
-    ("docs/readme-atrio-draft.md", "ATRIO was formerly named CEO-Trio. If you installed it under that name, see"),
-    ("docs/readme-atrio-draft.md", "[Moving from CEO Trio to ATRIO](docs/migrating-to-atrio.md)."),
-    ("docs/readme-atrio-draft.md", "- [x] Migration from a CEO-Trio installation."),
+    ("README.md", "ATRIO was formerly named CEO-Trio. If you installed it under that name, see"),
+    ("README.md", "[Moving from CEO Trio to ATRIO](docs/migrating-to-atrio.md)."),
+    ("README.md", "- [x] Migration from a CEO-Trio installation."),
     ("install.py", "GENERATIONS = (('trio', 'ceo-trio'), ('atrio', 'atrio'))"),
     ("install.py", "skills/trio or skills/atrio"),
     ("tools/test_install.py", "OLD, NEW = ('trio', 'ceo-trio'), ('atrio', 'atrio')"),

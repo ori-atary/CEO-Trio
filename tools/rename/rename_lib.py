@@ -157,8 +157,8 @@ def is_binary_listed(rel, nm):
 
 def unmatched_anchors(repo, files, nm):
     """Messages for every keep_lines, keep_regions and record_sections entry that matches nothing in its listed
-    paths. An entry whose listed paths are all absent from the tree is left alone (the file may be gone on purpose);
-    one with a path present that holds no match keeps nothing, silently, so both tools refuse to run."""
+    paths. An entry none of whose listed paths is tracked is a problem too, and so is one with a path present that
+    holds no match: either keeps nothing, silently, so both tools refuse to run."""
     tracked = set(files)
     bad = []
 
@@ -172,6 +172,9 @@ def unmatched_anchors(repo, files, nm):
         for e in entries:
             present = [p for p in e["paths"] if p in tracked]
             if not present:
+                what = e.get("pattern") or e.get("from_pattern") or e.get("heading")
+                bad.append("map entry %s %r: none of its listed paths is tracked (%s), so it keeps nothing; fix the "
+                           "entry or the paths" % (kind, what, ", ".join(e["paths"])))
                 continue
             hit = False
             for p in present:
