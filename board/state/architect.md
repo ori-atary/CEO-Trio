@@ -97,6 +97,8 @@ name a file outside the repository by a placeholder, never a machine path.
 - [x] Backlog item 9: `docs/adopting.md` (install, status, layout). A7 was accepted by the CTO.
 - [ ] Keep `docs/adopting.md`'s status table true after each merge: the guards, the merge tool, the test count.
       Done for lane A1 (the path-class module, `1b0d3e0`): `docs/path-classes.md` read against the code and true.
+      Done for lane A2 (the guards, `5f95295`): `docs/trio-guard.md` read against the code; two limits from its
+      review added; its live-test facts moved into `docs/harness-facts.md`. Suite on `main`: 499 passed.
 - [x] The CEO's rulings on gaps 1 to 3 recorded in `docs/standard-vs-readme.md` ("Rulings").
 - [x] Gap 3 closed (lane F merged at `bd057c9`); gaps 4 and 7 closed by the CEO's README rewrite (`bf8661f`).
 - [ ] Close gaps 1 and 2 once the README's text changes; they belong in lane R's draft of brief

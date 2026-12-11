@@ -74,6 +74,11 @@ config refuses; there is no default config.
 - A seat is judged at the call; a call already admitted completes (STANDARD section 2, I8).
 - A worktree made by the harness (`isolation: worktree`) sits under `.claude/worktrees/`, so its paths class governing
   and a worker there is refused every write. The trio's workers use `.worktrees/<slug>`, made by the TL.
+- A push that names no branch (`git push`, `git push origin HEAD`) is not caught, so one made from a checkout that
+  sits on the integration branch goes through. The guard reads the command text and does not ask git which branch
+  is checked out. Filed by the review for a follow-up lane, before the guards are armed.
+- Any command that names `merge.py` is refused as a merge for a worker and for a replaced holder, even one that only
+  reads the file (`cat tools/merge.py`). It refuses too much. Filed with the item above.
 - Not tested on Linux or macOS.
 
 ## Live test record

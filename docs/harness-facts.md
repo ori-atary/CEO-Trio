@@ -13,7 +13,7 @@ relying on one.
 |---|---|
 | A PreToolUse hook's `deny` blocks the call, even in `bypassPermissions` mode | live test |
 | Inside a sub-agent, PreToolUse input carries `agent_type` (the definition's name) and `agent_id`; in the main window both are absent | live test |
-| A skill's frontmatter `hooks` apply to the main window from its invocation on, and not to the sub-agents it spawns | live test |
+| A skill's frontmatter `hooks` apply to the main window from its invocation on, and not to the sub-agents it spawns | live test; again on 2.1.345 (`docs/trio-guard.md`) |
 | Skill hooks end at `/clear` or `/resume`; survival across `/compact` is not documented | docs (hooks) |
 | A skill's frontmatter `hooks` use the same format as hooks in a settings file | docs (hooks reference, "Hooks in skills and agents"), read 2026-12-11 |
 | `disallowedTools: Bash(<pattern>)` in an agent definition removes the whole Bash tool | live test, docs |
@@ -46,6 +46,13 @@ relying on one.
 | Exit code 2 from a UserPromptSubmit hook rejects the prompt, and from a PreCompact hook blocks the compaction | docs (hooks reference, "Exit code 2", "PreCompact output"), read 2026-12-11 |
 | A command hook may run 600 seconds by default, 30 for UserPromptSubmit; at its timeout it is cancelled and its output discarded | docs (hooks reference, "Timeouts"), read 2026-12-11 |
 | `disable-model-invocation: true` in a skill's frontmatter: the model cannot invoke the skill, and its description is not in context. `user-invocable: false` is the reverse: only the model invokes it | docs (skills, "Control who invokes a skill"), read 2026-12-11 |
+| A PreToolUse hook that exits with code 2 blocks the call in `bypassPermissions` too, and the model sees its stderr | live test on 2.1.345 (`docs/trio-guard.md`, "Live test record") |
+| A hook command sees a variable set in a settings file's `env` block | live test on 2.1.345 (`docs/trio-guard.md`, "Live test record") |
+| For a sub-agent working in a worktree, `CLAUDE_PROJECT_DIR` is the main checkout, and the hook input's `cwd` is the worktree | live test on 2.1.345 (`docs/trio-guard.md`, "Live test record") |
+| Inside a sub-agent, the hook input's `session_id` is its parent's | live test on 2.1.345 (`docs/trio-guard.md`, "Live test record") |
+| A hook with `onFailure` set to `block` blocks the call when its command cannot start and when it times out; without it the call proceeds | live test on 2.1.345 (`docs/trio-guard.md`, "Live test record") |
+| PreToolUse's `file_path` is an absolute drive path with backslashes, whatever form the model wrote: relative, forward slashes or a Git Bash path | live test on 2.1.345 (`docs/trio-guard.md`, "Live test record") |
+| A worktree the harness makes for `isolation: worktree` lives under `.claude/worktrees/` | live test on 2.1.345 (`docs/trio-guard.md`, "Live test record") |
 | A message reaches a busy session between tool calls and wakes an idle one; nothing confirms that it was read | docs (cross-session messaging) |
 | A message to a session that ends unread is lost, and the sender is told | docs (changelog 2.1.339) |
 | Identical repeated messages are dropped | docs |
@@ -61,34 +68,10 @@ settles it.
 
 | Open question | Who needs it |
 |---|---|
-| Does exit code 2 from a PreToolUse hook block in `bypassPermissions`? Only the `deny` decision is tested there. | the guard's command |
-| Inside a sub-agent, is the hook input's `session_id` the parent session's? | the guards |
-| Do hook commands see a variable set in a settings file's `env` block? The docs imply it and do not say it. | the guard's command |
-| For a sub-agent working in a git worktree, does `CLAUDE_PROJECT_DIR` name the session's project root or the worktree? | the sub-agent guard |
-| Does `onFailure: block` block the call when a hook cannot start or times out? | the guard's command |
 | Do a skill's frontmatter hooks survive a compaction? | the role guard's re-arm |
 | Does a session continue its turn by itself after an automatic compaction? A live test on 2.1.340 says yes; the docs are silent. | the hand-over in place |
 | Can a sub-agent invoke a skill that sets `disable-model-invocation`? The docs say only that such a skill is not preloaded into sub-agents. | the authority of `/trio` |
 | When `CLAUDE_CONFIG_DIR` is set, are user skills and settings loaded from that folder? The docs read name the variable and no more. | the installer; an isolated adoption run |
-| Which form of `file_path` does a PreToolUse hook receive: the path as the model wrote it, or the path the tool will write? | the guards' path handling |
-
-## Claimed by a live test, under review
-
-Lane A2 of brief `ceo-trio-20261211-1` (the guards) reports these from its live tests: Claude Code 2.1.345, Windows,
-headless runs in `bypassPermissions`, in a fixture outside the repository. Its branch is not reviewed or merged
-yet, so nothing may rely on them. When the lane merges, each moves into the table of facts, and the open questions
-it answers are closed.
-
-| Claim | Open question it would answer |
-|---|---|
-| A PreToolUse hook that exits 2 blocks the call | exit code 2 in `bypassPermissions` |
-| A hook command sees a variable set in a settings file's `env` block | settings `env` and hook commands |
-| For a sub-agent working in a worktree, `CLAUDE_PROJECT_DIR` is the main checkout | `CLAUDE_PROJECT_DIR` in a worktree |
-| Inside a sub-agent, the hook input's `session_id` is its parent's | a sub-agent's `session_id` |
-| `onFailure: block` blocks the call when the hook fails to start and when it times out; without it the call proceeds | `onFailure: block` |
-| PreToolUse's `file_path` is an absolute drive path with backslashes, whatever form the model wrote | the form of `file_path` |
-| A skill's frontmatter hooks do not apply inside a sub-agent | already a fact above, from an earlier live test |
-| A worktree the harness makes for `isolation: worktree` lives under `.claude/worktrees/` | none; new |
 
 ## A trap when testing on Windows
 

@@ -17,4 +17,6 @@ matches with exact case, because on a case-sensitive file system `DOCS/` is anot
 `README.MD` is therefore code, not docs.
 
 **Allowlists match with exact case.** A list that grants a write (a role's `write_allowlist`) is matched with exact
-case, so `Board/x.md` is not `board/**`; lists that protect (the four classes) fold ASCII case.
+case, so `Board/x.md` is not `board/**`. Lists that protect fold ASCII case: governing, CEO-gated and code, and a
+worker's record folders. The docs class is the exception named above: it lets a change through without a review,
+so it is matched with exact case, as a grant is.

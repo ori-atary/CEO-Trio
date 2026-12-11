@@ -54,20 +54,20 @@ Nothing here is called built before it is merged and its tests pass.
 | `/compaction-roleopt` and the context gauge | Built and tested. The hand-over cycle ran end to end on 2026-12-10. |
 | Seat files, written by the gauge | Built and tested; merged on 2026-12-11. See `docs/seat-files.md`. |
 | The path-class module (`tools/trio_paths.py`) | Built and tested; merged on 2026-12-11. It decides whether a path is governing, CEO-gated, code or docs, for the guards and the merge tool. See `docs/path-classes.md`. |
-| The role guard and the sub-agent guard | Not built. Their config exists (`.claude/trio.json`). Until they are armed, the roles' limits are policy the roles keep themselves. |
+| The role guard and the sub-agent guard (`tools/trio_guard.py`) | Built and tested; merged on 2026-12-11, with a live-test record from a fixture project. **Not armed** in this repository or anywhere else: arming changes governing files, which waits for the CEO's `/trio` window. Until then the roles' limits are policy the roles keep themselves. See `docs/trio-guard.md`. |
 | The merge tool | Not built. Merges follow the standard's conditions by hand, as the project profile describes. |
 | Measurement and the spend gate | Not built. |
 | A guide for a project with an older trio | Not written. |
 
-**Tests:** 230 pass on `main` (`skills` and `tools`), run on the reference machine on 2026-12-11. There is no CI.
+**Tests:** 499 pass on `main` (`skills` and `tools`), run on the reference machine on 2026-12-11. There is no CI.
 
 **Platforms:** Windows 11 only today. The seat lock's macOS and Linux branch has never run (`docs/seat-files.md`,
 "Limits"). The CEO has decided to support Linux as well, run in WSL with a small shell installer; it is not built,
 and no platform is claimed here before a run on it. macOS will stay documented as untested.
 
-**Enforcement, said plainly.** The standard's invariants I1 to I8 are meant to be held by the guards. No guard exists
-yet, so none of them is enforced today. And once the guards are live, they stop drift and accidents; they are not a
-security boundary (STANDARD §2).
+**Enforcement, said plainly.** The standard's invariants I1 to I8 are meant to be held by the guards. The guards
+exist and are armed nowhere yet, so none of them is enforced today. And once the guards are live, they stop drift
+and accidents; they are not a security boundary (STANDARD §2).
 
 **The harness behaviours all of this rests on** are in `docs/harness-facts.md`, each with its source, and with a list
 of the questions still open.
@@ -86,13 +86,15 @@ skills/                      what install.ps1 links into ~/.claude/skills
     test_roleopt_*.py        its tests
 tools/                       the repository's own tools
   trio_paths.py              path classes, for the guards and the merge tool
-  test_trio_paths.py         its tests
+  trio_guard.py              the role guard and the sub-agent guard, called from hooks
+  test_trio_*.py             their tests
 install.ps1                  links skills/ into ~/.claude/skills
 docs/                        the architecture docs, kept by the Architect
   adopting.md                this page
   harness-facts.md           the Claude Code behaviours the standard rests on, with sources
   seat-files.md              the seat file: format, claim, lock, limits
   path-classes.md            how a path gets its class, and the named limits
+  trio-guard.md              the guards: each rule, its strength, the limits, the live-test record
   standard-vs-readme.md      where the standard and the README disagree, for the CEO to decide
   consults/                  the Architect's recorded advice, one file per consult
 board/                       the working record of this repository's own trio
