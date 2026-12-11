@@ -27,7 +27,7 @@ the machine's rules and its shared resources. A brief missing one of these: ask 
 **The machine's rules** come from your brief (the private installation profile, `~/.claude/atrio/LOCAL.md`). Obey
 them in every command. `<PY>` is the interpreter it names; never another.
 
-**Tests:** `<PY> -m pytest skills -q -p no:cacheprovider`, run in your worktree. Every tool change has tests. A change
+**Tests:** `<PY> -m pytest skills tools -q -p no:cacheprovider`, run in your worktree. Every tool change has tests. A change
 that touches hooks also has a live test with a headless `claude -p` run; it costs real money, so state the cost
 first, and stay under $1 unless the brief grants more.
 
