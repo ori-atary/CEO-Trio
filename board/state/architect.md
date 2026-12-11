@@ -75,7 +75,7 @@ name a file outside the repository by a placeholder, never a machine path.
   ones, and the gauge's 60 % line has not fired here once. Pointer sent to the CTO as `/architect/8`.
   Since then one window ran the whole cycle (line, hand-over, compaction at 617,714 tokens, re-boot): it held,
   and A8 and `docs/harness-facts.md` record it. Pointer sent to the CTO as `/architect/9`.
-- From the TL: lane N2a-anchors is merging (read the rename docs after it); lane N6-fix failed review on
+- From the TL: lane N2a-anchors merged (`82b82b2`; no page under `docs/` describes what it changed); lane N6-fix failed review on
   `timeout claude ...` and its fold will change the guard doc's section on starting Claude before it merges.
   The CEO's go puts the approved README live before the cut-over, with one temporary line (`d380d64`).
 - Not read into the docs yet: the CEO's rulings extending invisible text to control characters (`3234c25`) and
@@ -151,7 +151,7 @@ name a file outside the repository by a placeholder, never a machine path.
       Done for lane A1 (the path-class module, `1b0d3e0`): `docs/path-classes.md` read against the code and true.
       Done for lane A2 (the guards, `5f95295`): `docs/trio-guard.md` read against the code; two limits from its
       review added; its live-test facts moved into `docs/harness-facts.md`. Suite on `main`: 499 passed.
-      Done up to `603cbe3`: `docs/adopting.md` records 1424 passed and 4 skipped; every merged tool has its row.
+      Done up to `d73fab2`: `docs/adopting.md` records 1507 passed and 4 skipped; every merged tool has its row.
 - [ ] Close gaps 1 and 2 once the README's text changes; they belong in lane R's draft of brief
       `ceo-trio-20261211-2`, which the CEO approves.
 - [ ] The live-test rows of `docs/harness-facts.md` re-run on the installed Claude Code version (raise with the CTO
