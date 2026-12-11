@@ -359,6 +359,35 @@
     }
   ],
   "dormant_while_tracked": "skills/trio/SKILL.md",
-  "binary_paths": [],
-  "_binary_paths_note": "Tracked files that are truly binary, by path or extension, as {glob, reason} entries. None is tracked today (every tracked file is strict UTF-8 text), so the list is empty. A tracked file that is not strict UTF-8, or holds a NUL byte, and is not listed here stops the script and fails the check; add an entry, with a reason, when an image or similar is first tracked."
+  "binary_paths": [
+    {
+      "glob": "*.png",
+      "reason": "an image or a document: binary by nature (the README's logo is the first expected). Only its name is checked and renamed; its bytes are never read as text"
+    },
+    {
+      "glob": "*.jpg",
+      "reason": "an image or a document: binary by nature (the README's logo is the first expected). Only its name is checked and renamed; its bytes are never read as text"
+    },
+    {
+      "glob": "*.jpeg",
+      "reason": "an image or a document: binary by nature (the README's logo is the first expected). Only its name is checked and renamed; its bytes are never read as text"
+    },
+    {
+      "glob": "*.gif",
+      "reason": "an image or a document: binary by nature (the README's logo is the first expected). Only its name is checked and renamed; its bytes are never read as text"
+    },
+    {
+      "glob": "*.ico",
+      "reason": "an image or a document: binary by nature (the README's logo is the first expected). Only its name is checked and renamed; its bytes are never read as text"
+    },
+    {
+      "glob": "*.webp",
+      "reason": "an image or a document: binary by nature (the README's logo is the first expected). Only its name is checked and renamed; its bytes are never read as text"
+    },
+    {
+      "glob": "*.pdf",
+      "reason": "an image or a document: binary by nature (the README's logo is the first expected). Only its name is checked and renamed; its bytes are never read as text"
+    }
+  ],
+  "_binary_paths_note": "Tracked files that are binary, by extension (matched without regard to case, at any depth) or by path, as {glob, reason} entries. No tracked file is binary today, so this seeds the extensions expected first. A tracked file that is not strict UTF-8, or holds a NUL byte, and is not listed here stops the script and fails the check; add an entry with a reason for any other binary type."
 }

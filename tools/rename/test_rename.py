@@ -415,7 +415,7 @@ def test_a_non_utf8_file_is_a_problem_not_a_silent_skip(repo, tmp_path):
     ("utf16le.md", "\ufefftrio_guard here\n".encode("utf-16-le")),
     ("utf16be.md", "\ufefftrio_guard here\n".encode("utf-16-be")),
     ("nulbyte.py", b"x = 1\x00 trio\n"),
-    ("pic.png", b"\x89PNG\r\n\x1a\n\x00\x00trio"),
+    ("pic.dat", b"\x89PNG\r\n\x1a\n\x00\x00trio"),
 ])
 def test_any_nul_or_non_utf8_file_stops_unless_the_map_lists_it(repo, tmp_path, name, data):
     (repo / "docs" / name).write_bytes(data)
@@ -549,3 +549,25 @@ def test_the_article_follows_the_new_command(src, want):
     assert out == want
     assert lib.transform_text(out, NM, "docs/x.md") == out  # idempotent
     assert not list(lib.text_violations(out, NM, "docs/x.md"))
+
+
+@pytest.mark.parametrize("name", ["logo.jpg", "x/LOGO.PNG", "a.jpeg", "b.gif", "c.ico", "d.webp", "e.pdf"])
+def test_a_tracked_image_with_nul_bytes_passes_the_script_and_the_check(repo, tmp_path, name):
+    img = repo / "docs" / name
+    img.parent.mkdir(parents=True, exist_ok=True)
+    data = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00 trio trio_guard \x00\x01"
+    img.write_bytes(data)
+    git(repo, "add", "-A")
+    assert lib.file_kind(img, "docs/" + name, NM) == "binary"
+    assert not any(name in b for b in lib.check_repo(repo, NM))
+    assert run(repo, tmp_path / "g.patch") == 0
+    assert img.read_bytes() == data  # the bytes are never touched
+
+
+def test_a_tracked_image_name_is_still_renamed_and_checked(repo, tmp_path):
+    (repo / "CEO-Trio_LOGO.jpg").write_bytes(b"\xff\xd8\x00\x00")
+    git(repo, "add", "-A")
+    assert any(b.startswith("CEO-Trio_LOGO.jpg: path") for b in lib.check_repo(repo, NM))  # the name is checked
+    assert run(repo, tmp_path / "g.patch") == 0
+    assert (repo / "atrio_LOGO.jpg").read_bytes() == b"\xff\xd8\x00\x00"
+    assert not (repo / "CEO-Trio_LOGO.jpg").exists()

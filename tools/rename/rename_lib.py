@@ -265,7 +265,7 @@ def file_kind(path, rel=None, nm=None):
         data = Path(path).read_bytes()
     except OSError:
         return "missing"
-    if nm is not None and rel is not None and any(_glob_match(rel, g) for g in nm.binary):
+    if nm is not None and rel is not None and any(_glob_match(rel.lower(), g) for g in nm.binary):
         return "binary"
     if b"\0" in data:
         return "bad"
