@@ -155,13 +155,14 @@ Prefer the first road. It needs nothing switched off.
 | 1 | inside the project | a prompt and a tool call | both hooks ran; `CLAUDE.md` was loaded |
 | 2 | one folder up | a Bash command | no hook ran; `CLAUDE.md` and `.claude/` were not loaded |
 | 2b | one folder up | read a file inside the project by its path | no hook ran |
+| 4 | one folder up | wrote a new file inside the project by its path | the file was written; no hook ran; nothing was refused |
 | 3 | inside the project, with the local line above | a prompt and a tool call | no hook ran; `CLAUDE.md` was loaded |
 
-**Not tested:** a write into the project from one folder up; a shell `cd` into the project from there; an
-interactive window in place of a headless run; whether a window already open picks the local line up without a
-restart (the docs say a settings edit reaches a running session); a skill's own frontmatter hooks under the local
-line. The first road's steps use reads, `git -C` and a test run, and step 2's write is the untested one: if a write
-from outside is refused, fall back to the second road.
+**Not tested:** a shell `cd` into the project from one folder up; an interactive window in place of a headless run;
+whether a window already open picks the local line up without a restart (the docs say a settings edit reaches a
+running session); a skill's own frontmatter hooks under the local line; and the whole drill in one piece, from a
+broken guard to a session inside the project that works again. The rehearsal of the rename runs that drill, and
+this section is updated from its result.
 
 **What keeps it from happening.** A check in the merge tool that the guard's script starts on the merge result is
 planned (backlog item 18); it is not built.
