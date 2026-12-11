@@ -479,6 +479,7 @@ def test_failed_check_in_a_migration_changes_nothing(checkout, cfg, monkeypatch,
 
 def test_checkout_with_both_or_neither_entry_skill_is_refused(checkout, cfg):
     os.makedirs(os.path.join(checkout.path, 'skills', 'atrio'))
+    open(os.path.join(checkout.path, 'skills', 'atrio', 'SKILL.md'), 'w').write('x')
     code, out = checkout.run(cfg)
     assert code == 1 and 'both' in out and not os.path.exists(cfg)
     import shutil
@@ -619,3 +620,71 @@ def test_uninstall_mentions_a_leftover_old_generation_link_of_ours(checkout, cfg
     lines = []
     assert install.uninstall(checkout.path, cfg, out=lines.append) == 0
     assert 'other generation' in '\n'.join(lines) and os.path.lexists(link_of(cfg, 'trio'))
+
+
+# ---- N1-tail: the review's follow-ups --------------------------------------------------------------------------
+
+def test_next_line_names_the_new_profile_path_after_a_migration(checkout, cfg):
+    checkout.run(cfg)
+    checkout.put(NEW)
+    code, out = checkout.run(cfg)
+    assert code == 0
+    nxt = [l for l in out.splitlines() if l.startswith('Next:')][0]
+    assert profile_of(cfg, NEW) in nxt and profile_of(cfg, OLD) not in nxt
+
+
+def test_rename_failure_keeps_the_old_link_and_a_rerun_finishes(checkout, cfg, monkeypatch):
+    checkout.run(cfg)
+    checkout.put(NEW)
+    real = os.rename
+
+    def boom(a, b):
+        raise PermissionError('injected: a handle is open in the folder')
+    monkeypatch.setattr(install.os, 'rename', boom)
+    code, out = checkout.run(cfg)
+    assert code == 1 and 'FAILED' in out and 'Run the installer again to finish' in out
+    assert os.path.lexists(link_of(cfg, 'trio'))  # the old link was not removed first
+    assert os.path.isfile(profile_of(cfg, OLD))
+    monkeypatch.setattr(install.os, 'rename', real)
+    code, out = checkout.run(cfg)
+    assert code == 0, out
+    assert not os.path.lexists(link_of(cfg, 'trio')) and os.path.isfile(profile_of(cfg, NEW))
+    assert 'Nothing changed' in checkout.run(cfg)[1]
+
+
+@pytest.mark.parametrize('flag', [(), ('--replace',)])
+def test_real_folder_as_the_other_link_has_its_own_message(checkout, cfg, flag):
+    checkout.run(cfg)
+    checkout.put(NEW)
+    install.remove_link(link_of(cfg, 'trio'))
+    os.makedirs(link_of(cfg, 'trio'))
+    open(os.path.join(link_of(cfg, 'trio'), 'mine.txt'), 'w').write('keep me')
+    before = snapshot(cfg)
+    code, out = checkout.run(cfg, *flag)
+    assert code == 1 and 'move it away by hand' in out.lower() and 'Nothing was changed' in out
+    assert '--uninstall' not in out
+    assert snapshot(cfg) == before
+
+
+def test_entry_skill_is_detected_by_its_skill_md(checkout, cfg):
+    stray = os.path.join(checkout.path, 'skills', 'atrio')
+    os.makedirs(stray)
+    open(os.path.join(stray, 'stray.txt'), 'w').write('x')  # a folder without SKILL.md is not a generation
+    assert install.detect_generation(checkout.path)[0] == OLD
+    code, out = checkout.run(cfg)
+    assert code == 0, out
+
+
+def test_both_profile_folders_and_a_foreign_old_link_name_the_way_past(checkout, cfg, tmp_path):
+    checkout.run(cfg)
+    checkout.put(NEW)
+    install.remove_link(link_of(cfg, 'trio'))
+    other = tmp_path / 'other'
+    other.mkdir()
+    install.make_link(link_of(cfg, 'trio'), str(other))
+    os.makedirs(os.path.join(cfg, 'atrio'))
+    before = snapshot(cfg)
+    code, out = checkout.run(cfg)
+    assert code == 1 and 'Both profile folders exist' in out
+    assert '--uninstall' in out and '--old-checkout' in out
+    assert snapshot(cfg) == before

@@ -12,6 +12,9 @@ It knows two generations of names and converges the machine on the generation of
 the other generation's skill link is removed when it is ours, and the other generation's profile folder is
 renamed to this generation's name as one rename. Run in the old checkout again, it migrates back.
 --old-checkout PATH names a checkout folder that was renamed: links that point into it count as ours and are remade.
+If the other generation's skill path holds something that is not ours (another install's link, or a real folder)
+and its profile folder exists, the whole run changes nothing, with or without --replace: a link, a profile or a
+rename made now would leave two profile folders for the next run. The message says how to get past it.
 
 It checks everything and prints the plan before it changes anything; a failed check changes nothing. It never
 edits an existing profile, settings or hooks, and it never deletes what it did not make. Standard library only.
@@ -70,9 +73,9 @@ def detect_generation(repo):
     """(this, other): the generation whose entry skill this checkout holds, and the other one.
 
     Raises ValueError when the checkout holds both entry skills or neither: it cannot say which to converge on."""
-    have = [g for g in GENERATIONS if os.path.isdir(os.path.join(repo, 'skills', g[0]))]
+    have = [g for g in GENERATIONS if os.path.isfile(os.path.join(repo, 'skills', g[0], 'SKILL.md'))]
     if len(have) != 1:
-        raise ValueError('this checkout holds %s of skills/%s: cannot tell which generation of names it is'
+        raise ValueError('this checkout holds %s of skills/%s/SKILL.md: cannot tell which generation of names it is'
                          % ('both' if have else 'neither', ' and skills/'.join(g[0] for g in GENERATIONS)))
     this = have[0]
     return this, [g for g in GENERATIONS if g is not this][0]
@@ -260,31 +263,40 @@ def plan_install(repo, cfg, replace, old_checkout=None):
 
     # 2. the other generation's skill link: removed when it is ours, otherwise reported and left
     olink = os.path.join(cfg, 'skills', other_skill)
-    foreign_olink = False
+    foreign_olink, unlink_old = False, None
     if os.path.lexists(olink):
         ours = [os.path.join(r, 'skills', other_skill) for r in [repo] + old_roots]
         if is_link(olink) and any(points_to(olink, t) for t in ours):
-            actions.append(('unlink-old', other_skill, olink))
+            unlink_old = ('unlink-old', other_skill, olink)  # added after the profile rename: see below
         else:
             foreign_olink = True
             notes.append('%s is not a link to this checkout, so it is not ours. Reported and left.' % olink)
 
     # 3. the other generation's profile folder: one rename; both present changes nothing
     oprof, nprof = os.path.join(cfg, other_prof), os.path.join(cfg, this_prof)
+    way_past = ('to get past a link that is not ours, run --uninstall from the other checkout, or, if that checkout '
+                'was only renamed, name its old path with --old-checkout <path>.')
     if os.path.lexists(oprof) and other_prof != this_prof:
         if os.path.lexists(nprof):
             conflicts.append('Both profile folders exist (%s and %s). Nothing is renamed or merged; move or remove '
-                             'one by hand, then run again.' % (oprof, nprof))
+                             'one by hand, then run again.%s'
+                             % (oprof, nprof, (' Also, ' + way_past) if foreign_olink else ''))
+        elif foreign_olink and not is_link(olink):
+            conflicts.append('%s is a real folder or file, not ours, and the profile folder %s goes with the other '
+                             'generation. This run changes nothing, --replace or not: a link, a profile or a rename '
+                             'made now would leave two profile folders for the next run. Move it away by hand, then '
+                             'run again.' % (olink, oprof))
         elif foreign_olink:
             conflicts.append('%s is another install\'s link, not ours, and the profile folder %s goes with the '
                              'other generation. This run changes nothing, --replace or not: a link, a profile or a '
-                             'rename made now would leave two profile folders for the next run. To get past it, run '
-                             '--uninstall from the other checkout, or, if that checkout was only renamed, name its '
-                             'old path with --old-checkout <path>.' % (olink, oprof))
+                             'rename made now would leave two profile folders for the next run. %s'
+                             % (olink, oprof, way_past[0].upper() + way_past[1:]))
         elif is_link(oprof) or not os.path.isdir(oprof):
             conflicts.append('%s is not a plain folder. Left untouched; it cannot be renamed safely.' % oprof)
         else:
             actions.append(('profile-rename', oprof, nprof))
+    if unlink_old:  # after the rename: if the rename fails, the old link is still there and a rerun finishes
+        actions.append(unlink_old)
 
     # 4. this generation's links
     for name in (this_skill, COMPACTION):
@@ -430,11 +442,12 @@ def install(repo, cfg, replace=False, dry_run=False, out=print, old_checkout=Non
         out('Nothing was changed.')
         return 1
     prof = os.path.join(cfg, this_prof, 'LOCAL.md')
-    if any(a[0] == 'profile-rename' for a in actions):  # the profile is still in the old folder until the rename
-        prof = os.path.join(cfg, GENERATIONS[0][1] if this_prof == GENERATIONS[1][1] else GENERATIONS[1][1], 'LOCAL.md')
-    if os.path.isfile(prof):
+    values_prof = prof  # where the profile is now: still in the old folder until the rename
+    if any(a[0] == 'profile-rename' for a in actions):
+        values_prof = os.path.join(cfg, detect_generation(repo)[1][1], 'LOCAL.md')
+    if os.path.isfile(values_prof):
         try:
-            with open(prof, encoding='utf-8') as f:
+            with open(values_prof, encoding='utf-8') as f:
                 has_values = profile_values(f.read()) is not None
         except (OSError, ValueError):
             has_values = False
@@ -453,6 +466,7 @@ def install(repo, cfg, replace=False, dry_run=False, out=print, old_checkout=Non
         out('Changed before the failure:' if changed else 'Nothing had been changed before the failure.')
         for c in changed:
             out('  ' + c)
+        out('Run the installer again to finish: it converges from wherever it stopped.')
         moved = [c for c in changed if c.startswith('moved ')]
         if moved or os.path.isdir(backup_root):
             out('Backup folder: %s' % backup_root)
