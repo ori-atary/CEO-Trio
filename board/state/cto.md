@@ -33,8 +33,9 @@ building.
 ## Work in flight (brief ids)
 - **`ceo-trio-20261211-1` (guards, seats, merge tool, arming; $180).**
   - Lanes 0, B and F are merged and accepted; E is PASS and waits for D.
-  - A1 (the path module) is in round 7, the CEO's go, with the Architect's name rules folded first. A 7th failure
-    goes back to the CEO.
+  - A1 is merged at 1b0d3e0 (round 7, PASS-WITH-MINORS, 230 passed) and accepted. The CEO ruled nested `.claude/`
+    governing and nested `CLAUDE.md` CEO-gated (`...-nested-governing-files.md`), applied in lane D. No merge-tool use
+    until then.
   - A2 and C come after A1. C carries the mode, ignored-name and fast-forward checks
     (`docs/consults/ceo-trio-20261211-1-20.md`).
   - D: one `/trio` patch for the CEO's window. It also holds brief 2's lane T `.claude/` changes and brief 3's
@@ -46,7 +47,8 @@ building.
   - The README text needs the CEO's approval before merge.
 - **`ceo-trio-20261211-3` (board contract; $80).** S is merged. V2 is building. K, T', D and R' fold into the lanes
   above.
-- **Spend** read at A1's 4th FAIL: about $60 on brief 1. Re-read before reporting to the CEO.
+- **Spend** read about 05:00: about $118 across all three briefs (the TL window plus 28 sub-agents; approximate).
+  Brief 1 projects near its $160 alarm. Ask the TL for a per-brief split at its next report.
 - **Taffine:** its CTO's note was read where it lives. Adopted: estimates as ranges with $ derived, light estimates
   for S, close-time measures (brief 3 `/5`), and eight `/trio` adoption rules (brief 2 `/3`). Taffine was thanked;
   nothing is asked of it until M1.
@@ -56,8 +58,7 @@ building.
 ## Messages sent, not yet acknowledged
 
 ## Message ids handled since the last hand-over
-- All of `ceo-trio-20261211-1` /1 to /9, `-2/1`, `-2/2` and `-3/1` to `/4` are acked; `-2/3` and `-3/5` are sent, not
-  yet acked.
+- All of `ceo-trio-20261211-1` /1 to /9, `-2/1`, `-2/2` and `-3/1` to `/4` are acked; `-2/3` and `-3/5` acked.
 
 ## Messages drafted, not sent
 
