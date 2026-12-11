@@ -894,11 +894,19 @@ def test_a_suite_that_changes_the_index_is_refused(fx, monkeypatch):
     assert fx.origin_main() == before
 
 
-# ------------------------------------------------------------------------- invisible text (the CEO's ruling)
+# ------------------------------------------------------------- the allowed text (the CEO's ruling, as an allowlist)
 
-# One character per category. A lone surrogate (Cs) cannot be written into a UTF-8 file: strict UTF-8 rejects its
-# bytes, so end to end it is refused as "not strict UTF-8"; the category check itself is tested on a str.
-INVISIBLE = {"Cf-tag": "\U000E0041", "Cf-zwj": "a\u200db", "Co": "\ue000", "Cn": "\u0378"}
+# Text a gated, governing or instruction file may hold: printable ASCII, TAB, LF, CR before LF, and § … ≠ →.
+# Everything else is refused. A lone surrogate (Cs) cannot be written into a UTF-8 file: strict UTF-8 rejects its
+# bytes, so end to end it is refused as "not strict UTF-8"; the character scan itself is tested on a str.
+REFUSED_CHARS = {
+    "Cf tag character": "\U000E0041", "Cf zero-width joiner": "a\u200db", "Cf byte-order mark": "\ufeffx",
+    "Co private use": "\ue000", "Cn unassigned": "\u0378", "Cc escape": "\x1b[8m", "Cc delete": "\x7f",
+    "Cc NUL": "\x00", "Cc NEL": "\x85", "Zl line separator": "\u2028", "Zs no-break space": "\u00a0",
+    "Mn variation selector": "\U0001F600\ufe0f", "Mn combining grapheme joiner": "\u034f",
+    "Lo Hangul filler": "\u3164", "So braille blank": "\u2800", "Pd em dash": "\u2014", "Ll e acute": "\u00e9",
+    "Lo Hebrew": "\u05e9", "So emoji": "\U0001F600", "Sm other arrow": "\u2190",
+}
 
 
 def reviewed(fx, name, files, gated=()):
@@ -911,22 +919,47 @@ def reviewed(fx, name, files, gated=()):
     return head
 
 
-@pytest.mark.parametrize("category", sorted(INVISIBLE))
-def test_invisible_characters_in_a_gated_file_are_refused(fx, category):
-    text = "Rules %s here\n" % INVISIBLE[category]
+def default_allowed():
+    return mt.allowed_text({})
+
+
+@pytest.mark.parametrize("kind", sorted(REFUSED_CHARS))
+def test_a_character_outside_the_allowed_text_in_a_gated_file_is_refused(fx, kind):
+    text = "Rules %s here\n" % REFUSED_CHARS[kind]
     head = reviewed(fx, "inv", {"skills/trio/STANDARD.md": text}, ["skills/trio/STANDARD.md"])
-    out = refused(fx.run("issue/inv", head), fx, fx.origin_main(), "skills/trio/STANDARD.md", "invisible")
-    assert category[:2] in out and "line 1" in out
+    out = refused(fx.run("issue/inv", head), fx, fx.origin_main(), "skills/trio/STANDARD.md",
+                  "outside the allowed text", "line 1", "U+")
+    bad = mt.disallowed_characters(text, default_allowed())[0]
+    assert "U+%04X" % ord(bad[2]) in out and "column %d" % bad[1] in out
 
 
-def test_category_names_of_the_probe_characters():
-    assert [mt.invisible_characters(c)[0][3] for c in ("\U000E0041", "\u0378", "\ue000", "\ud800")] == [
-        "Cf", "Cn", "Co", "Cs"]
-    assert mt.invisible_characters("plain text \u00e9 \u2014 \U0001F600\n") == []
+def test_the_character_scan_on_text():
+    allowed = default_allowed()
+    assert mt.disallowed_characters("plain ~ text \u00a7 \u2026 \u2260 \u2192\ta\r\nb\n\tc\r\n", allowed) == []
+    assert [(ln, col, hex(ord(c))) for ln, col, c in mt.disallowed_characters("a\r\nb\rc\n", allowed)] == [
+        (2, 2, "0xd")]
+    assert [(ln, col) for ln, col, _c in mt.disallowed_characters("ok\n\u00e9\n  \ud800", allowed)] == [(2, 1), (3, 3)]
+    assert mt.disallowed_characters("a\x7f", allowed)[0][2] == "\x7f"
+    assert mt.disallowed_characters("lone CR at the end\r", allowed)
+
+
+def test_the_rulings_characters_pass_in_gated_files_with_crlf_endings(fx):
+    files = {"skills/trio/STANDARD.md": "Rules \u00a7 1\u2026 a \u2260 b \u2192 c\r\n\tindented\r\n",
+             "docs/CLAUDE.md": "plain\r\nlines\r\n"}
+    head = reviewed(fx, "ok", files, list(files))
+    proc = fx.run("issue/ok", head)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+
+
+@pytest.mark.parametrize("path,text", [
+    ("skills/trio/STANDARD.md", "visible\x1b[8mhidden sentence\x1b[0m\n"),
+    ("docs/CLAUDE.md", "first line\rOVERWRITTEN\n"), ("skills/trio/STANDARD.md", "ends with a lone CR\r")])
+def test_an_escape_sequence_and_a_lone_cr_are_refused(fx, path, text):
+    head = reviewed(fx, "cc", {path: text}, [path])
+    refused(fx.run("issue/cc", head), fx, fx.origin_main(), path, "outside the allowed text", "line 1")
 
 
 def test_a_surrogate_cannot_reach_a_gated_file_as_utf8(fx):
-    # Cs: the bytes of U+D800 are rejected by strict UTF-8, so the file is refused for that reason.
     head = fx.branch("issue/sur", {"skills/trio/STANDARD.md": "x\n"})
     (Path(fx.work) / "skills" / "trio" / "STANDARD.md").write_bytes(b"rules \xed\xa0\x80 here\n")
     git(fx.work, "add", "-A", "-f")
@@ -938,23 +971,22 @@ def test_a_surrogate_cannot_reach_a_gated_file_as_utf8(fx):
     refused(fx.run("issue/sur", head), fx, fx.origin_main(), "not strict UTF-8")
 
 
-def test_an_invisible_character_already_on_main_refuses_a_branch_that_does_not_touch_it(fx):
+def test_a_character_already_on_main_refuses_a_branch_that_does_not_touch_it(fx):
     fx.records({"skills/trio/STANDARD.md": "text\u200bhidden\n"})
     head = fx.branch("issue/other", {"docs/b.md": "b\n"})
     refused(fx.run("issue/other", head), fx, fx.origin_main(), "skills/trio/STANDARD.md", "U+200B")
 
 
-def test_invisible_characters_in_a_governing_file_of_the_result_are_refused(fx):
+def test_a_character_outside_the_allowed_text_in_a_governing_file_of_the_result_is_refused(fx):
     fx.records({".claude/note.md": "a\U000E0041b\n"})
     head = fx.branch("issue/other", {"docs/b.md": "b\n"})
-    refused(fx.run("issue/other", head), fx, fx.origin_main(), ".claude/note.md", "invisible")
+    refused(fx.run("issue/other", head), fx, fx.origin_main(), ".claude/note.md", "outside the allowed text")
 
 
 def test_a_non_utf8_gated_file_that_is_not_an_instruction_file_is_refused(fx):
     fx.records({"skills/trio/STANDARD.md": "ok\n"})
     head = fx.branch("issue/bin", {"docs/b.md": "b\n"})
-    path = Path(fx.work) / "LICENSE"
-    path.write_bytes(b"licence \xff\xfe\n")
+    (Path(fx.work) / "LICENSE").write_bytes(b"licence \xff\xfe\n")
     git(fx.work, "add", "-A", "-f")
     git(fx.work, "commit", "-q", "-m", "binary licence")
     git(fx.work, "push", "-q", "-f", "origin", "HEAD:refs/heads/issue/bin")
@@ -964,30 +996,72 @@ def test_a_non_utf8_gated_file_that_is_not_an_instruction_file_is_refused(fx):
     refused(fx.run("issue/bin", head), fx, fx.origin_main(), "LICENSE", "not strict UTF-8")
 
 
-def test_visible_unicode_in_a_gated_file_passes(fx):
-    head = reviewed(fx, "ok", {"skills/trio/STANDARD.md": "caf\u00e9 \u2014 \u05e9\u05dc\u05d5\u05dd \U0001F600\n"},
-                    ["skills/trio/STANDARD.md"])
-    proc = fx.run("issue/ok", head)
-    assert proc.returncode == 0, proc.stdout + proc.stderr
+def gated_files(repo, config):
+    """The gated, governing and instruction files of the checkout at `repo`, as the tool selects them."""
+    for name in git(repo, "ls-files", "-z").split("\0"):
+        if name and (mt.trio_paths.classify(name, config) in ("governing", "ceo_gated")
+                     or name.rsplit("/", 1)[-1].translate(mt._FOLD) in mt._INSTRUCTION_FILES):
+            if (Path(repo) / name).is_file():
+                yield name
 
 
-def test_this_repositorys_gated_governing_and_instruction_files_hold_no_invisible_text():
-    repo = TOOLS.parent
-    names = git(repo, "ls-files", "-z").split("\0")
-    config = REAL_CONFIG
-    scanned = 0
-    for name in names:
-        if not name:
-            continue
-        klass = mt.trio_paths.classify(name, config)
-        if klass in ("governing", "ceo_gated") or name.rsplit("/", 1)[-1].lower() in mt._INSTRUCTION_FILES:
-            path = repo / name
-            if not path.is_file():
-                continue
-            scanned += 1
-            text = path.read_bytes().decode("utf-8")  # strict
-            assert mt.invisible_characters(text) == [], name
+def test_this_repositorys_gated_governing_and_instruction_files_are_inside_the_allowed_text():
+    repo, scanned = TOOLS.parent, 0
+    for name in gated_files(repo, REAL_CONFIG):
+        text = (repo / name).read_bytes().decode("utf-8")  # strict
+        assert mt.disallowed_characters(text, default_allowed()) == [], name
+        scanned += 1
     assert scanned > 5
+
+
+# ----------------------------------------------------------------------- the allowed text comes from the config
+
+def test_the_default_is_the_rulings_set_and_the_config_key_replaces_it(tmp_path):
+    ranges, chars, cr = mt.allowed_text({})
+    assert ranges == [(0x20, 0x7E)] and chars == {0x09, 0x0A, 0xA7, 0x2026, 0x2260, 0x2192} and cr is True
+    assert mt.allowed_text(dict(REAL_CONFIG, allowed_text=mt.ALLOWED_TEXT_DEFAULT)) == (ranges, chars, cr)
+    wider = {"ranges": [["0020", "007E"]], "chars": ["0009", "000A", "00e9"], "cr_before_lf": False}
+    assert mt.disallowed_characters("caf\u00e9 \u00a7\r\n", mt.allowed_text({"allowed_text": wider})) == [
+        (1, 6, "\u00a7"), (1, 7, "\r")]
+
+
+def test_a_config_key_that_widens_the_set_lets_the_character_in_and_a_missing_key_does_not(tmp_path):
+    spec = {"ranges": [["0020", "007E"]], "chars": ["0009", "000A", "00E9"], "cr_before_lf": True}
+    fx = Fixture(_sub(tmp_path, "with"), dict(REAL_CONFIG, allowed_text=spec))
+    head = reviewed(fx, "wide", {"skills/trio/STANDARD.md": "caf\u00e9\n"}, ["skills/trio/STANDARD.md"])
+    assert fx.run("issue/wide", head).returncode == 0
+    fx2 = Fixture(_sub(tmp_path, "without"), REAL_CONFIG)
+    head = reviewed(fx2, "wide", {"skills/trio/STANDARD.md": "caf\u00e9\n"}, ["skills/trio/STANDARD.md"])
+    refused(fx2.run("issue/wide", head), fx2, fx2.origin_main(), "U+00E9")
+
+
+@pytest.mark.parametrize("bad", [
+    "text", [], {"ranges": [["0020", "007E"]], "chars": []}, {"ranges": [], "chars": [], "cr_before_lf": True, "x": 1},
+    {"ranges": [["0020", "007E"]], "chars": ["zz"], "cr_before_lf": True},
+    {"ranges": [["007E", "0020"]], "chars": [], "cr_before_lf": True},
+    {"ranges": [["0020"]], "chars": [], "cr_before_lf": True},
+    {"ranges": "0020", "chars": [], "cr_before_lf": True},
+    {"ranges": [], "chars": ["D800"], "cr_before_lf": True}, {"ranges": [], "chars": ["110000"], "cr_before_lf": True},
+    {"ranges": [], "chars": [32], "cr_before_lf": True}, {"ranges": [], "chars": [], "cr_before_lf": "yes"}])
+def test_a_malformed_allowed_text_refuses_even_an_empty_diff(tmp_path, bad):
+    with pytest.raises(mt.Refusal):
+        mt.allowed_text({"allowed_text": bad})
+    fx = Fixture(tmp_path, dict(REAL_CONFIG, allowed_text=bad))
+    head = fx.branch("issue/any", {})
+    refused(fx.run("issue/any", head), fx, fx.origin_main(), "allowed_text")
+
+
+def test_a_branch_that_changes_allowed_text_is_refused_like_any_governing_change(tmp_path):
+    spec = {"ranges": [["0020", "007E"]], "chars": ["0009", "000A", "00A7", "2026", "2260", "2192"],
+            "cr_before_lf": True}
+    fx = Fixture(tmp_path, dict(REAL_CONFIG, allowed_text=spec))
+    wider = dict(REAL_CONFIG, allowed_text=dict(spec, chars=spec["chars"] + ["00E9"]))
+    # reviewed and with the CEO's go for the file: the set still cannot grow through a branch
+    head = reviewed(fx, "grow", {".claude/trio.json": json.dumps(wider)}, [".claude/trio.json"])
+    refused(fx.run("issue/grow", head), fx, fx.origin_main(), ".claude/trio.json", "governing path")
+    head = reviewed(fx, "grow2", {".claude/trio.json": json.dumps(wider), "skills/trio/STANDARD.md": "caf\u00e9\n"},
+                    [".claude/trio.json", "skills/trio/STANDARD.md"])
+    refused(fx.run("issue/grow2", head), fx, fx.origin_main(), "governing path")
 
 
 # ------------------------------------------------------------------------------ the guard starts (A9)
@@ -1038,7 +1112,7 @@ def test_a_guard_that_does_not_answer_in_time_refuses(tmp_path, monkeypatch):
     try:
         scratch.add("HEAD")
         with pytest.raises(mt.Refusal) as caught:
-            mt.check_guard_starts(scratch)
+            mt.check_guard_starts(scratch, REAL_CONFIG)
         assert "within 2 s" in str(caught.value)
     finally:
         scratch.close()
@@ -1068,6 +1142,9 @@ def test_read_blobs_skips_the_contents_of_a_non_blob_object(tmp_path):
 # ------------------------------------------------------------- the guard probe, round 2 (review of 4edfe428)
 
 GUARD_TEXT = (TOOLS / "trio_guard.py").read_text(encoding="utf-8")
+# A hook script's path in the settings tests: deliberately not the tool's own guard path (mt.GUARD_ENTRY) and free of
+# either generation of the project's name, so the rename script leaves it alone and the two stay different.
+SETTINGS_GUARD = "tools/second_guard.py"
 MAIN_WINDOW_BRANCH = "            return 0  # the main window: not the sub-agent guard's business\n"
 
 
@@ -1090,17 +1167,20 @@ def test_a_guard_whose_role_entry_crashes_is_refused(fx):
 
 
 def hooks_settings(script):
-    hook = lambda arg: {"hooks": [{"type": "command", "shell": "bash", "onFailure": "block", "command":  # noqa: E731
-                                   '"$TRIO_PY" -I "$CLAUDE_PROJECT_DIR/%s" %s || exit 2' % (script, arg)}]}
-    return json.dumps({"hooks": {"PreToolUse": [hook("role ceo-trio-tl"), hook("subagent"),
-                                                {"hooks": [{"type": "command", "command": "echo $CLAUDE_PROJECT_DIR/x.py"}]}]}})
+    template = '"$TRIO_PY" -I "$CLAUDE_PROJECT_DIR/%s" %s || exit 2'
+    hook = lambda arg: {"hooks": [{"type": "command", "shell": "bash", "onFailure": "block",  # noqa: E731
+                                   "command": template % (script, arg)}]}
+    decoy = {"hooks": [{"type": "command", "command": "echo $CLAUDE_PROJECT_DIR/x.txt"}]}
+    return json.dumps({"hooks": {"PreToolUse": [hook("role ceo-trio-tl"), hook("subagent"), decoy]}})
 
 
 def test_the_guard_entry_comes_from_the_settings_hook_command(tmp_path):
     (tmp_path / ".claude").mkdir()
+    (tmp_path / "tools").mkdir()
+    (tmp_path / "tools" / "second_guard.py").write_text("pass\n", encoding="utf-8")
     assert mt.guard_entries(str(tmp_path)) == [mt.GUARD_ENTRY]  # no settings file: the constant
-    (tmp_path / ".claude" / "settings.json").write_text(hooks_settings("tools/atrio_guard.py"), encoding="utf-8")
-    assert mt.guard_entries(str(tmp_path)) == ["tools/atrio_guard.py"]
+    (tmp_path / ".claude" / "settings.json").write_text(hooks_settings(SETTINGS_GUARD), encoding="utf-8")
+    assert mt.guard_entries(str(tmp_path)) == [SETTINGS_GUARD]
     (tmp_path / ".claude" / "settings.json").write_text("{}", encoding="utf-8")
     assert mt.guard_entries(str(tmp_path)) == [mt.GUARD_ENTRY]  # armed with nothing: the constant
     (tmp_path / ".claude" / "settings.json").write_text("{not json", encoding="utf-8")
@@ -1109,11 +1189,11 @@ def test_the_guard_entry_comes_from_the_settings_hook_command(tmp_path):
 
 
 def test_the_probe_runs_the_script_the_settings_name_not_the_constant(fx):
-    # After the rename the hook names tools/atrio_guard.py; tools/trio_guard.py is gone and the merge passes.
-    fx.records({".claude/settings.json": hooks_settings("tools/atrio_guard.py"),
-                "tools/atrio_guard.py": GUARD_TEXT})
+    # The hook names a script other than the tool's constant path; the constant path is gone and the merge passes.
+    fx.records({".claude/settings.json": hooks_settings(SETTINGS_GUARD),
+                SETTINGS_GUARD: GUARD_TEXT})
     head = fx.branch("issue/h1", {})
-    git(fx.work, "rm", "-q", "tools/trio_guard.py")
+    git(fx.work, "rm", "-q", mt.GUARD_ENTRY)
     git(fx.work, "commit", "-q", "-m", "drop the old name")
     git(fx.work, "push", "-q", "-f", "origin", "HEAD:refs/heads/issue/h1")
     head = git(fx.work, "rev-parse", "HEAD")
@@ -1123,29 +1203,204 @@ def test_the_probe_runs_the_script_the_settings_name_not_the_constant(fx):
 
 
 def test_a_broken_script_named_by_the_settings_is_refused_though_the_constant_one_works(fx):
-    fx.records({".claude/settings.json": hooks_settings("tools/atrio_guard.py"),
-                "tools/atrio_guard.py": GUARD_TEXT})
-    head = _guard_branch(fx, "h2", "tools/atrio_guard.py", GUARD_TEXT + "\ndef broken(:\n")
-    refused(fx.run("issue/h2", head), fx, fx.origin_main(), "tools/atrio_guard.py", "as expected")
+    fx.records({".claude/settings.json": hooks_settings(SETTINGS_GUARD),
+                SETTINGS_GUARD: GUARD_TEXT})
+    head = _guard_branch(fx, "h2", SETTINGS_GUARD, GUARD_TEXT + "\ndef broken(:\n")
+    refused(fx.run("issue/h2", head), fx, fx.origin_main(), SETTINGS_GUARD, "as expected")
 
 
-# ------------------------------------------------------------------------------- control characters (Cc)
+# ------------------------------------------------------------------------ the guard probe, round 3 (review of 9544824c)
 
-@pytest.mark.parametrize("path,text", [
-    ("skills/trio/STANDARD.md", "visible\x1b[8mhidden sentence\x1b[0m\n"),
-    ("docs/CLAUDE.md", "first line\rOVERWRITTEN\n"),
-    ("skills/trio/STANDARD.md", "text\x7f\n"), ("skills/trio/STANDARD.md", "text\x00\n"),
-    ("skills/trio/STANDARD.md", "ends with a lone CR\r")])
-def test_control_characters_in_a_gated_file_are_refused(fx, path, text):
-    head = reviewed(fx, "cc", {path: text}, [path])
-    out = refused(fx.run("issue/cc", head), fx, fx.origin_main(), path, "(Cc)")
-    assert "line 1" in out
+@pytest.mark.parametrize("tool", ["Write", "Read", "Agent"])
+def test_a_guard_broken_only_for_one_non_bash_main_window_tool_is_refused(fx, tool):
+    # The reviewer's mutation: `return 2 if tool_name != 'Bash' else 0`, here for one tool at a time.
+    head = _guard_branch(fx, "g8", "tools/trio_guard.py", GUARD_TEXT.replace(
+        MAIN_WINDOW_BRANCH, "            return 2 if hook.get('tool_name') == %r else 0\n" % tool))
+    refused(fx.run("issue/g8", head), fx, fx.origin_main(), "as expected", "main-window %s call" % tool)
 
 
-def test_tab_lf_and_crlf_line_endings_pass(fx):
-    assert mt.invisible_characters("a\tb\r\nc\n\td\r\n") == []
-    assert [c[:2] for c in mt.invisible_characters("a\r\nb\rc\n")] == [(2, 2)]
-    files = {"skills/trio/STANDARD.md": "Rules:\r\n\tone\r\n\ttwo\r\n", "docs/CLAUDE.md": "plain\r\nlines\r\n"}
-    head = reviewed(fx, "crlf", files, list(files))
-    proc = fx.run("issue/crlf", head)
+def test_the_reviewers_mutation_is_refused(fx):
+    head = _guard_branch(fx, "g9", "tools/trio_guard.py", GUARD_TEXT.replace(
+        MAIN_WINDOW_BRANCH, "            return 2 if hook.get('tool_name') != 'Bash' else 0\n"))
+    refused(fx.run("issue/g9", head), fx, fx.origin_main(), "as expected", "main-window")
+
+
+def test_a_role_entry_that_breaks_after_the_seat_check_is_refused(fx):
+    marker = '    _check_seat(role, hook.get("session_id"), root)\n'
+    assert marker in GUARD_TEXT
+    head = _guard_branch(fx, "g10", "tools/trio_guard.py", GUARD_TEXT.replace(marker, marker + "    1 / 0\n"))
+    refused(fx.run("issue/g10", head), fx, fx.origin_main(), "as expected", "role-window Write")
+
+
+def hook_command_settings(command):
+    return json.dumps({"hooks": {"PreToolUse": [{"hooks": [{"type": "command", "command": command}]}]}})
+
+
+def project_with_hook(tmp_path, command, script="tools/x_guard.py"):
+    (tmp_path / ".claude").mkdir()
+    (tmp_path / "tools").mkdir()
+    (tmp_path / script).write_text("pass\n", encoding="utf-8")
+    (tmp_path / ".claude" / "settings.json").write_text(hook_command_settings(command), encoding="utf-8")
+    return str(tmp_path)
+
+
+@pytest.mark.parametrize("command", [
+    '"$ATRIO_PY" -I "$CLAUDE_PROJECT_DIR/tools/x_guard.py" subagent || exit 2',
+    '"$ATRIO_PY" -I "$CLAUDE_PROJECT_DIR"/tools/x_guard.py subagent || exit 2',
+    '"$ATRIO_PY" -I "${CLAUDE_PROJECT_DIR}/tools/x_guard.py" subagent || exit 2',
+    '"$ATRIO_PY" -I ${CLAUDE_PROJECT_DIR}/tools/x_guard.py subagent',
+    '"$ATRIO_PY" -I tools/x_guard.py subagent || exit 2',
+    '"$ATRIO_PY" -I ./tools/x_guard.py subagent; true'])
+def test_every_form_of_a_hook_command_names_its_script(tmp_path, command):
+    assert mt.guard_entries(project_with_hook(tmp_path, command)) == ["tools/x_guard.py"]
+
+
+@pytest.mark.parametrize("command", [
+    '"$ATRIO_PY" -I /usr/lib/x_guard.py subagent', '"$ATRIO_PY" -I ~/x_guard.py subagent',
+    '"$ATRIO_PY" -I "$OTHER_DIR/tools/x_guard.py" subagent',
+    '"$ATRIO_PY" -I "$CLAUDE_PROJECT_DIR/../x_guard.py" subagent',
+    '"$ATRIO_PY" -I "$CLAUDE_PROJECT_DIR/tools/missing.py" subagent',
+    '"$ATRIO_PY" -I "unclosed tools/x_guard.py subagent',
+    '"$ATRIO_PY" -I C:\\\\x\\\\x_guard.py subagent'])
+def test_a_hook_command_naming_a_script_the_tool_cannot_read_refuses(tmp_path, command):
+    with pytest.raises(mt.Refusal):
+        mt.guard_entries(project_with_hook(tmp_path, command))
+
+
+def test_a_hook_command_with_no_script_is_not_a_guard(tmp_path):
+    project = project_with_hook(tmp_path, "echo hello")
+    assert mt.guard_entries(project) == [mt.GUARD_ENTRY]  # nothing armed: the constant stands in
+
+
+def test_a_broken_script_behind_the_docs_form_of_the_hook_command_is_refused(fx):
+    command = '"$TRIO_PY" -I "$CLAUDE_PROJECT_DIR"/%s subagent || exit 2' % SETTINGS_GUARD
+    fx.records({".claude/settings.json": hook_command_settings(command), SETTINGS_GUARD: GUARD_TEXT})
+    head = _guard_branch(fx, "h3", SETTINGS_GUARD, GUARD_TEXT + "\ndef broken(:\n")
+    refused(fx.run("issue/h3", head), fx, fx.origin_main(), SETTINGS_GUARD, "as expected")
+
+
+def test_a_hook_command_naming_a_script_the_result_lacks_refuses_the_merge(fx):
+    command = '"$TRIO_PY" -I "$CLAUDE_PROJECT_DIR"/tools/gone.py subagent || exit 2'
+    fx.records({".claude/settings.json": hook_command_settings(command)})
+    head = fx.branch("issue/h4", {"docs/b.md": "b\n"})
+    refused(fx.run("issue/h4", head), fx, fx.origin_main(), "tools/gone.py", "does not have")
+
+
+def _sub(root, name):
+    folder = root / name
+    folder.mkdir()
+    return folder
+
+
+# ---------------------------------------------------------------------- the guard probe, round 4 (review of a27e5db9)
+
+CLASS_OF = "def _class_of(rel, config):\n"
+
+
+def test_a_guard_broken_in_its_in_repository_write_path_is_refused(fx):
+    # The reviewer's mutation: `1 / 0` at the top of _class_of, reached only by a Write that names a project path.
+    assert CLASS_OF in GUARD_TEXT
+    head = _guard_branch(fx, "g11", "tools/trio_guard.py", GUARD_TEXT.replace(CLASS_OF, CLASS_OF + "    1 / 0\n"))
+    refused(fx.run("issue/g11", head), fx, fx.origin_main(), "as expected", "sub-agent Write call")
+
+
+@pytest.mark.parametrize("tool", ["Edit", "SendMessage"])
+def test_a_guard_broken_for_a_main_window_edit_or_message_is_refused(fx, tool):
+    head = _guard_branch(fx, "g12", "tools/trio_guard.py", GUARD_TEXT.replace(
+        MAIN_WINDOW_BRANCH, "            return 2 if hook.get('tool_name') == %r else 0\n" % tool))
+    refused(fx.run("issue/g12", head), fx, fx.origin_main(), "as expected", "main-window %s call" % tool)
+
+
+def test_a_role_entry_that_breaks_on_an_allowlisted_path_is_refused(fx):
+    marker = '        if not tp.match_any(rel, allow, exact=True):\n'
+    assert marker in GUARD_TEXT
+    head = _guard_branch(fx, "g13", "tools/trio_guard.py", GUARD_TEXT.replace(marker, "        1 / 0\n" + marker))
+    refused(fx.run("issue/g13", head), fx, fx.origin_main(), "as expected", "role-window Write")
+
+
+def test_the_probe_finds_an_allowlisted_project_path_for_a_role():
+    config = REAL_CONFIG
+    role = mt._role_with_a_seat(config)[0]
+    path = mt._allowlisted_path(config, role)
+    assert path and mt.trio_paths.match_any(path, config["write_allowlist"][role], exact=True)
+    assert mt.trio_paths.classify(path, config) not in ("governing", "ceo_gated")
+    assert mt._allowlisted_path({"write_allowlist": {"x-tl": ["a/**/b.md"]}, "paths": config["paths"]}, "x-tl") is None
+
+
+@pytest.mark.parametrize("command", [
+    '"$ATRIO_PY" -c "import runpy; runpy.run_path(\'tools/x_guard.py\')" subagent',
+    '"$ATRIO_PY" -I tools/x_guard.py subagent # tools/other.py',
+    '"$ATRIO_PY" -I tools/x#guard.py subagent',
+    "\"$ATRIO_PY\" -I '$CLAUDE_PROJECT_DIR/tools/x_guard.py' subagent",
+    '"$ATRIO_PY" -I tools/x_guard.py subagent tools/x_guard.pyc'])
+def test_a_hook_command_the_tool_cannot_fully_read_refuses_each_in_its_own_way(tmp_path, command):
+    with pytest.raises(mt.Refusal):
+        mt.guard_entries(project_with_hook(tmp_path, command))
+
+
+def test_single_quotes_without_a_dollar_and_a_dollar_in_double_quotes_are_read(tmp_path):
+    assert mt._dollar_in_single_quotes("a '$x' b") and not mt._dollar_in_single_quotes('a "$x" \'y\' b')
+    assert mt.guard_entries(project_with_hook(tmp_path, "'$ATRIO_PY' -I tools/x_guard.py subagent".replace(
+        "'$ATRIO_PY'", '"$ATRIO_PY"'))) == ["tools/x_guard.py"]
+
+
+@pytest.mark.parametrize("command", ['"$ATRIO_PY" -m tools.x_guard subagent', '"$ATRIO_PY" --entry x subagent',
+                                     "echo role"])
+def test_a_hook_command_that_names_role_or_subagent_but_yields_no_guard_refuses(tmp_path, command):
+    with pytest.raises(mt.Refusal):
+        mt.guard_entries(project_with_hook(tmp_path, command))
+
+
+def test_the_doc_ends_with_a_newline():
+    assert (TOOLS.parent / "docs" / "merge-tool.md").read_bytes().endswith(b"\n")
+
+
+# --------------------------------------------------------------------- the renamed tree, built from the working tree
+
+def renamed_tree_problems(tmp_path, mutate=None):
+    """Copy the working tree's tracked files (at the merge gate: the merge result) into a fresh repository, run the
+    rename script there, apply its governing patch and return the tool's reasons for the converted tree."""
+    source, repo, patch = TOOLS.parent, tmp_path / "tree", tmp_path / "governing.patch"
+    repo.mkdir()
+    git(repo, "init", "-q", "-b", "main")
+    for name in git(source, "ls-files", "-z").split("\0"):
+        if name and (source / name).is_file():
+            target = repo / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            data = (source / name).read_bytes()
+            # the index form: a checkout with CRLF endings would not take the rename's LF patch
+            target.write_bytes(data if b"\0" in data else data.replace(b"\r\n", b"\n"))
+    if mutate:
+        mutate(repo)
+    git(repo, "add", "-A", "-f")
+    git(repo, "commit", "-q", "-m", "the working tree")
+    proc = subprocess.run([sys.executable, str(repo / "tools" / "rename" / "rename.py"), "--repo", str(repo),
+                           "--in-force", "2027-01-02", "--patch-out", str(patch)], stdin=subprocess.DEVNULL,
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=300)
     assert proc.returncode == 0, proc.stdout + proc.stderr
+    if patch.exists():
+        git(repo, "apply", str(patch))
+    git(repo, "add", "-A", "-f")
+    config_path = next(p for p in (repo / ".claude" / "atrio.json", repo / ".claude" / "trio.json") if p.exists())
+    config = mt.trio_paths.parse_config(config_path.read_text(encoding="utf-8"))
+    for klass, patterns in mt.REQUIRED_PATTERNS.items():
+        config["paths"][klass] += [p for p in patterns if p not in config["paths"][klass]]
+    assert len(list(gated_files(repo, config))) > 5
+    return mt.check_invisible_text(str(repo), config)
+
+
+def test_the_renamed_tree_stays_inside_the_allowed_text(tmp_path):
+    assert renamed_tree_problems(tmp_path) == []
+
+
+def test_a_rename_script_that_emits_text_outside_the_set_fails_the_renamed_tree_test(tmp_path):
+    def mutate(repo):
+        script = repo / "tools" / "rename" / "rename.py"
+        text = script.read_text(encoding="utf-8")
+        old = "new_text = lib.transform_text(text, nm, path) if text is not None else None"
+        assert old in text
+        mutation = ("\n        if new_text is not None and path.endswith('.md'):\n"
+                    "            new_text += '\\u2014'")
+        script.write_text(text.replace(old, old + mutation), encoding="utf-8")
+    problems = renamed_tree_problems(tmp_path, mutate)
+    assert problems and "outside the allowed text" in problems[0]
