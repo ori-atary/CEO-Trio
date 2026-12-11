@@ -73,8 +73,11 @@ name a file outside the repository by a placeholder, never a machine path.
   suite takes a quarter of an hour, and every merge will run it) is ranked by the CTO (`aebdc29`).
 - Finding A8 gained a forward line: all seven compactions of the three role windows on 2026-12-11 were idle
   ones, and the gauge's 60 % line has not fired here once. Pointer sent to the CTO as `/architect/8`.
-  Since then the TL's window reached 60 % and its gauge fired (the first time here). When the TL is back, read
-  its transcript (the hand-over, the compaction's size, the re-boot) and add the result to A8 as a dated line.
+  Since then one window ran the whole cycle (line, hand-over, compaction at 617,714 tokens, re-boot): it held,
+  and A8 and `docs/harness-facts.md` record it. Pointer sent to the CTO as `/architect/9`.
+- From the TL: lane N2a-anchors is merging (read the rename docs after it); lane N6-fix failed review on
+  `timeout claude ...` and its fold will change the guard doc's section on starting Claude before it merges.
+  The CEO's go puts the approved README live before the cut-over, with one temporary line (`d380d64`).
 - Not read into the docs yet: the CEO's rulings extending invisible text to control characters (`3234c25`) and
   on who may start a Claude session (`9778747`). Check `docs/merge-tool.md`'s planned list against the first.
 - `docs/harness-facts.md` has cited rows for the hook matcher, frontmatter hooks, `onFailure` and `env`

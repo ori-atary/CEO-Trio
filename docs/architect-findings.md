@@ -68,6 +68,23 @@ own run of about a minute to a minute and a half.
 The recommendation stands, with more weight on its first point: with this way of working, the state file written
 before a wait **is** the hand-over. For backlog item 16 and the evidence item ranked at `f3f07ed`.
 
+**2026-12-11, later still: the hand-over half ran once, and it held.** Soon after the lines above were written, one
+window worked straight through to the line. From its transcript (Claude Code 2.1.345):
+
+| Step | What the record shows |
+|---|---|
+| The line | the gauge's 55 % warning, then the 60 % line |
+| The hand-over | the old-to-new skill invoked two seconds after the line; the state file committed and the window marked handed over about a minute later |
+| The compaction | 39 minutes later, in the middle of a turn, at 617,714 tokens: 64 % of the gauge's window, about 32,000 below the launch flag's number |
+| The re-boot | the gauge's line named the hand-over as the record; the role skill was invoked two seconds later with no prompt typed, and the window checked in with the other roles |
+
+So the whole cycle of STANDARD §8 has now been seen once in this repository's own windows, and it did what the
+standard says. Two things to keep in mind:
+- **39 minutes of work came between the hand-over and the compaction.** What a role does in that stretch is carried
+  only by the summary, which the gauge asks to hold "only what was done or decided after the hand-over". A role that
+  ends a piece of work in that stretch should still write it to its state file.
+- **It is one run, in one window.** The count for the day is eight compactions: seven idle ones and this one.
+
 ## A9 (2026-12-11): an armed guard can lock the whole project, and no page says how to get back in
 
 **Found while answering consult `ceo-trio-20261211-4/cto/1`; it is not about the rename only.**
