@@ -191,6 +191,9 @@ def test_refuses_to_overwrite(repo, tmp_path):
     ("compaction-roleopt", "compaction-roleopt"),
     ("ceo-trio-test", "ceo-trio-test"),
     ("skills/trio/", "skills/atrio/"),
+    ("│   ├── trio/", "│   ├── atrio/"),
+    ("  test_trio_*.py  their", "  test_atrio_*.py  their"),
+    ("ATRIO stands for agentic-trio", "ATRIO stands for agentic-trio"),
 ])
 def test_transform_cases(old, new):
     assert lib.transform_text(old, NM) == new

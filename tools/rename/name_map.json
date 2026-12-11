@@ -70,6 +70,11 @@
       "pattern": "(?<![A-Za-z])(?:a|an|the|its|own|older|new|existing|first|no|agentic|your|their|my|this|each|one|project's|repository's)\\s+trio(?![A-Za-z_-])",
       "flags": "i",
       "reason": "the plain word for the three roles (a project's trio, an older trio, The Agentic Trio): the CEO's ruling that 'trio' stays as a word"
+    },
+    {
+      "pattern": "agentic-trio",
+      "flags": "i",
+      "reason": "the name's etymology: ATRIO stands for 'agentic trio'"
     }
   ],
   "kept_names": [
@@ -131,8 +136,14 @@
       "reason": "a capitalised path segment in a case-insensitivity test"
     },
     {
+      "id": "tree-entry",
+      "pattern": "(?<![A-Za-z])trio(?=/)",
+      "replace": "atrio",
+      "reason": "a folder entry in a tree or a path: trio/, trio/PROFILE.md"
+    },
+    {
       "id": "joined-name",
-      "pattern": "(?<![A-Za-z])trio(?=[_-][A-Za-z]|\\.(?:json|py|md)\\b)",
+      "pattern": "(?<![A-Za-z])trio(?=[_-][A-Za-z*]|\\.(?:json|py|md)\\b)",
       "replace": "atrio",
       "reason": "trio_guard, trio_paths, trio-guard, trio.json, trio_audit_..., trio_backup_..."
     },
