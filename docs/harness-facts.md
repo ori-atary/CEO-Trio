@@ -35,6 +35,17 @@ relying on one.
 | A hook's `shell` is `bash` (Git Bash on Windows, `sh` elsewhere) or `powershell`; the default is `bash`, or `powershell` on Windows without Git Bash | docs (hooks reference, "Command hook fields"), read 2026-12-11 |
 | A hook command's process gets `CLAUDE_PROJECT_DIR` as an environment variable | docs (hooks reference, "Exec form and shell form"), read 2026-12-11 |
 | Entries in a settings file's `env` block are set for the session and its subprocesses | docs (settings reference, `env`; environment variables), read 2026-12-11 |
+| `--autocompact <tokens>` sets how full the context may get before Claude Code compacts; the `autoCompactWindow` setting and the `CLAUDE_CODE_AUTO_COMPACT_WINDOW` variable set the same thing, and the variable takes precedence | docs (model configuration, "Set the auto-compact window"), read 2026-12-11 |
+| Without such a setting, a model with a native 1M window compacts near 400K tokens | docs (model configuration, "Default auto-compact thresholds"), read 2026-12-11 |
+| Fable models, Sonnet 5 and later, Haiku 5.5 and Opus 4.7 and later run with the 1M window by default | docs (model configuration, "Extended context"), read 2026-12-11 |
+| The harness's `total_input_tokens` is input plus cache-creation plus cache-read tokens of the latest response; output is not counted | docs (status line, "Context window fields"), read 2026-12-11 |
+| The status line's `used_percentage` is `total_input_tokens` as a percentage of the auto-compact window, since 2.1.336; usage against the full window is `total_input_tokens * 100 / context_window_size` | docs (status line, "Context window fields"), read 2026-12-11 |
+| A hook's common input carries no context size or usage; a status-line command receives both on stdin | docs (hooks reference, "Common input fields"; status line), read 2026-12-11 |
+| Background sub-agents keep running when their parent's context is compacted, automatically or by `/compact` | docs (context window, "What survives compaction"), read 2026-12-11; not tested live |
+| When a hook fails without blocking, the user sees a "hook failed" notice in the terminal; the model sees a hook's stderr only on exit 2 | docs (hooks reference, "Exit code output"), read 2026-12-11 |
+| Exit code 2 from a UserPromptSubmit hook rejects the prompt, and from a PreCompact hook blocks the compaction | docs (hooks reference, "Exit code 2", "PreCompact output"), read 2026-12-11 |
+| A command hook may run 600 seconds by default, 30 for UserPromptSubmit; at its timeout it is cancelled and its output discarded | docs (hooks reference, "Timeouts"), read 2026-12-11 |
+| `disable-model-invocation: true` in a skill's frontmatter: the model cannot invoke the skill, and its description is not in context. `user-invocable: false` is the reverse: only the model invokes it | docs (skills, "Control who invokes a skill"), read 2026-12-11 |
 | A message reaches a busy session between tool calls and wakes an idle one; nothing confirms that it was read | docs (cross-session messaging) |
 | A message to a session that ends unread is lost, and the sender is told | docs (changelog 2.1.339) |
 | Identical repeated messages are dropped | docs |
@@ -56,7 +67,9 @@ settles it.
 | For a sub-agent working in a git worktree, does `CLAUDE_PROJECT_DIR` name the session's project root or the worktree? | the sub-agent guard |
 | Does `onFailure: block` block the call when a hook cannot start or times out? | the guard's command |
 | Do a skill's frontmatter hooks survive a compaction? | the role guard's re-arm |
-| Do sub-agents that are still running survive a compaction of their parent window? STANDARD §8 says they do; no test or citation is recorded here. | the hand-over in place |
+| Does a session continue its turn by itself after an automatic compaction? A live test on 2.1.340 says yes; the docs are silent. | the hand-over in place |
+| Can a sub-agent invoke a skill that sets `disable-model-invocation`? The docs say only that such a skill is not preloaded into sub-agents. | the authority of `/trio` |
+| When `CLAUDE_CONFIG_DIR` is set, are user skills and settings loaded from that folder? The docs read name the variable and no more. | the installer; an isolated adoption run |
 | Which form of `file_path` does a PreToolUse hook receive: the path as the model wrote it, or the path the tool will write? | the guards' path handling |
 
 ## A trap when testing on Windows

@@ -31,10 +31,10 @@ name a file outside the repository by a placeholder, never a machine path.
 - 2026-12-11: the README was compared again after the CEO's rewrite; `docs/standard-vs-readme.md`, "Rulings".
 
 ## Work in flight (agent task ids, brief ids)
-- `ceo-trio-20261211-2`: consults expected from the TL on the installer, the installation profile template, the
-  gauge's context configuration and `/trio`'s setup report. A docs agent was asked on 2026-12-11 for citations on
-  `disable-model-invocation`, context accounting, sub-agents across a compaction and how a failing hook shows; its
-  findings go into `docs/harness-facts.md`.
+- `ceo-trio-20261211-2`: consult `/2` (profile, capacity, gauge failures, installer) answered in
+  `docs/consults/ceo-trio-20261211-2-2.md`. Still expected: a consult on `/trio`'s setup report (lane T). The docs
+  agent's citations are in `docs/harness-facts.md`. Open with the TL: whether it adopts the single Python installer
+  and the one-file profile, both of which differ from its proposals.
 - `ceo-trio-20261211-1`: the consult is answered. Lanes A, B and C build next. I wait for:
   - the TL's choice on each point, and any objection routed through the CTO;
   - the live-test results of lanes A and B, which settle the six open questions in `docs/harness-facts.md`.
@@ -46,6 +46,8 @@ name a file outside the repository by a placeholder, never a machine path.
 
 ## Message ids handled since the last hand-over
 - `ceo-trio-20261211-1/3` (the TL's consult): answered by file and acked.
+- `ceo-trio-20261211-1/6` (the worktree strip): answered by file and acked.
+- `ceo-trio-20261211-2/2` (profile, capacity, failures, installer): answered by file and acked.
 - The CTO's check-in and its rulings on A1 to A3 (no ids; not consequential messages).
 
 ## Messages drafted, not sent
