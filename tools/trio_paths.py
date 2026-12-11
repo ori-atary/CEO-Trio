@@ -39,16 +39,18 @@ Rules
     `.gitignore` or `.gitmodules` (ASCII case-folded) is never "docs": it classes as "code" at least, because
     git reads those files as configuration wherever they sit.
     A git name whose first segment is `.worktrees` (any ASCII case) is outside the plain set too, so it is
-    "governing": a tracked path under `.worktrees/` is never legitimate, and a disk path inside a worktree
-    reaches classify already stripped by to_repo_relative. The guard is the same: it runs classify after to_repo_relative, so a role's write
-    to such a name is refused. to_repo_relative itself allows `~`; its set is the closed set only.
+    "governing": a tracked path under `.worktrees/` is never legitimate. A disk path inside a worktree is not
+    refused: to_repo_relative strips the prefix, and classify sees the name within the worktree.
+    The guard runs classify after to_repo_relative, so a role's write to a name outside the plain set is
+    refused. to_repo_relative itself allows `~`; its set is the closed set only.
   - Case is folded for ASCII letters only, on the name and on the pattern, and then matched exactly
     (`full_match(case_sensitive=True)`) for governing, ceo_gated and code, the more protective classes. The
     docs class is the exception: it is matched on the raw name with exact case, because on a case-sensitive
     file system `DOCS/` is another folder; a name that matches a docs pattern only case-insensitively is
     "code". So `.CLAUDE/x` is governing, `README.MD` is "code", while `docſ/x` and `NOTİCE`, whose
     letters Unicode would fold onto ASCII, are outside the set. parse_config refuses a non-ASCII pattern.
-    Callers that copy this rule (allowlists in the guard) fold the same way.
+    A list that GRANTS a write (the guard's allowlists) matches with exact case, through match_any(exact=True);
+    lists that protect fold ASCII case. check_patterns applies parse_config's pattern rules to any list.
   - Patterns use PurePosixPath.full_match: `**` spans any number of segments
     (none included in the middle of a pattern, so `skills/**/*.py` matches `skills/x.py`); a trailing `/**`
     needs at least one name below its folder, so `.claude/**` does not match `.claude` itself. `*` stays
@@ -65,8 +67,8 @@ Rules
     rewritten to `X:\\...`, because writes through them land inside the repository.
 
 Merge tool: classify takes raw names, not git's quoted output, and `git diff --name-only` hides the source
-side of a rename. List files with `git diff --no-renames -z --name-only` (NUL-separated, nothing quoted), so
-both the old and the new path of a rename are classed.
+side of a rename and the file mode. List files with `git diff --raw -z --no-renames` (NUL-separated, nothing
+quoted, modes shown), so both sides of a rename are classed and a mode other than 100644 or 100755 is seen.
 
 Importing from a hook: a hook runs `python -I`, which does not put the script's folder on sys.path. A caller
 that lives in `tools/` adds its own folder first:
@@ -106,6 +108,34 @@ class PathError(ValueError):
     """A path that cannot be placed safely in the repository. Callers refuse the call."""
 
 
+def check_patterns(label, patterns):
+    """Raise ConfigError unless `patterns` is a list of usable patterns (the rules of parse_config)."""
+    if not isinstance(patterns, list) or not all(isinstance(p, str) and p for p in patterns):
+        raise ConfigError("trio.json %s must be a list of non-empty strings" % label)
+    for pattern in patterns:
+        if not pattern.isascii():
+            raise ConfigError("trio.json %s: pattern %r is not ASCII" % (label, pattern))
+        # a pattern like these never matches, so one typo would empty a list silently
+        if "\\" in pattern or any(seg in ("", ".", "..") for seg in pattern.split("/")):
+            raise ConfigError("trio.json %s: bad pattern %r (no backslash, leading or trailing "
+                              "slash, or . and .. segments)" % (label, pattern))
+
+
+def fold(text):
+    """Fold ASCII letters to lower case and nothing else."""
+    return text.translate(_FOLD)
+
+
+def match_any(rel, patterns, exact):
+    """True when the repo-relative name `rel` matches one of `patterns`: with exact case when `exact`
+    (lists that grant a write), otherwise with ASCII letters folded (lists that protect)."""
+    if exact:
+        posix = PurePosixPath(rel)
+        return any(posix.full_match(p, case_sensitive=True) for p in patterns)
+    posix = PurePosixPath(fold(rel))
+    return any(posix.full_match(fold(p), case_sensitive=True) for p in patterns)
+
+
 def parse_config(text):
     try:
         config = json.loads(text)
@@ -115,16 +145,7 @@ def parse_config(text):
     if not isinstance(paths, dict):
         raise ConfigError("trio.json has no `paths` object")
     for name in CLASSES:
-        patterns = paths.get(name)
-        if not isinstance(patterns, list) or not all(isinstance(p, str) and p for p in patterns):
-            raise ConfigError("trio.json paths.%s must be a list of non-empty strings" % name)
-        for pattern in patterns:
-            if not pattern.isascii():
-                raise ConfigError("trio.json paths.%s: pattern %r is not ASCII" % (name, pattern))
-            # a pattern like these never matches, so one typo would empty a class silently
-            if "\\" in pattern or any(seg in ("", ".", "..") for seg in pattern.split("/")):
-                raise ConfigError("trio.json paths.%s: bad pattern %r (no backslash, leading or trailing "
-                                  "slash, or . and .. segments)" % (name, pattern))
+        check_patterns("paths." + name, paths.get(name))
     return config
 
 
