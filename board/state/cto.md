@@ -80,8 +80,11 @@ building.
      - `.mcp.json` and `.worktreeinclude` governing;
      - tracked instruction files may not use `@` imports, refused by the merge tool and flagged by `/trio`'s audit.
        `CLAUDE.md` has none today.
-  2. If A3's allowlist review fails, its hold.
-  3. Brief 1's spend: about $162-165 of $180.
+  2. **Brief 1's grant.** About $168 of $180 spent, with A3 merged at b6ead8d (754 passed). C's fold and review plus
+     D need about $13 more, so recommend a raise of $30 to $210. Nothing spends on brief 1 until then: C holds for
+     ruling 1, and D waits for the `/trio` window.
+  3. **The `/trio` window** (lane D), once C is merged. D's patch also gives the reviewer `no_merge` (the TL's
+     finding).
 
 ## Messages received, not yet handled
 

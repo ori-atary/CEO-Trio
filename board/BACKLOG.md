@@ -26,6 +26,7 @@ by the CEO; gap 4 waits for item 7.
 | 7 | P2 | **`tools/trio_metrics.py`** (STANDARD §10): lead time, review rounds, cost per accepted deliverable, the CEO's operational interventions per week, read from git and session transcripts. | M |
 | 13 | P2 | **Standard: message ids have no owner per sender** (§7 says `<brief-id>/<n>` but not who allocates `n`). The CTO and the TL both sent `ceo-trio-20261211-2/2`. Workaround in use: the CTO uses 1 to 19 and the TL 20 up. The standard is frozen, so this goes to the CEO with a recommendation (for example `<brief-id>/<role>-<n>`) at its next revision. | S |
 | 14 | P2 | **Forecasts and retrospectives from the board's estimates.** The board kit records size, class, and cost, token and time estimates beside measured values (`board/decisions/2026-12-11-board-kit-shape.md`). A learning cycle reads them: forecasts for milestones and a periodic retrospective (STANDARD §9). The CEO frames it from a future project's needs. Brief it once enough closed tasks carry both numbers. | M |
+| 15 | P2 | **The push guard: two narrow forms.** A branch named under `heads/`, and `git -c ...` before `push`, are not refused for workers. Both need an unusual command, so they are named limits under the CEO's guard bar until ranked (the TL's finding from lane A3, `board/briefs/ceo-trio-20261211-1/lanes.md`). A few lines and a test. | S |
 | 8 | P2 | **The spend gate:** a hook that refuses new Agent spawns once a lane's grant is used, after item 7 proves the cost reading. | S |
 
 ## Findings awaiting the CTO's rank
