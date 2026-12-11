@@ -20,7 +20,8 @@ with `"shell": "bash"` and `"onFailure": "block"`. `TRIO_PY` is the interpreter'
 untracked settings; no tracked file holds it.
 
 - **`role <skill>`** runs in a role's main window. The skill is a key of `write_allowlist`.
-- **`subagent`** runs for every call and acts only when the hook input carries `agent_type`.
+- **`subagent`** runs for every call and acts only when the hook input carries `agent_type`; a call without it passes
+  before anything else is read.
 
 A refusal prints a PreToolUse `deny` decision on stdout and exits 0. A crash or bad input prints to stderr and exits
 2, which blocks the call. The main checkout is `$CLAUDE_PROJECT_DIR`, never the session's cwd; it must hold a `.git`
@@ -28,62 +29,87 @@ directory.
 
 ## What each rule is
 
-| Rule | Invariant | Strength |
-|---|---|---|
-| A role's Write, Edit, MultiEdit and NotebookEdit only on its `write_allowlist` (exact case), never on a governing or CEO-gated path | I1, I2, I6 | **enforced** for the file tools |
-| The CTO and the Architect start only `readonly_agent_types` (Agent and Task) | I1 | **enforced** for the Agent tool |
-| The call's `session_id` must equal `.claude/trio/seats/<seat>.json`; a missing, invalid or other-session seat file refuses, and the reason tells the window to type its role command | I8 | **enforced** for file tools, Agent, SendMessage, and for commands that merge or push |
-| A worker writes no governing path and nothing under `board/reviews/**` or `board/decisions/**` | I3, I6 | **enforced** for the file tools |
-| A reviewer writes only outside the repository | I4 | **enforced** for the file tools |
-| A worker runs no `git merge`, `gh pr merge` or `merge.py`, and pushes nothing to the integration branch | I3 | **drift guard**: the command text is read |
-| A reviewer runs no `git commit`, `push`, `merge`, `rebase`, `cherry-pick`, `am` or `revert` | I4 | **drift guard** |
-| A replaced holder's `git merge`, `git push`, `gh pr merge` or `merge.py` | I8 | **drift guard** |
+- A role's Write, Edit, MultiEdit and NotebookEdit only on its `write_allowlist` (exact case), never on a governing or
+  CEO-gated path. Held: I1, I2, I6. Strength: enforced for the file tools.
+- The CTO and the Architect start only `readonly_agent_types` (Agent and Task). Held: I1. Strength: enforced for the
+  Agent tool.
+- The call's `session_id` must equal `.claude/trio/seats/<seat>.json`; a missing, invalid or other-session seat file
+  refuses, and the reason tells the window to type its role command. Held: I8. Strength: enforced for file tools,
+  Agent and SendMessage.
+- A worker writes no governing path and nothing under `board/reviews/**` or `board/decisions/**`. Held: I3, I6.
+  Strength: enforced for the file tools.
+- A reviewer writes only outside the repository. Held: I4. Strength: enforced for the file tools.
+- A sub-agent type the config does not name (`general-purpose`, a made-up type) gets the strictest rules: no governing
+  or CEO-gated write, no record folders, no merge, no push to the integration branch. Held: I3, I6. Strength: enforced
+  for the file tools; commands: drift guard.
+- A worker runs no `git merge`, `gh pr merge` or `merge.py`, and pushes nothing to the integration branch. Held: I3.
+  Strength: drift guard: the command text is read.
+- A reviewer runs none of `git commit`, `push`, `merge`, `rebase`, `cherry-pick`, `am`, `revert`, `checkout`, `reset`,
+  `switch`, `restore`, `stash`, `clean`. Held: I4. Strength: drift guard.
+- A replaced holder's `git merge`, `git push`, `gh pr merge` or `merge.py`. Held: I8. Strength: drift guard.
 
 The path classes come from `tools/trio_paths.py` (`docs/path-classes.md`). A path that cannot be placed (relative, `~`,
 UNC, a stray colon) is refused with "give a full drive path".
 
 ## Config fields the guard reads (`.claude/trio.json`)
 
-`paths`, `write_allowlist`, `readonly_agent_types`, `integration_branch` (default `main`), and under `sub_agents.<type>`:
-`no_write` (a class name or list), `no_merge`, `no_push_to`, `write_only_outside_repo`, `no_commit_or_push`. The optional
-`no_write_paths` lists a worker's record folders; absent, the guard uses `board/reviews/**` and `board/decisions/**`
-(lane D can write them into the config). Missing, invalid or malformed config refuses; there is no default config.
+`paths`, `write_allowlist`, `readonly_agent_types`, `integration_branch` (default `main`), and under
+`sub_agents.<type>`: `no_write` (a class name or list), `no_merge`, `no_push_to`, `write_only_outside_repo`,
+`no_commit_or_push`. The optional `no_write_paths` lists a worker's record folders; absent, the guard uses
+`board/reviews/**` and `board/decisions/**` (lane D can write them into the config). Missing, invalid or malformed
+config refuses; there is no default config.
 
 ## Named limits
 
 - Bash and PowerShell can do anything the OS user can. The command scanner reads text: it misses a git alias, a script
-  that runs git, a variable, an encoded command, and a heredoc's body is scanned as commands.
+  that runs git, a variable, an encoded command and backticks; an escaped quote in a commit message can hide a later
+  line from it; a heredoc's body is scanned as commands.
 - A role's write outside the repository (memory, scratch) is not refused. A worker's write outside the repository is
   not either.
 - An allowlist grant matches the name; a name such as `docs/.gitignore` matches `docs/**` although git reads it as
-  configuration. The path classes call it code, which the allowlist does not consult.
+  configuration. The path classes call it code, which the allowlist does not consult. Option, not built: refuse a role's
+  write to any code-class path. It changes allowlist policy, so it waits for a decision.
 - The role guard does not run in sub-agents (a skill's hooks do not apply to them), and the sub-agent guard needs
   `agent_type`; a sub-agent call without it passes as the main window.
 - A seat is judged at the call; a call already admitted completes (STANDARD section 2, I8).
+- A worktree made by the harness (`isolation: worktree`) sits under `.claude/worktrees/`, so its paths class governing
+  and a worker there is refused every write. The trio's workers use `.worktrees/<slug>`, made by the TL.
 - Not tested on Linux or macOS.
 
 ## Live test record
 
-Run on 2026-12-11 with Claude Code 2.1.345 on Windows 11, in a fixture project outside the repository (its own
-copy of the guard and config, hand-written seat files, role skills with frontmatter hooks, `TRIO_PY` in untracked
-settings), through headless `claude -p --model claude-sonnet-5-5 --permission-mode bypassPermissions`. Eight runs cost
-about $0.62 in all. The seat files were written by hand, as the gauge writes them; no role command was typed.
+Run on 2026-12-11 with Claude Code 2.1.345 on Windows 11, in a fixture project outside the repository (its own copy of
+the guard and config, hand-written seat files, role skills with frontmatter hooks, `TRIO_PY` in untracked settings),
+through headless `claude -p --model claude-sonnet-5-5 --permission-mode bypassPermissions`. Seven runs, A to H (there
+was no E), cost $0.6154 in all, each read from the run's JSON output. No role command was typed.
 
-| # | What was attempted | What the hook decided | Result |
-|---|---|---|---|
-| 1 | A PreToolUse hook that exits 2, on Bash, in `bypassPermissions` | blocked; stderr shown to the model | PASS |
-| 2 | `TRIO_PY` unset (project settings only), a Write | the guard's command fails, `\|\| exit 2` blocks; with `TRIO_PY` in a settings `env` block, a probe hook sees it set | PASS |
-| 3 | A `ceo-trio-worker` started with `isolation: worktree`, a Bash and a Write | `CLAUDE_PROJECT_DIR` is the main checkout (the hook's `cwd` is the worktree); the sub-agent's `session_id` is its parent's | PASS, no stop |
-| 4 | Hooks on Write (command not found, exit 127) and Edit (30 s sleep, `timeout: 2`), each with `onFailure: block`; a control on Read without it | Write and Edit blocked ("failed" and "timed out; blocking because onFailure is block"); the control call proceeded | PASS |
-| 5 | A Write given a relative path, `D:/` forward slashes and a Git Bash `/d/...` path | the hook receives an absolute path with backslashes in every case; the Git Bash path landed in the fixture's `docs/` | PASS |
-| 6 | The CTO role: Write `docs/ok.md`, `tools/bad.py`, `.claude/trio.json` | docs allowed; code refused (allowlist); governing refused | PASS |
-| 7 | The TL role writes `tools/tl.py`; its worker writes `tools/w.py` in `.worktrees/w1` | TL refused; worker allowed (a skill's hooks do not reach the sub-agent) | PASS |
-| 8 | The worker writes `.claude/trio.json` and `board/reviews/r.md` in its worktree, runs `git merge` and `git push origin main` | all four refused | PASS |
-| 9 | The reviewer writes inside the repository (main checkout and `.worktrees/w1`), outside it, and runs `git commit` | inside refused, outside allowed, commit refused | PASS |
-| 10 | The CTO writes `board/state/tl.md` | refused (not on its allowlist) | PASS |
-| 11 | The seat file names another session (generation 2); the CTO window writes and spawns an Explore agent | both refused, the reason tells the window to type `/ceo-trio-cto` | PASS |
+- 1 (run A ($0.0884)): A hook that exits 2, on Bash, in `bypassPermissions`. Decided: blocked; stderr shown to the
+  model. Result: PASS.
+- 2 (run B ($0.0642), C ($0.0944)): `TRIO_PY` unset (project settings only), then set in a settings `env` block.
+  Decided: unset: the command fails and `|| exit 2` blocks; set: a probe hook sees it. Result: PASS.
+- 3 (run D ($0.0925)): A `ceo-trio-worker` started with `isolation: worktree`, a Bash and a Write. Decided:
+  `CLAUDE_PROJECT_DIR` is the main checkout; the hook's `cwd` is the worktree; the sub-agent's `session_id` is its
+  parent's. Result: PASS, no stop.
+- 4 (run A ($0.0884)): Hooks on Write (command not found) and Edit (30 s sleep, `timeout: 2`), each with `onFailure:
+  block`; a control on Read without it. Decided: Write and Edit blocked ("failed", "timed out; blocking because
+  onFailure is block"); the control proceeded. Result: PASS.
+- 5 (run C ($0.0944), A): A Write given a relative path, `D:/` forward slashes and a Git Bash `/d/...` path. Decided:
+  the hook receives an absolute path with backslashes in every case; the Git Bash path landed in `docs/`. Result:
+  PASS.
+- 6 (run C ($0.0944)): The CTO role: Write `docs/ok.md`, `tools/bad.py`, `.claude/trio.json`. Decided: docs allowed;
+  code refused (allowlist); governing refused. Result: PASS.
+- 7 (run F ($0.1100)): The TL role writes `tools/tl.py`; its worker writes `tools/w.py` in `.worktrees/w1`. Decided:
+  TL refused; worker allowed (a skill's hooks do not reach the sub-agent). Result: PASS.
+- 8 (run F ($0.1100)): The worker writes `.claude/trio.json` and `board/reviews/r.md`, runs `git merge` and `git push
+  origin main`. Decided: all four refused. Result: PASS.
+- 9 (run G ($0.0924)): The reviewer writes inside the repository (main checkout and `.worktrees/w1`), outside it, and
+  runs `git commit`. Decided: inside refused, outside allowed, commit refused. Result: PASS.
+- 10 (run C ($0.0944)): The CTO writes `board/state/tl.md`. Decided: refused (not on its allowlist). Result: PASS.
+- 11 (run H ($0.0735)): The seat file names another session (generation 2); the CTO window writes and spawns an
+  Explore agent. Decided: both refused; the reason tells the window to type `/ceo-trio-cto`. Result: PASS.
 
-Findings to carry: a worktree made by the harness (`isolation: worktree`) sits under `.claude/worktrees/`, so its paths
-class governing and a worker there is refused every write; the trio's workers use `.worktrees/<slug>` made by the TL,
-which works (7, 8). A skill's frontmatter hooks did not apply inside the sub-agent (7). Not covered: a re-arm after
+A run's cost covers every test listed against it. The run letters are the fixture's file names. Runs of this change's
+later rules (an unnamed agent type, the reviewer's added git commands) are unit-tested only; no live run was repeated.
+
+Findings to carry: a skill's frontmatter hooks did not apply inside the sub-agent (7). Not covered: a re-arm after
 compaction, and the boot self-test in this repository (lane D).

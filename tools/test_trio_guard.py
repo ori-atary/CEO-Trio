@@ -72,7 +72,7 @@ def p(root, tail):
     return str(root) + os.sep + tail.replace("/", os.sep)
 
 
-# -- role guard: writes -----------------------------------------------------------------------------------------
+# -- role guard: writes ----------------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("role,seatname,tail", [
     ("ceo-trio-cto", "cto", "board/BACKLOG.md"), ("ceo-trio-cto", "cto", "board/briefs/x/y.md"),
@@ -101,8 +101,8 @@ def test_role_allowed_writes(root, role, seatname, tail):
     ("ceo-trio-cto", "cto", ".claude/trio.json", "governing"),
     ("ceo-trio-cto", "cto", ".CLAUDE/settings.json", "governing"),
     ("ceo-trio-tl", "tl", ".claude/skills/ceo-trio-tl/SKILL.md", "governing"),
-    ("ceo-trio-tl", "tl", "skills/trio/STANDARD.md", "ceo_gated"),
-    ("ceo-trio-cto", "cto", "CLAUDE.md", "ceo_gated"),
+    ("ceo-trio-tl", "tl", "skills/trio/STANDARD.md", "CEO-gated"),
+    ("ceo-trio-cto", "cto", "CLAUDE.md", "CEO-gated"),
     ("ceo-trio-cto", "cto", "docs/.git/config", "governing"),
     ("ceo-trio-cto", "cto", "docs/x~y.md", "governing"),
 ])
@@ -151,7 +151,7 @@ def test_unknown_role_and_unguarded_tools(root):
     tg.role_decide("ceo-trio-cto", call("Grep", pattern="x"), str(root))
 
 
-# -- role guard: agents -----------------------------------------------------------------------------------------
+# -- role guard: agents ----------------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("seatname,role", [("cto", "ceo-trio-cto"), ("architect", "ceo-trio-architect")])
 def test_cto_and_architect_spawn_only_readonly_types(root, seatname, role):
@@ -180,7 +180,7 @@ def test_agent_refused_when_readonly_list_missing_or_bad(root, bad):
     refused(tg.role_decide, "ceo-trio-cto", call("Agent", subagent_type="Explore"), str(root))
 
 
-# -- I8: the seat ---------------------------------------------------------------------------------------------------
+# -- I8: the seat ----------------------------------------------------------------------------------------------------
 
 def test_seat_missing_tells_the_window_to_type_its_command(root):
     reason = refused(tg.role_decide, "ceo-trio-cto", call("Write", file_path=p(root, "docs/a.md")), str(root))
@@ -258,7 +258,7 @@ def test_seat_of_matches_the_gauge_examples():
     assert tg.seat_of("tl") is None
 
 
-# -- fail closed on the config --------------------------------------------------------------------------------------
+# -- fail closed on the config ---------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("content", [None, "", "not json", "[]", "{}", '{"paths": {}}'])
 def test_bad_config_refuses_file_writes(root, content):
@@ -290,7 +290,7 @@ def test_bad_allowlist_refuses(root, mutate):
     refused(tg.role_decide, "ceo-trio-cto", call("Write", file_path=p(root, "docs/a.md")), str(root))
 
 
-# -- commands -----------------------------------------------------------------------------------------------------------
+# -- commands --------------------------------------------------------------------------------------------------------
 
 def flags(command):
     return tg._command_flags(command)
@@ -305,6 +305,22 @@ def flags(command):
 ])
 def test_command_scanner_sees_merges(command):
     assert flags(command)["merge"], command
+
+
+@pytest.mark.parametrize("command", [
+    "if true; then git merge y; fi", "for i in 1; do git merge y; done", "{ git merge y; }", "! git merge y",
+    "false || { git merge y; }", "if false; then :; else git merge y; fi",
+])
+def test_command_scanner_sees_through_shell_keywords(command):
+    assert flags(command)["merge"], command
+
+
+def test_ceo_gated_and_governing_reasons_differ(root):
+    seat(root, "tl")
+    gated = refused(tg.role_decide, "ceo-trio-tl", call("Write", file_path=p(root, "CLAUDE.md")), str(root))
+    governing = refused(tg.role_decide, "ceo-trio-tl", call("Write", file_path=p(root, ".claude/x")), str(root))
+    assert "recorded go" in gated and "/trio" not in gated
+    assert "/trio" in governing
 
 
 @pytest.mark.parametrize("command", [
@@ -337,8 +353,9 @@ def test_worker_refused_writes(root, tail):
     refused(tg.subagent_decide, call("Write", agent=W, file_path=p(root, tail)), str(root))
 
 
-@pytest.mark.parametrize("tail", [".worktrees/x/tools/a.py", ".worktrees/x/docs/a.md", "tools/a.py", "board/state/tl.md",
-                                  ".worktrees/x/skills/trio/SKILL.md", "skills/trio/STANDARD.md", "board/briefs/b.md"])
+@pytest.mark.parametrize("tail", [".worktrees/x/tools/a.py", ".worktrees/x/docs/a.md", "tools/a.py",
+                                  "board/state/tl.md", ".worktrees/x/skills/trio/SKILL.md",
+                                  "skills/trio/STANDARD.md", "board/briefs/b.md"])
 def test_worker_allowed_writes(root, tail):
     tg.subagent_decide(call("Write", agent=W, file_path=p(root, tail)), str(root))
     tg.subagent_decide(call("Edit", agent=W, file_path=p(root, tail)), str(root))
@@ -385,7 +402,9 @@ def test_worker_allowed_commands(root, command):
 
 
 @pytest.mark.parametrize("command", ["git commit -m x", "git push origin issue/x", "git merge y", "git rebase main",
-                                     "git cherry-pick abc", "git -C d commit --amend", "cd x; git push"])
+                                     "git cherry-pick abc", "git -C d commit --amend", "cd x; git push",
+                                     "git checkout main", "git reset --hard", "git switch x", "git restore .",
+                                     "git stash", "git clean -fd"])
 def test_reviewer_refused_commands(root, command):
     refused(tg.subagent_decide, call("Bash", agent=R, command=command), str(root))
 
@@ -396,11 +415,52 @@ def test_reviewer_allowed_commands(root, command):
     tg.subagent_decide(call("Bash", agent=R, command=command), str(root))
 
 
-def test_main_window_unknown_agents_and_other_tools_pass(root):
+def test_main_window_and_other_tools_pass(root):
     tg.subagent_decide(call("Write", file_path=p(root, ".claude/trio.json")), str(root))      # no agent_type
-    tg.subagent_decide(call("Write", agent="Explore", file_path=p(root, ".claude/trio.json")), str(root))
     tg.subagent_decide(call("Read", agent=W, file_path=p(root, ".claude/trio.json")), str(root))
     tg.subagent_decide(call("Agent", agent=W, subagent_type="x"), str(root))
+    tg.subagent_decide(call("Grep", agent="general-purpose", pattern="x"), str(root))
+
+
+UNNAMED = ["general-purpose", "made-up-type", "Explore", "x"]
+
+
+@pytest.mark.parametrize("agent", UNNAMED)
+@pytest.mark.parametrize("tail", [".claude/trio.json", ".claude/agents/x.md", ".worktrees/x/.claude/settings.json",
+                                  "skills/trio/STANDARD.md", "CLAUDE.md", "skills/a/SKILL.md", "board/reviews/r.md",
+                                  "board/decisions/d.md", ".worktrees/x/board/reviews/r.md", ".git/config"])
+def test_unnamed_agent_types_get_the_strictest_file_rules(root, agent, tail):
+    refused(tg.subagent_decide, call("Write", agent=agent, file_path=p(root, tail)), str(root))
+
+
+@pytest.mark.parametrize("agent", UNNAMED)
+def test_unnamed_agent_types_may_still_write_code_and_docs(root, agent, tmp_path):
+    for tail in ("tools/a.py", "docs/a.md", ".worktrees/x/tools/a.py"):
+        tg.subagent_decide(call("Write", agent=agent, file_path=p(root, tail)), str(root))
+    tg.subagent_decide(call("Write", agent=agent, file_path=str(tmp_path / "outside" / "a")), str(root))
+
+
+@pytest.mark.parametrize("agent", UNNAMED)
+@pytest.mark.parametrize("command", ["git merge x", "gh pr merge 3", "python tools/merge.py b", "cd w && git merge x",
+                                     "git push origin main", "git push --all", "git push origin HEAD:main",
+                                     "bash -c 'git push origin main'"])
+def test_unnamed_agent_types_never_merge_or_push_to_main(root, agent, command):
+    for tool in ("Bash", "PowerShell"):
+        refused(tg.subagent_decide, call(tool, agent=agent, command=command), str(root))
+
+
+@pytest.mark.parametrize("agent", UNNAMED)
+def test_unnamed_agent_types_may_run_ordinary_commands(root, agent):
+    for command in ("git status", "git push origin issue/x", "git commit -m x", "python -m pytest tools"):
+        tg.subagent_decide(call("Bash", agent=agent, command=command), str(root))
+
+
+def test_unnamed_rules_hold_when_the_integration_branch_is_not_main(root):
+    cfg = json.loads(json.dumps(CONFIG))
+    cfg["integration_branch"] = "trunk"
+    put_config(root, cfg)
+    refused(tg.subagent_decide, call("Bash", agent="made-up-type", command="git push origin trunk"), str(root))
+    refused(tg.subagent_decide, call("Bash", agent="made-up-type", command="git push origin main"), str(root))
 
 
 @pytest.mark.parametrize("entry", ["x", ["a"], {"no_write": 5}, {"no_write": [1]},
@@ -417,12 +477,20 @@ def test_missing_sub_agents_section_refuses(root):
     refused(tg.subagent_decide, call("Write", agent=W, file_path=p(root, "tools/a.py")), str(root))
 
 
-# -- the entry point ----------------------------------------------------------------------------------------------------
+# -- the entry point -------------------------------------------------------------------------------------------------
 
 def run(argv, hook, env):
     out, err = io.StringIO(), io.StringIO()
     code = tg.main(argv, hook if isinstance(hook, str) else json.dumps(hook), env, out, err)
     return code, out.getvalue(), err.getvalue()
+
+
+def test_subagent_entry_ignores_the_main_window_before_the_root_check(root, tmp_path):
+    code, out, err = run(["subagent"], call("Write", file_path=p(root, "tools/a.py")),
+                         {"CLAUDE_PROJECT_DIR": str(tmp_path / "outside")})
+    assert (code, out, err) == (0, "", "")
+    code, out, _ = run(["subagent"], call("Write", file_path="x", agent=W), {})
+    assert code == 0 and "CLAUDE_PROJECT_DIR" in out
 
 
 def test_main_allow_deny_and_crash(root):

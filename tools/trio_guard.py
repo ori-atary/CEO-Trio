@@ -32,6 +32,8 @@ import os
 import re
 import shlex
 import sys
+
+sys.dont_write_bytecode = True  # a hook must leave no __pycache__ in the checkout it guards
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -45,9 +47,14 @@ PATH_KEYS = ("file_path", "notebook_path")
 COMMAND_TOOLS = ("Bash", "PowerShell")
 AGENT_TOOLS = ("Agent", "Task")
 MESSAGE_TOOLS = ("SendMessage",)
-REVIEWER_GIT_REFUSED = ("commit", "push", "merge", "rebase", "cherry-pick", "am", "revert")
+REVIEWER_GIT_REFUSED = ("commit", "push", "merge", "rebase", "cherry-pick", "am", "revert",
+                        "checkout", "reset", "switch", "restore", "stash", "clean")
+# An agent_type that trio.json does not name (general-purpose, a made-up type) gets the strictest rules: no
+# governing or CEO-gated write, no record folders, no merge, no push to the integration branch.
+UNNAMED_AGENT = {"no_write": ["governing", "ceo_gated"], "no_merge": True, "no_push_to": ["main"]}
 SHELLS = ("bash", "sh", "zsh", "dash", "pwsh", "powershell", "cmd", "eval")
-WRAPPERS = ("command", "env", "sudo", "nohup", "time", "exec")
+WRAPPERS = ("command", "env", "sudo", "nohup", "time", "exec", "if", "then", "do", "else", "elif", "while", "until",
+            "{", "!")
 GIT_OPTIONS_WITH_ARG = ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env")
 SEAT_READ_TRIES = 5
 _MERGE_TOOL = re.compile(r"(?<![\w.-])merge\.py(?![\w])")
@@ -272,9 +279,11 @@ def role_decide(role, hook, root):
         rel = _rel(tool_input, root)
         if rel is None:
             return  # outside the repository (memory, scratch): not the repository's allowlist
-        if _class_of(rel, config) in ("governing", "ceo_gated"):
-            raise Refuse("%s is a %s path: it changes only in a /trio window the CEO opens (I6)"
-                         % (rel, _class_of(rel, config)))
+        cls = _class_of(rel, config)
+        if cls == "governing":
+            raise Refuse("%s is a governing path: it changes only in a /trio window the CEO opens (I6)" % rel)
+        if cls == "ceo_gated":
+            raise Refuse("%s is a CEO-gated path: it changes only on a branch with the CEO's recorded go (I6)" % rel)
         if not tp.match_any(rel, allow, exact=True):
             raise Refuse("%s is not on the write allowlist of %s (exact case); code goes through a worker (I1, I2)"
                          % (rel, role))
@@ -328,7 +337,7 @@ def subagent_decide(hook, root):
     config = _config(root)
     entry = _entry(config, agent)
     if entry is None:
-        return  # an agent type the config does not name
+        entry = UNNAMED_AGENT  # a type the config does not name gets the most restrictive rules
     if kind == "file":
         rel = _rel(tool_input, root)
         if entry.get("write_only_outside_repo") is True and rel is not None:
@@ -375,6 +384,8 @@ def main(argv, stdin_text, env, out, err):
         hook = json.loads(stdin_text)
         if not isinstance(hook, dict):
             raise ValueError("hook input is not a JSON object")
+        if argv[0] == "subagent" and not hook.get("agent_type"):
+            return 0  # the main window: not the sub-agent guard's business
         root = env.get("CLAUDE_PROJECT_DIR")
         if not root:
             raise Refuse("CLAUDE_PROJECT_DIR is not set, so the guard cannot find the main checkout")
