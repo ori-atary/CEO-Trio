@@ -868,3 +868,110 @@ def test_the_name_rule_reason_says_it_covers_the_shell_wherever_the_file_is(root
     target = str(tmp_path / "outside" / "settings.local.json")
     reason = refused(tg.role_decide, "ceo-trio-tl", call("Bash", command="echo x > " + target), str(root))
     assert "wherever it is" in reason and "file tool" in reason and "/trio window" in reason
+
+
+# -- lane N6-tail: mv sources, the cwd note, delimiters, sed scripts, New-Item -Name, shell here-documents --------------
+
+MV_HONEST = ["mv /tmp/notes.md .", "mv /tmp/a.txt ./", "mv -f /tmp/a.txt .", "move C:/tmp/a.txt .",
+             "Move-Item -Path C:/tmp/a.txt -Destination .", "Move-Item C:/tmp/a.txt .", "mv tools/a.py tools/b.py",
+             "mv -t . /tmp/a.txt", "cd {work} && mv sub/helper.py ."]
+
+
+@pytest.mark.parametrize("command", MV_HONEST)
+def test_a_mv_destination_is_written_not_removed(root, command):
+    work = root / ".worktrees" / "w1"
+    (work / "sub").mkdir(parents=True, exist_ok=True)
+    command = command.format(work=str(work).replace("\\", "/"))
+    for tool in ("Bash", "PowerShell"):
+        tg.role_decide("ceo-trio-tl", call(tool, command=command, cwd=root), str(root))
+        tg.subagent_decide(call(tool, agent=W, command=command, cwd=root), str(root))
+    tg.subagent_decide(call("Bash", agent=W, command=command, cwd=work), str(root))
+
+
+def test_a_worker_may_move_a_file_into_a_ceo_gated_folder_it_does_not_replace(root):
+    tg.subagent_decide(call("Bash", agent=W, command="mv tools/a.py skills/trio/", cwd=root), str(root))
+
+
+@pytest.mark.parametrize("command", ["mv x .claude/", "mv x .claude/trio.json", "mv -t .claude x", "mv .claude/trio.json /tmp/y",
+                                     "move x .claude\\", "Move-Item x .claude\\", "Move-Item -Path x -Destination .claude/",
+                                     "Move-Item -Path .claude/trio.json -Destination C:/tmp/y", "mv skills/trio /tmp/t"])
+def test_a_mv_into_or_out_of_a_protected_path_is_still_refused(root, command):
+    cfg = json.loads(json.dumps(CONFIG))
+    cfg["sub_agents"][W]["no_write"] = ["governing", "ceo_gated"]
+    put_config(root, cfg)
+    for tool in ("Bash", "PowerShell"):
+        refused(tg.role_decide, "ceo-trio-tl", call(tool, command=command, cwd=root), str(root))
+        refused(tg.subagent_decide, call(tool, agent=W, command=command, cwd=root), str(root))
+
+
+def test_a_refused_relative_name_says_how_it_was_read(root):
+    reason = refused(tg.subagent_decide, call("Bash", agent=W, command="cd /tmp/s && echo x > .claude/trio.json",
+                                              cwd=root), str(root))
+    assert "relative" in reason and "session folder" in reason and str(root) in reason
+    assert "`cd`" in reason and "full path" in reason and "scratch" in reason
+    reason = refused(tg.subagent_decide, call("Bash", agent=W, command="rm -rf .", cwd=root), str(root))
+    assert "session folder" in reason
+
+
+def test_a_refused_full_path_has_no_relative_note(root):
+    reason = refused(tg.subagent_decide, call("Bash", agent=W, command="echo x > " + p(root, ".claude/trio.json"),
+                                              cwd=root), str(root))
+    assert "session folder" not in reason
+
+
+@pytest.mark.parametrize("command", ["cat > n.md <<'END-NOTE'\necho x > .claude/trio.json\nEND-NOTE",
+                                     "cat > n.md <<END-NOTE\necho x > .claude/trio.json\nEND-NOTE\ngit status",
+                                     "cat > n.md <<-'E.OF'\n\techo x > .claude/trio.json\n\tE.OF",
+                                     "cat > n.md <<\"__x\"\n> CLAUDE.md\n__x"])
+def test_here_document_delimiters_may_hold_a_dash_or_a_dot(root, command):
+    tg.subagent_decide(call("Bash", agent=W, command=command, cwd=root), str(root))
+
+
+def test_a_command_after_a_dashed_delimiter_is_read(root):
+    refused(tg.subagent_decide, call("Bash", agent=W, command="cat <<END-NOTE\nx\nEND-NOTE\necho x > .claude/trio.json",
+                                     cwd=root), str(root))
+
+
+@pytest.mark.parametrize("command", ["sed -i 's~a/b~c~g' board/BACKLOG.md", "sed -i 's/a/b/' tools/a.py",
+                                     "sed -i -e 's~a~b~' tools/a.py", "sed -ni 's/CLAUDE.md/x/p' docs/a.md",
+                                     "sed -i.bak '/.claude/d' tools/a.py", "sed -i -f /tmp/script.sed tools/a.py",
+                                     "sed --in-place --expression='s~a~b~' tools/a.py"])
+def test_a_sed_script_is_not_read_as_a_file(root, command):
+    tg.subagent_decide(call("Bash", agent=W, command=command, cwd=root), str(root))
+
+
+@pytest.mark.parametrize("command", ["sed -i 's/a/b/' .claude/trio.json", "sed -i -e 's~a~b~' .claude/trio.json",
+                                     "sed -ie 's/a/b/' .claude/trio.json", "sed -i -f /tmp/s.sed .claude/trio.json",
+                                     "sed --in-place --expression=s/a/b/ .claude/trio.json",
+                                     "sed -i 's/a/b/' tools/a.py .claude/trio.json"])
+def test_a_sed_in_place_on_a_protected_file_is_still_refused(root, command):
+    refused(tg.subagent_decide, call("Bash", agent=W, command=command, cwd=root), str(root))
+
+
+@pytest.mark.parametrize("command", ["New-Item -Path . -Name CLAUDE.md", "New-Item -Path .claude -Name trio.json -ItemType File",
+                                     "ni -Path .claude -Name x.json", "New-Item -Path . -Name '.claude'",
+                                     "Push-Location .claude; Set-Content trio.json x",
+                                     "Push-Location .claude; New-Item -Name trio.json"])
+def test_new_item_name_and_push_location_are_read(root, command):
+    refused(tg.role_decide, "ceo-trio-tl", call("PowerShell", command=command, cwd=root), str(root))
+
+
+def test_new_item_with_a_name_in_an_unprotected_place_passes(root):
+    for command in ("New-Item -Path tools -Name a.py", "New-Item -Path C:/tmp -Name CLAUDE.md",
+                    "New-Item -Name a.txt", "Push-Location tools; Set-Content a.py x"):
+        tg.role_decide("ceo-trio-tl", call("PowerShell", command=command, cwd=root), str(root))
+
+
+@pytest.mark.parametrize("command", ["bash <<'EOF'\necho x > .claude/trio.json\nEOF",
+                                     "cat <<EOF | sh\ntee .claude/settings.json\nEOF",
+                                     "sh -s <<'EOF'\ncp /tmp/a .claude/x.json\nEOF",
+                                     "pwsh -Command - <<'EOF'\nSet-Content .claude/trio.json x\nEOF",
+                                     "bash <<EOF\nrm .claude/trio.json\nEOF"])
+def test_a_here_document_fed_to_a_shell_is_read_as_commands(root, command):
+    refused(tg.role_decide, "ceo-trio-tl", call("Bash", command=command, cwd=root), str(root))
+    refused(tg.subagent_decide, call("Bash", agent=W, command=command, cwd=root), str(root))
+
+
+def test_a_here_document_fed_to_a_shell_with_honest_commands_passes(root):
+    tg.role_decide("ceo-trio-tl", call("Bash", command="bash <<'EOF'\necho hi > /tmp/x\ncat .claude/trio.json\nEOF",
+                                       cwd=root), str(root))
