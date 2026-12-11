@@ -93,14 +93,18 @@ name check; a rehearsal in a copy of the repository has passed.
 4. **The TL freezes `main`,** runs the rename script on that head and has the result reviewed.
 5. **The CEO opens the governance window,** with `/trio`, while that command still exists. Then **the TL merges
    the rename,** with the CEO's go on the CEO-gated files, hands over, and its window closes.
-6. **The governance window** applies one governing patch: the names under `.claude/`, the seat folder's move,
-   the interpreter variable, and the guards, armed once under the new names. It runs the installer, so that
-   `/atrio` exists on the machine, and sets the remote's new address. `/atrio` then runs in that window if Claude
-   Code picks the new skill up there, and otherwise in one fresh window; the rehearsal tries both.
-7. **Checks, with no role window open:** the tests, the name check, the installer's dry run reporting no change,
+6. **The governance window runs the installer,** so that `/atrio` exists on the machine. A project that has a
+   seat folder moves it to its new place first (`.claude/trio/seats` to `.claude/atrio/seats`); this repository
+   has none until the guards are armed.
+7. **`/atrio` is made available.** It is typed in the governance window. If Claude Code does not find it there,
+   `/reload-skills` is typed and then `/atrio` again; failing that, the CEO opens one fresh window for it. Which
+   of the three was needed is recorded at the cut-over, with the Claude Code version.
+8. **That window applies one governing patch:** the names under `.claude/`, the interpreter variable, and the
+   guards, armed once under the new names. It then runs the guard's live test and sets the remote's new address.
+9. **Checks, with no role window open:** the tests, the name check, the installer's dry run reporting no change,
    and one headless boot of each role command in the rehearsal copy.
-8. **The folder on this machine** is renamed (below).
-9. **The CEO opens three windows** and types `/atrio-cto`, `/atrio-architect` and `/atrio-tl`.
+10. **The folder on this machine** is renamed (below).
+11. **The CEO opens three windows** and types `/atrio-cto`, `/atrio-architect` and `/atrio-tl`.
 
 **Why every role window closes first.** A window keeps the role name it booted with. After the rename the gauge and
 the guard no longer know that name: the gauge goes silent in that window, and an armed guard refuses it everything.
@@ -124,12 +128,14 @@ The standard takes a project's name from its folder, so the folder follows the r
 
 No role window is open during any of this.
 
-**The cut-over, steps 5 and 6.** The order matters once the guards are armed: the settings file names the guard's
+**The cut-over, steps 5 to 8.** The order matters once the guards are armed: the settings file names the guard's
 script, and if the script's name goes back while the settings still name the new one, every call in the project is
 refused.
 1. The CEO's window takes the governing patch out first. That also switches the guards off.
 2. The rename's merge is reverted.
 3. The installer is run once in the reverted checkout.
+4. What git does not track goes back by hand, since a revert does not reach it: the interpreter variable in the
+   local settings file, and the seat folder if it was moved.
 
 The GitHub rename can stay; the old address redirects.
 
