@@ -8,6 +8,7 @@ deterministic and idempotent: a second run changes nothing. History paths and th
 Governing files (.claude/**) are never written into the checkout: their changes go to the patch file for lane N3.
 """
 import argparse
+import datetime
 import difflib
 import os
 import re
@@ -32,6 +33,9 @@ def plan(repo, nm):
         full = Path(repo) / path
         if not full.exists():
             continue
+        if lib.file_kind(full) == "bad":
+            raise UnreadableFile("%s is tracked, is not UTF-8 text and holds no NUL byte: the script cannot convert it. "
+                                 "Convert it to UTF-8 or list it in the map's exempt paths, then run again." % path)
         text = lib.read_text(full)
         new_text = lib.transform_text(text, nm, path) if text is not None else None
         new_path = lib.transform_path(path, nm)
@@ -41,6 +45,10 @@ def plan(repo, nm):
                             "review": review_lines(text, new_text)})
     check_destinations(repo, changes)
     return changes
+
+
+class UnreadableFile(Exception):
+    pass
 
 
 ON_PURPOSE = re.compile(r"\bold\b|\bformerly\b|generation|migrat", re.I)
@@ -127,13 +135,24 @@ def main(argv=None):
     args = ap.parse_args(argv)
     nm = lib.NameMap.load(args.map)
     if args.in_force is not None:
-        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", args.in_force):
-            print("error: --in-force wants a date as yyyy-mm-dd", file=sys.stderr)
+        try:
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", args.in_force):
+                raise ValueError(args.in_force)
+            datetime.date.fromisoformat(args.in_force)
+        except ValueError:
+            print("error: --in-force wants a real date as yyyy-mm-dd, not %r" % args.in_force, file=sys.stderr)
             return 2
         nm.params["in_force"] = args.in_force
     repo = Path(args.repo).resolve()
+    if args.patch_out and Path(args.patch_out).resolve().is_relative_to(repo):
+        print("error: --patch-out %s is inside the repository: the patch holds the governing changes and must not be "
+              "tracked or committed by accident; give a path outside it" % args.patch_out, file=sys.stderr)
+        return 2
     try:
         changes = plan(repo, nm)
+    except (lib.KeepRegionError, UnreadableFile) as e:
+        print("error: %s" % e, file=sys.stderr)
+        return 2
     except lib.MissingParam as e:
         print("error: the map's version rule fires here and needs --%s <yyyy-mm-dd>" % str(e).replace("_", "-"),
               file=sys.stderr)
@@ -141,8 +160,6 @@ def main(argv=None):
     own = [c for c in changes if not c["governing"]]
     gov = [c for c in changes if c["governing"]]
     patch_out = args.patch_out or DEFAULT_PATCH
-    if gov and Path(patch_out).resolve().is_relative_to(repo) and not args.dry_run:
-        print("note: the patch is written inside the repository: %s" % patch_out, file=sys.stderr)
     if not args.dry_run:
         apply_changes(repo, own)
         if gov:

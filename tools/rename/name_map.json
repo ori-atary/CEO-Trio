@@ -2,8 +2,8 @@
   "_about": "The ATRIO rename map (brief ceo-trio-20261211-4, lane N2a). Read by rename.py (the script) and test_name_check.py (the name check). Rules run in order, on one line at a time. Casing (CEO ruling, board/decisions/2026-12-11-atrio-casing.md): ATRIO for the brand, the standard's name and titles; atrio for identifiers; ATRIO_ only as the prefix of an environment variable (ruling cto/6); no mixed form.",
   "history_paths": [
     {
-      "glob": "board/briefs/ceo-trio-*",
-      "reason": "past briefs and their folders: the brief id is the name"
+      "regex": "^board/briefs/ceo-trio-\\d{8}-\\d+(?:[./]|$)",
+      "reason": "past briefs and their folders: a real brief id is the name (a template such as ceo-trio-<yyyymmdd>-<n> is not history)"
     },
     {
       "glob": "board/reviews/**",
@@ -12,10 +12,6 @@
     {
       "glob": "board/decisions/**",
       "reason": "past rulings"
-    },
-    {
-      "glob": "docs/consults/ceo-trio-*",
-      "reason": "past consults, named by their brief id"
     },
     {
       "glob": "docs/consults/**",
@@ -47,12 +43,12 @@
       "reason": "an old brief id: history"
     },
     {
-      "pattern": "issue[/-]ceo-trio-[A-Za-z0-9._/-]*",
-      "reason": "an old branch name or the review file named after it: history"
+      "pattern": "issue[/-]ceo-trio-\\d{8}-\\d+[A-Za-z0-9._/-]*",
+      "reason": "an old branch name, or the review file named after it, with a real brief id: history (a template such as issue/ceo-trio-<slug> is not)"
     },
     {
-      "pattern": "(?:board/(?:briefs|reviews|decisions)|docs/consults)/[A-Za-z0-9._/-]*ceo-trio-[A-Za-z0-9._-]*",
-      "reason": "a link into the history paths"
+      "pattern": "(?:board/(?:briefs|reviews|decisions)|docs/consults)/[A-Za-z0-9._/-]*ceo-trio-\\d{8}-\\d+[A-Za-z0-9._/-]*",
+      "reason": "a link into the history paths, by a real brief id"
     },
     {
       "pattern": "ceo-trio-test\\b",
@@ -78,9 +74,9 @@
   ],
   "kept_prose": [
     {
-      "pattern": "(?<![A-Za-z])(?:a|an|the|its|own|older|new|existing|first|no|agentic|your|their|my|this|each|one|project's|repository's)\\s+trio(?![A-Za-z_/\\\\-]|\\.[A-Za-z0-9])",
+      "pattern": "(?<![A-Za-z])(?:a|an|the|its|own|older|new|existing|first|no|agentic|your|their|my|this|each|one|project's|repository's)\\s+trio(?![A-Za-z_/\\\\-]|\\.[A-Za-z0-9]|\\s+guard)",
       "flags": "i",
-      "reason": "the plain word for the three roles (a project's trio, an older trio, The Agentic Trio): the CEO's ruling that 'trio' stays as a word"
+      "reason": "the plain word for the three roles (a project's trio, an older trio, The Agentic Trio): the CEO's ruling that 'trio' stays as a word. 'trio guard' is the tool's name, never the word"
     },
     {
       "pattern": "agentic-trio",
@@ -117,15 +113,21 @@
     },
     {
       "id": "repo-path",
-      "pattern": "(?<=[/\\\\])CEO-Trio|CEO-Trio(?=[/\\\\]|\\.git)|(?<=cd )CEO-Trio",
+      "pattern": "(?<=[/\\\\])CEO-Trio|CEO-Trio(?=[/\\\\]|\\.git|[_.][A-Za-z])|(?<=cd )CEO-Trio",
       "replace": "atrio",
-      "reason": "the repository as a path, a URL or a folder: an identifier"
+      "reason": "the repository as a path, a URL, a folder or a file name (CEO-Trio_LOGO.jpg): an identifier"
     },
     {
       "id": "plain-trio",
       "pattern": "(project's |repository's |its own |an? )CEO trio(?! standard)",
       "replace": "\\1trio",
       "reason": "'a project's CEO trio' is the plain word for the three roles, not the brand (the setup skill's description)"
+    },
+    {
+      "id": "camel-case",
+      "pattern": "CEOTrio(?![A-Za-z])",
+      "replace": "ATRIO",
+      "reason": "the camel-case form of the brand"
     },
     {
       "id": "the-ceo-trio",
@@ -308,8 +310,8 @@
         "skills/atrio/STANDARD.md"
       ],
       "pattern": "\\(v2\\.2, in force since \\d{4}-\\d{2}-\\d{2}\\)",
-      "replace": "(v2.3, in force since {in_force}; renamed, no rule changed)",
-      "reason": "CTO ruling cto/9: the rename sets the standard's version to v2.3 with 'renamed, no rule changed', and the TL's ruling that the cut-over passes its own date: the script's --in-force <yyyy-mm-dd> argument, required whenever this rule would fire. Idempotent: once the title says v2.3 the pattern no longer matches."
+      "replace": "(v2.3, in force since {in_force}; renamed; no rule changed)",
+      "reason": "CTO ruling cto/9: the rename sets the standard's version to v2.3 with 'renamed; no rule changed' (the CTO's wording, verbatim), and the TL's ruling that the cut-over passes its own date: the script's --in-force <yyyy-mm-dd> argument, required whenever this rule would fire. Idempotent: once the title says v2.3 the pattern no longer matches."
     },
     {
       "id": "adopting-standard-row",

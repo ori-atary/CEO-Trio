@@ -159,7 +159,7 @@ def test_a_projects_trio_stays_a_word():
 
 def test_standard_version_is_set_once(repo, tmp_path):
     title = "# The CEO trio standard (v2.2, in force since 2026-12-11)\n"
-    want = "# The ATRIO standard (v2.3, in force since 2027-01-02; renamed, no rule changed)\n"
+    want = "# The ATRIO standard (v2.3, in force since 2027-01-02; renamed; no rule changed)\n"
     NM.params["in_force"] = "2027-01-02"
     try:
         assert lib.transform_text(title, NM, "skills/trio/STANDARD.md") == want
@@ -311,3 +311,104 @@ def test_the_ceo_trio_takes_no_article():
 ])
 def test_transform_cases(old, new):
     assert lib.transform_text(old, NM) == new
+
+
+# ---------------------------------------------------------------- lane N2a-tail (review ded847fe)
+
+def _map_with(tmp_path, **extra):
+    import copy
+    import json
+    data = copy.deepcopy(NM.data)
+    for k, v in extra.items():
+        data[k] = data.get(k, []) + v
+    f = tmp_path / "map.json"
+    f.write_text(json.dumps(data), encoding="utf-8")
+    return f, lib.NameMap(data)
+
+
+REGION = [{"paths": ["x.md"], "from_pattern": "^BEGIN", "to_pattern": "^END", "reason": "test"}]
+
+
+def test_a_keep_region_without_its_end_stops_the_script_and_the_check(repo, tmp_path):
+    mapfile, nm = _map_with(tmp_path, keep_regions=REGION)
+    ok = "a trio\nBEGIN\nkept trio.json\nEND\nb\n"
+    assert lib.transform_text(ok, nm, "x.md") == "a trio\nBEGIN\nkept trio.json\nEND\nb\n"
+    broken = "BEGIN\nkept trio.json\nno end here\n"
+    with pytest.raises(lib.KeepRegionError):
+        lib.transform_text(broken, nm, "x.md")
+    with pytest.raises(lib.KeepRegionError):
+        list(lib.text_violations(broken, nm, "x.md"))
+    (repo / "x.md").write_text(broken)
+    git(repo, "add", "x.md")
+    before = snapshot(repo)
+    assert rn.main(["--repo", str(repo), "--map", str(mapfile), "--patch-out", str(tmp_path / "g.patch")]) == 2
+    assert snapshot(repo) == before and not (tmp_path / "g.patch").exists()
+
+
+def test_history_needs_a_real_brief_id(tmp_path):
+    assert lib.is_history("board/briefs/ceo-trio-20261211-4.md", NM)
+    assert lib.is_history("board/briefs/ceo-trio-20261211-4/lanes.md", NM)
+    assert not lib.is_history("board/briefs/ceo-trio-<yyyymmdd>-<n>.md", NM)
+    assert not lib.is_history("board/briefs/ceo-trio-notes.md", NM)
+    # board/** is exempt as a whole (its owners convert it), so a template there is untouched either way;
+    # a template path elsewhere is renamed
+    assert lib.transform_path("board/briefs/ceo-trio-<yyyymmdd>-<n>.md", NM) == "board/briefs/ceo-trio-<yyyymmdd>-<n>.md"
+    assert lib.transform_path("docs/ceo-trio-<yyyymmdd>-<n>.md", NM) == "docs/atrio-<yyyymmdd>-<n>.md"
+    assert lib.transform_text("see issue/ceo-trio-<slug> and issue/ceo-trio-20261211-4-x\n", NM) == \
+        "see issue/atrio-<slug> and issue/ceo-trio-20261211-4-x\n"
+    assert lib.transform_text("see board/briefs/ceo-trio-<id>.md\n", NM) == "see board/briefs/atrio-<id>.md\n"
+    assert list(lib.text_violations("issue/ceo-trio-<slug>", NM))
+    assert not list(lib.text_violations("issue/ceo-trio-20261211-4-x board/briefs/ceo-trio-20261211-4/a.md", NM))
+
+
+def test_a_logo_file_name_maps_to_atrio():
+    assert lib.transform_path("CEO-Trio_LOGO.jpg", NM) == "atrio_LOGO.jpg"
+    assert lib.transform_text("see CEO-Trio.png and CEO-Trio_x", NM) == "see atrio.png and atrio_x"
+    assert lib.transform_text("It is CEO-Trio. Next", NM) == "It is ATRIO. Next"
+
+
+@pytest.mark.parametrize("text", ["MyTrio", "the CEOTrioGuard", "x.Trio", "the trio guard: refused", "a trio guard"])
+def test_more_old_forms_are_flagged(text):
+    assert list(lib.text_violations(text, NM)), text
+
+
+@pytest.mark.parametrize("text", ["import ATRIO", "from ATRIO import x", "ATRIO = 1", "ATRIO()", "skill: ATRIO", "[ATRIO]",
+                                  "role: ATRIO"])
+def test_more_upper_case_identifier_forms_are_flagged(text):
+    assert list(lib.text_violations(text, NM)), text
+
+
+@pytest.mark.parametrize("text", ["[ATRIO](docs/x.md)", "ATRIO (the standard)", "Note: ATRIO is a name", "A project's trio."])
+def test_these_still_pass(text):
+    assert not list(lib.text_violations(text, NM)), text
+
+
+def test_camel_case_brand_is_renamed():
+    assert lib.transform_text("the CEOTrio page", NM) == "the ATRIO page"
+
+
+def test_patch_out_inside_the_repo_is_refused(repo):
+    before = snapshot(repo)
+    assert rn.main(["--repo", str(repo), "--patch-out", str(repo / "g.patch")]) == 2
+    assert snapshot(repo) == before and not (repo / "g.patch").exists()
+
+
+@pytest.mark.parametrize("bad", ["2026-13-45", "2026-02-30", "20261211", "2026-1-1", "soon"])
+def test_in_force_must_be_a_real_date(repo, tmp_path, bad):
+    (repo / "skills" / "trio" / "STANDARD.md").write_text("# The CEO trio standard (v2.2, in force since 2026-12-11)\n")
+    git(repo, "add", "-A")
+    assert rn.main(["--repo", str(repo), "--in-force", bad, "--patch-out", str(tmp_path / "g.patch")]) == 2
+    assert (repo / "skills" / "trio" / "STANDARD.md").exists()
+
+
+def test_a_non_utf8_file_is_a_problem_not_a_silent_skip(repo, tmp_path):
+    (repo / "docs" / "latin.md").write_bytes(b"caf\xe9 trio_guard\n")
+    (repo / "docs" / "pic.bin").write_bytes(b"\x00\x01trio\xff")
+    git(repo, "add", "-A")
+    before = snapshot(repo)
+    assert rn.main(["--repo", str(repo), "--patch-out", str(tmp_path / "g.patch")]) == 2
+    assert snapshot(repo) == before  # nothing written
+    assert lib.file_kind(repo / "docs" / "latin.md") == "bad" and lib.file_kind(repo / "docs" / "pic.bin") == "binary"
+    bad = lib.check_repo(repo, lib.NameMap.load())
+    assert any("docs/latin.md: not UTF-8 text" in b for b in bad)
+    assert not any("pic.bin" in b for b in bad)  # a binary file is not text: only its name is checked

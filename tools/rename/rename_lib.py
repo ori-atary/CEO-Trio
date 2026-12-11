@@ -24,7 +24,8 @@ def _flags(spec):
 class NameMap:
     def __init__(self, data):
         self.data = data
-        self.history = [h["glob"] for h in data["history_paths"]]
+        self.history = [h["glob"] for h in data["history_paths"] if "glob" in h]
+        self.history_re = [re.compile(h["regex"]) for h in data["history_paths"] if "regex" in h]
         self.tools = [t["glob"] for t in data["exempt_paths"]]
         self.sections = data.get("record_sections", [])
         self.path_rules = [(r["paths"], re.compile(r["pattern"]), r["replace"]) for r in data.get("path_rules", [])]
@@ -61,7 +62,7 @@ def _glob_match(path, glob):
 
 
 def is_history(path, nm):
-    return any(_glob_match(path, g) for g in nm.history)
+    return any(_glob_match(path, g) for g in nm.history) or any(r.search(path) for r in nm.history_re)
 
 
 def is_tool(path, nm):
@@ -104,13 +105,18 @@ def record_lines(path, lines, nm):
         if path not in paths:
             continue
         on = False
+        start_line = 0
         for i, line in enumerate(lines):
             if not on and start_pat.search(line):
                 on = True
+                start_line = i + 1
             if on:
                 keep.add(i)
                 if end_pat and end_pat.search(line):
                     on = False
+        if on and end_pat:
+            raise KeepRegionError("%s: a keep region started at line %d and its end /%s/ was not found: the rest of the "
+                                  "file would be exempted unread" % (path, start_line, end_pat.pattern))
     for sec in nm.sections:
         if path not in sec["paths"]:
             continue
@@ -133,6 +139,10 @@ def record_lines(path, lines, nm):
 def keep_line(path, body, nm):
     """True for a line the map keeps by an anchor (keep_lines), keyed on the line's own text."""
     return bool(path) and any(path in paths and pat.search(body) for paths, pat in nm.keep_lines)
+
+
+class KeepRegionError(Exception):
+    """A keep region started and its end was not found: nothing may be exempted silently."""
 
 
 class MissingParam(Exception):
@@ -213,6 +223,21 @@ def tracked_files(repo):
     return [p for p in r.stdout.decode("utf-8").split("\0") if p]
 
 
+def file_kind(path):
+    """'text' (UTF-8), 'binary' (holds a NUL byte) or 'bad' (not UTF-8 and not binary: it cannot be read as text)."""
+    try:
+        data = Path(path).read_bytes()
+    except OSError:
+        return "missing"
+    if b"\0" in data:
+        return "binary"
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError:
+        return "bad"
+    return "text"
+
+
 def read_text(path):
     """Return the file's text, or None when it is not UTF-8 text."""
     try:
@@ -231,6 +256,8 @@ def read_text(path):
 
 _TRIO = re.compile(r"(?<![A-Za-z])trio(?![A-Za-z])", re.I)
 # any spelling of atrio as a word other than exactly "atrio" or "ATRIO" is a mixed form
+# camel case: CEOTrio, MyTrio (a capital T and lower-case rio after a letter)
+_CAMEL = re.compile(r"(?<=[A-Za-z])Trio(?![a-z])")
 _MIXED = re.compile(r"(?<![A-Za-z])(?!atrio(?![A-Za-z])|ATRIO(?![A-Za-z]))[Aa][Tt][Rr][Ii][Oo](?![A-Za-z])")
 
 
@@ -251,13 +278,18 @@ _UPPER_IDENT = re.compile(
     _UPPER_WORD + r"(?=[-/\\][A-Za-z0-9]|\.[A-Za-z]|_(?!" + _ENV_NAME[1:] + r"))"        # ATRIO-cto, ATRIO/x, ATRIO.txt, ATRIO_Py
     r"|(?<=[/\\.\-_])ATRIO(?![A-Za-z])"                                                  # /ATRIO, .claude/ATRIO, x-ATRIO
     r"|(?<=['\"`])ATRIO(?=['\"`])"                                                        # 'ATRIO', `ATRIO`
-    r"|(?<=name: )ATRIO(?![A-Za-z])|(?<=cd )ATRIO(?![A-Za-z])")                             # name: ATRIO, cd ATRIO
+    r"|(?<=name: )ATRIO(?![A-Za-z])|(?<=cd )ATRIO(?![A-Za-z])"                             # name: ATRIO, cd ATRIO
+    r"|(?<=skill: )ATRIO(?![A-Za-z])|(?<=role: )ATRIO(?![A-Za-z])|(?<=command: )ATRIO(?![A-Za-z])"
+    r"|(?<=import )ATRIO(?![A-Za-z])|(?<=from )ATRIO(?= import)"                           # import ATRIO, from ATRIO import
+    r"|(?<![A-Za-z])ATRIO(?= = |\()|(?<=\[)ATRIO(?=\](?!\())")                              # ATRIO = 1, ATRIO(), [ATRIO]
 _UPPER_PATH = re.compile(_UPPER_WORD)
 
 
 def _findings(masked, is_path=False):
     for m in _TRIO.finditer(masked):
         yield m.start(), "old name 'trio'"
+    for m in _CAMEL.finditer(masked):
+        yield m.start(), "camel-case form of the old name '%s'" % masked[max(0, m.start() - 3):m.end()]
     for m in _MIXED.finditer(masked):
         yield m.start(), "mixed-case form '%s'" % m.group(0)
     for m in (_UPPER_PATH if is_path else _UPPER_IDENT).finditer(masked):
@@ -311,6 +343,9 @@ def check_repo(repo, nm):
             continue
         for msg in path_violations(path, nm):
             bad.append("%s: path: %s" % (path, msg))
+        kind = file_kind(Path(repo) / path)
+        if kind == "bad":
+            bad.append("%s: not UTF-8 text: it cannot be checked, convert it or list it in the map" % path)
         text = read_text(Path(repo) / path)
         if text is None:
             continue
