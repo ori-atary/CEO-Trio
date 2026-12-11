@@ -230,6 +230,25 @@ def test_a_caught_fault_never_speaks_in_pre_compact_but_is_kept(h: H) -> None:
     assert 'ValueError' in h.state('S')['last_fault']['why']
 
 
+def test_status_names_the_fault_not_missing_hooks(h: H) -> None:
+    boot(h)
+    (h.tmp / 'proj' / '.claude' / 'roleopt.json').write_text(
+        json.dumps({'roles': {'demo-tl': {'hand_off_at': 'sixty'}}}), 'utf-8')
+    assert h.raw('prompt', 'S', 100_000, prompt='hello').returncode == 0
+    r = h.status('S')
+    assert r.returncode == 1 and 'ValueError' in r.stdout and 'no hook has run' not in r.stdout
+
+
+def test_state_lives_under_claude_config_dir_when_no_state_dir_is_set(h: H) -> None:
+    del h.env['ROLEOPT_STATE_DIR']
+    assert h.said('prompt', 'S', None, prompt='/demo-tl') == ''
+    assert (h.cfgdir / 'roleopt-state' / 'S.json').exists()
+    assert h.status('S').returncode in (0, 1)
+    h.env['ROLEOPT_STATE_DIR'] = str(h.tmp / 'state')  # the explicit folder still wins
+    assert h.said('prompt', 'T', None, prompt='/demo-tl') == ''
+    assert (h.tmp / 'state' / 'T.json').exists()
+
+
 def test_a_window_that_is_no_role_never_hears_a_fault(h: H) -> None:
     (h.tmp / 'proj' / '.claude' / 'roleopt.json').write_text(json.dumps({'usable_tokens': 'x', 'roles': {'demo-tl': {}}}), 'utf-8')
     assert h.raw('post-tool', 'N', 100_000).stdout == b''
@@ -247,8 +266,11 @@ def test_a_gauge_that_cannot_run_exits_one_never_two(h: H) -> None:
     # an unwritable state folder is a fault inside a role window: reported in context, exit 0
     (h.tmp / 'blocker').write_text('file, not a folder')
     h.env['ROLEOPT_STATE_DIR'] = str(h.tmp / 'blocker' / 'sub')
-    r = h.raw('post-tool', 'S', 10)
-    assert r.returncode in (0, 1) and r.returncode != 2
+    r = h.raw('prompt', 'S', 600_000, prompt='/demo-tl go')
+    assert r.returncode == 0
+    out = r.stdout.decode('utf-8')
+    line = json.loads(out)['hookSpecificOutput']['additionalContext'] if out.startswith('{') else out
+    assert '[roleopt demo-tl] context monitoring failed' in line and 'Work continues' in line
     # the script file missing is Python's own exit 2: the hook command turns it into 1
     r2 = subprocess.run([sys.executable, str(h.tmp / 'nowhere.py')], capture_output=True, check=False)
     assert r2.returncode == 2
@@ -363,3 +385,28 @@ def test_the_public_example_profile_section_is_read(h: H) -> None:
     boot(h)
     assert h.said('post-tool', 'S', 10) == ''
     assert h.state('S')['capacity'] == {'window': 1_000_000, 'compacts_at': 65, 'source': 'profile'}
+
+
+def _string_values(window: str, autocompact: str) -> str:
+    return json.dumps({'python': 'p', 'seats': {'tl': {'model': 'm', 'context_window': window,
+                                                       'autocompact': autocompact}}})
+
+
+def test_placeholders_in_the_profile_are_not_a_fault_and_use_the_legacy_numbers(h: H) -> None:
+    ph = '<tokens, set after a live run>'
+    h.set_profile(profile(_string_values(ph, ph)))
+    boot(h)
+    assert 'Start no long step' in h.said('post-tool', 'S', 545_000)  # 56 % of the legacy 967000
+    st = h.state('S')
+    assert st['capacity']['source'] == 'legacy' and st['capacity']['note'] == 'profile value not set'
+    assert 'last_fault' not in st
+    r = h.status('S')
+    assert 'profile value not set' in r.stdout and 'last fault' not in r.stdout.split('no fault')[0]
+
+
+def test_a_bad_profile_value_is_still_a_fault(h: H) -> None:
+    h.set_profile(profile(_string_values('sixty', '<tokens>')))
+    boot(h)
+    line = h.said('post-tool', 'S', 545_000)
+    assert 'context monitoring failed' in line and 'context_window' in line
+    assert 'last_fault' in h.state('S')

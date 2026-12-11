@@ -30,7 +30,7 @@ VOLATILE = {'handed_off_at'}
 def base_script(tmp: Path) -> Path:
     r = subprocess.run(['git', '-C', str(HERE), 'show', f'{BASE}:{BASE_PATH}'], capture_output=True, check=False)
     if r.returncode:
-        pytest.skip(f'base commit {BASE} not available here')
+        pytest.skip(f'differential test skipped: base commit {BASE} is not in this clone (no git history); fetch it to run')
     p = tmp / 'base' / 'roleopt_gauge.py'
     p.parent.mkdir()
     p.write_bytes(r.stdout)

@@ -83,8 +83,13 @@ def write_json(path: str, obj: Json) -> None:
         os.remove(tmp)
 
 
+def state_dir() -> str:
+    """ROLEOPT_STATE_DIR if set, else roleopt-state under the config folder (CLAUDE_CONFIG_DIR or ~/.claude)."""
+    return os.environ.get('ROLEOPT_STATE_DIR') or os.path.join(config_dir(), 'roleopt-state')
+
+
 def state_path(sid: str) -> str:
-    d = os.environ.get('ROLEOPT_STATE_DIR') or os.path.expanduser('~/.claude/roleopt-state')
+    d = state_dir()
     os.makedirs(d, exist_ok=True)
     return os.path.join(d, f'{sid}.json')
 
@@ -137,8 +142,13 @@ def _posint(v: Any) -> bool:
     return isinstance(v, int) and not isinstance(v, bool) and v > 0
 
 
-def capacity(cfg: Json, role: str) -> tuple[int, int, str, str | None]:
-    """(window tokens, compaction point in %, source, fault) for a role's window.
+def _unset(v: Any) -> bool:
+    """A missing key, or a placeholder such as "<tokens, set after a live run>": not set, not wrong."""
+    return v is None or (isinstance(v, str) and v.startswith('<') and v.endswith('>'))
+
+
+def capacity(cfg: Json, role: str) -> tuple[int, int, str, str | None, str | None]:
+    """(window tokens, compaction point in %, source, fault, note) for a role's window.
 
     The profile wins when it gives the seat's values; otherwise the project's own numbers apply
     (source 'legacy'). A fault is set when the profile was expected and could not be used: the
@@ -149,7 +159,7 @@ def capacity(cfg: Json, role: str) -> tuple[int, int, str, str | None]:
     legacy = (window, at, 'legacy')
     seat = seat_of(role)
     if seat is None:
-        return (*legacy, None)
+        return (*legacy, None, None)
     path = profile_path()
     try:
         with open(path, 'rb') as f:
@@ -157,30 +167,32 @@ def capacity(cfg: Json, role: str) -> tuple[int, int, str, str | None]:
     except FileNotFoundError:
         text = None
     except (OSError, ValueError) as e:
-        return (*legacy, f'the installation profile cannot be read ({type(e).__name__})')
+        return (*legacy, f'the installation profile cannot be read ({type(e).__name__})', None)
     expected = not cfg.get('usable_tokens')  # a project with no number of its own relies on the profile
     if text is None:
         why = 'the installation profile is missing'
-        return (*legacy, why if expected else None)
+        return (*legacy, why if expected else None, None)
     values, why = profile_block(text)
     if values is None:
         if why == 'no block':
-            return (*legacy, 'the installation profile has no values block' if expected else None)
-        return (*legacy, why)
+            return (*legacy, 'the installation profile has no values block' if expected else None, None)
+        return (*legacy, why, None)
     seats: Any = values.get('seats')
     entry: Any = cast(Json, seats).get(seat) if isinstance(seats, dict) else None
     if not isinstance(entry, dict):
-        return (*legacy, f'the installation profile has no values for the {seat} seat')
+        return (*legacy, f'the installation profile has no values for the {seat} seat', None)
     entry = cast(Json, entry)
     win: Any = entry.get('context_window')
+    if _unset(win):
+        return (*legacy, None, 'profile value not set')
     if not _posint(win):
-        return (*legacy, f'the {seat} seat has no valid context_window in the installation profile')
+        return (*legacy, f'the {seat} seat has no valid context_window in the installation profile', None)
     ac: Any = entry.get('autocompact')
-    if ac is None:
-        return win, at, 'profile', None
+    if _unset(ac):
+        return win, at, 'profile', None, None
     if not _posint(ac) or ac > win:
-        return (*legacy, f'the {seat} seat has an invalid autocompact in the installation profile')
-    return win, ac * 100 // win, 'profile', None
+        return (*legacy, f'the {seat} seat has an invalid autocompact in the installation profile', None)
+    return win, ac * 100 // win, 'profile', None, None
 
 
 def project_config(hook: Json) -> Json:
@@ -376,17 +388,26 @@ def report_fault(mode: str, hook: Json, exc: Exception) -> str | None:
         sid = str(hook.get('session_id') or '')
         if not sid or hook.get('agent_id') or not isinstance(project_config(hook).get('roles'), dict):
             return None
-        path = state_path(sid)
         why = f'{type(exc).__name__}: {exc}'
         words = str(hook.get('prompt') or '').split() if mode == 'prompt' else []
-        role = str(read_json(path).get('role') or (words[0][1:] if words and words[0].startswith('/') else ''))
+        from_prompt = words[0][1:] if words and words[0].startswith('/') else ''
+        try:
+            path = state_path(sid)
+            role = str(read_json(path).get('role') or from_prompt)
+        except Exception:  # the state folder cannot be made: the role can still be known from the prompt
+            path, role = '', from_prompt
         if not role or not isinstance(cast(Json, project_config(hook).get('roles')).get(role), dict):
             return None
         line = fault_line(role, why[:WHY_MAX], 'Context is not being watched in this window.')
         try:
-            with Lock(path + '.lock'):
+            if not path:
+                raise OSError('no state folder')
+            with Lock(path + '.lock') as held:
+                if not held:
+                    raise OSError('state busy')  # never write through a lock that was not taken: say it only
                 st = read_json(path)
                 st['role'] = st.get('role') or role
+                st.setdefault('seen', {})[mode] = time.time()  # so `status` shows the fault, not "no hook ran"
                 if not st.get('role'):
                     return None
                 say = mode != 'pre-compact' and st.get('fault_sig') != f'exc:{type(exc).__name__}'
@@ -465,11 +486,13 @@ def _run(mode: str, hook: Json, sid: str) -> str | None:
     if used is None:
         write_json(path, st)  # keeps the note that this hook ran
         return None
-    window, compacts_at, source, why = capacity(cfg, role)
+    window, compacts_at, source, why, note = capacity(cfg, role)
     pct = min(100, used * 100 // max(1, window))
     st['pct'] = pct
     st['reading'] = {'used': used, 'at': time.time()}
     st['capacity'] = {'window': window, 'compacts_at': compacts_at, 'source': source}
+    if note:
+        st['capacity']['note'] = note  # not a fault: `status` shows it
     text = None
     ftext = None
     if why:
@@ -524,7 +547,7 @@ def status(args: list[str]) -> int:
     sid = os.environ.get('CLAUDE_CODE_SESSION_ID') or ''
     given = next((a for a in args if not a.startswith('--')), '')
     if not sid and given:
-        d = os.environ.get('ROLEOPT_STATE_DIR') or os.path.expanduser('~/.claude/roleopt-state')
+        d = state_dir()
         hits = sorted(n for n in (os.listdir(d) if os.path.isdir(d) else []) if n.startswith(given)
                       and n.endswith('.json') and len(n) > len(given) + 5)
         sid = hits[0][:-5] if hits else ''
@@ -550,6 +573,7 @@ def status(args: list[str]) -> int:
     reading = (f'last reading {cast(Json, rd).get("used")} tokens {ago(cast(Json, rd).get("at"))}'
                if isinstance(rd, dict) else 'no reading yet')
     capacity_s = (f'capacity {cast(Json, cap).get("window")} tokens from {cast(Json, cap).get("source")}'
+                  + (f' ({cast(Json, cap).get("note")})' if isinstance(cap, dict) and cast(Json, cap).get('note') else '')
                   if isinstance(cap, dict) else 'capacity not yet known')
     bad: list[str] = []
     if 'prompt' not in seen:

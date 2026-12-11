@@ -39,7 +39,7 @@ main checkout; `<p>` is its folder name in lower case.
        - `SessionStart`, matcher `compact`, mode `session-start`.
      - **Each entry** has `"shell": "bash"`, `"timeout": 15`, and this command:
        ```
-       p=<PY>; [ -x "$p" ] || { echo "roleopt: interpreter $p not found" >&2; exit 1; }; "$p" -I "<absolute path of roleopt_gauge.py>" <mode> || exit 1
+       p="<PY>"; [ -x "$p" ] || { echo "roleopt: interpreter $p not found" >&2; exit 1; }; "$p" -I "<absolute path of roleopt_gauge.py>" <mode> || exit 1
        ```
        A failure leaves as exit 1, never 2 (an exit 2 from `UserPromptSubmit` rejects the prompt), so the harness shows
        its own hook-failed notice and the work goes on. The gauge itself says a caught fault in the window
