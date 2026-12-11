@@ -19,7 +19,7 @@ The gauge's percentage is `used tokens * 100 / context window`.
 
 The profile is `ceo-trio/LOCAL.md` under the Claude Code config folder: `CLAUDE_CONFIG_DIR` when set, else
 `~/.claude`. One function in the gauge resolves it. The gauge takes the first fenced `json` block under the heading
-`Installation profile values` (any heading level; the next heading of that level or above ends the section):
+`Values the tools read` (any heading level; the next heading of that level or above ends the section):
 
 ```json
 {"seats": {"tl": {"context_window": 1000000, "autocompact": 650000}}}

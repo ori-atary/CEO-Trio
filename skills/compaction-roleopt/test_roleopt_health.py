@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 
 SCRIPT = str(Path(__file__).resolve().parent / 'roleopt_gauge.py')
-HEADING = '## Installation profile values'
+HEADING = '## Values the tools read'
 
 
 def asst(used: int) -> str:
@@ -188,7 +188,7 @@ def test_the_heading_level_and_a_later_heading_end_the_section(h: H) -> None:
     h.set_profile(f'{HEADING}\n\n## Other\n\n```json\n{values()}\n```\n')
     boot(h)
     assert 'no complete json block' in h.said('post-tool', 'S', 100_000)
-    h.set_profile(f'### Installation profile values\r\n\r\n```json\r\n{values()}\r\n```\r\n')
+    h.set_profile(f'### Values the tools read\r\n\r\n```json\r\n{values()}\r\n```\r\n')
     boot(h, 'T')
     assert h.said('post-tool', 'T', 100_000) == ''
     assert h.state('T')['capacity']['source'] == 'profile'
@@ -330,3 +330,36 @@ def test_status_without_the_prompt_hook_means_the_hooks_are_not_installed(h: H) 
     (h.tmp / 'state' / 'S.json').write_text(json.dumps(st), 'utf-8')
     r = h.status('S')
     assert r.returncode == 1 and 'no prompt hook seen' in r.stdout
+
+
+EXAMPLE_SECTION = '''## Values the tools read
+
+The tools read the one `json` block under this heading, and nothing else in this file. Keep the heading as it is.
+Keep the block valid JSON: no comments, no trailing commas.
+
+- `python`: the full path of the interpreter every hook command uses.
+- `seats`: one entry per seat of the trio. `autocompact` goes into the launch line as `--autocompact`.
+
+```json
+{
+  "python": "<full path of the interpreter>",
+  "seats": {
+    "cto":       {"model": "<model id>", "context_window": 1000000, "autocompact": 650000},
+    "architect": {"model": "<model id>", "context_window": 1000000, "autocompact": 650000},
+    "tl":        {"model": "<model id>", "context_window": 1000000, "autocompact": 650000}
+  }
+}
+```
+
+## Launch lines
+
+Each seat's window is launched with its model and compaction value from the block above.
+'''
+
+
+def test_the_public_example_profile_section_is_read(h: H) -> None:
+    """A copy of the values section of skills/trio/LOCAL.example.md (lane I); no dependence on that branch."""
+    h.set_profile('# Local profile\n\nOwner and rules.\n\n' + EXAMPLE_SECTION)
+    boot(h)
+    assert h.said('post-tool', 'S', 10) == ''
+    assert h.state('S')['capacity'] == {'window': 1_000_000, 'compacts_at': 65, 'source': 'profile'}
