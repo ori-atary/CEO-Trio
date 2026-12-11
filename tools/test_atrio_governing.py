@@ -385,3 +385,53 @@ def test_each_hook_command_runs_through_bash_with_the_variable_set_and_fails_clo
                                 env=dict(base, TRIO_PY=sys.executable))
         assert denied.returncode == 0 and b'"permissionDecision": "deny"' in denied.stdout
         assert b"settings.local.json" in denied.stdout
+
+
+# -- the text allowed in CEO-gated, governing and instruction files (the CEO's ruling on invisible text) --------------------
+
+def _allowed():
+    spec = CONFIG["allowed_text"]
+    assert set(spec) == {"ranges", "chars", "cr_before_lf"}
+    assert spec["cr_before_lf"] is True
+    allowed = set()
+    for low, high in spec["ranges"]:
+        assert re.fullmatch(r"[0-9A-F]{4}", low) and re.fullmatch(r"[0-9A-F]{4}", high)
+        allowed.update(range(int(low, 16), int(high, 16) + 1))
+    for char in spec["chars"]:
+        assert re.fullmatch(r"[0-9A-F]{4}", char)
+        allowed.add(int(char, 16))
+    return allowed
+
+
+def test_allowed_text_is_the_rulings_set():
+    allowed = _allowed()
+    assert CONFIG["allowed_text"]["ranges"] == [["0020", "007E"]]
+    assert sorted(CONFIG["allowed_text"]["chars"]) == sorted(["0009", "000A", "00A7", "2026", "2260", "2192"])
+    assert 0x7F not in allowed and 0x0D not in allowed and 0x2014 not in allowed and 0xFEFF not in allowed
+
+
+def _governed_files():
+    import fnmatch
+    listing = subprocess.run(["git", "ls-files", "-z"], cwd=str(REPO), capture_output=True, timeout=60).stdout
+    for name in listing.decode("utf-8").split("\0"):
+        parts = name.split("/")
+        if not name:
+            continue
+        if (".claude" in parts or parts[-1] in (".mcp.json", ".worktreeinclude", ".gitattributes", "CLAUDE.md",
+                                                "CLAUDE.local.md", "AGENTS.md", "LICENSE")
+                or name == "skills/trio/STANDARD.md" or fnmatch.fnmatch(name, "skills/*/SKILL.md")):
+            yield name
+
+
+def test_every_governed_file_holds_only_allowed_text():
+    allowed = _allowed()
+    checked = 0
+    for name in _governed_files():
+        path = REPO / name
+        if not path.is_file():
+            continue
+        text = path.read_bytes().decode("utf-8").replace("\r\n", "\n")
+        bad = sorted({"U+%04X" % ord(c) for c in text if ord(c) not in allowed and c != "\n"})
+        assert not bad, (name, bad)
+        checked += 1
+    assert checked >= 15
