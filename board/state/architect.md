@@ -4,25 +4,9 @@ Written only by the Architect, rewritten in place at each hand-over (STANDARD §
 name a file outside the repository by a placeholder, never a machine path.
 
 ## Decisions and where each is recorded
-- 2026-12-11: findings A1 to A3 from the first boot, ruled by the CTO and folded into backlog items 9, 3 and 4
-  (`board/BACKLOG.md`).
-- 2026-12-11: the answer to the TL's consult `ceo-trio-20261211-1/3`, all seven questions:
-  `docs/consults/ceo-trio-20261211-1-3.md`. It is advice; the TL decides inside its brief.
-- 2026-12-11: findings A4 to A6 from that answer, accepted by the CTO as advised: scope message
-  `ceo-trio-20261211-1/4` in the brief. The `CLAUDE.md` line of A6 waits for the CEO's go.
-- 2026-12-11: lane 0 merged (the CEO's two additions to the standard). No doc under `docs/` restates that text, so
-  none needed a fix. Its go record names the branch and the last commit that touched the standard, as §7 of the
-  consult answer asks.
-
-- 2026-12-11: the answer to consult `ceo-trio-20261211-1/6` (where the path module strips a worktree prefix):
-  `docs/consults/ceo-trio-20261211-1-6.md`. The TL adopted it with both riders.
-- 2026-12-11: lane B merged. `docs/seat-files.md` (written in the lane) was read against the merged gauge and is
-  true; one consequence was added to it (only a typed prompt claims). Lane B's live-test facts are in
-  `docs/harness-facts.md`.
-- 2026-12-11: backlog item 10 done: `docs/standard-vs-readme.md` lists eight gaps between the README (the CEO's
-  vision) and the standard, five of them for the CEO to decide. The CTO carries them to the CEO.
-- 2026-12-11: finding A7 accepted by the CTO: item 9 became a page under `docs/`, written as `docs/adopting.md`.
-  The CTO takes gaps 1 to 3 of item 10 to the CEO now; gap 4 waits for item 7's brief; the rest stand as advised.
+- 2026-12-11: findings A1 to A7 were ruled by the CTO and folded into the backlog and `docs/adopting.md`.
+- 2026-12-11: consults `ceo-trio-20261211-1/3` and `/6` are answered in `docs/consults/`; lanes 0 and B merged
+  and their docs were read true; backlog item 10 is `docs/standard-vs-readme.md` (gaps for the CEO).
 - 2026-12-11: brief `ceo-trio-20261211-2` (public adoption readiness) read, with the CEO's own brief beside it. The
   standard is frozen: a contradiction or defect found in it goes to the CTO as one page with a recommendation.
   Supported platforms: Windows 11, and Linux in WSL. The guard review bar is recorded in
@@ -81,6 +65,7 @@ name a file outside the repository by a placeholder, never a machine path.
 ## Messages received, not yet handled
 
 ## Messages sent, not yet acknowledged
+- `ceo-trio-20261211-4/architect/2` to the CTO: the README draft is ready for the CEO. Sent, not yet acked.
 
 ## Message ids handled since the last hand-over
 - `ceo-trio-20261211-1/3` (the TL's consult): answered by file and acked.
@@ -91,6 +76,9 @@ name a file outside the repository by a placeholder, never a machine path.
 - `ceo-trio-20261211-4/cto/1` (the rename's discovery and migration design): answered by file and acked.
 - `ceo-trio-20261211-4/cto/2` (the CTO adopts the answer; A9 and A10 ranked): acked.
 - `ceo-trio-20261211-2/tl/24` (how to verify persistence, lane P): answered by file and acked.
+- The CTO's notes on brief 4 (the early GitHub rename, rename before arming, the casing rule): applied; they
+  asked for no reply.
+- The TL's hand-off of lane N4: answered as `ceo-trio-20261211-4/architect/1`, which the TL acked.
 - The CTO's check-in and its rulings on A1 to A3 (no ids; not consequential messages).
 
 ## Messages drafted, not sent
