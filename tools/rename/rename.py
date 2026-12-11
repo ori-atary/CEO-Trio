@@ -43,7 +43,7 @@ def plan(repo, nm):
     return changes
 
 
-ON_PURPOSE = re.compile(r"old|formerly|generation|migrat", re.I)
+ON_PURPOSE = re.compile(r"\bold\b|\bformerly\b|generation|migrat", re.I)
 
 
 def review_lines(old_text, new_text):
