@@ -86,10 +86,12 @@ name check; a rehearsal in a copy of the repository has passed.
 2. **Quiet point.** No lane in flight, no sub-agent running, every branch pushed, the open worktrees removed.
 3. **The CTO and the Architect hand over to a new window,** and their windows close.
 4. **The TL freezes `main`,** runs the rename script on that head and has the result reviewed.
-5. **The TL merges the rename,** with the CEO's go on the CEO-gated files, runs the installer so that `/atrio`
-   exists on the machine, hands over, and its window closes.
-6. **The CEO's `/atrio` window** applies one governing patch: the names under `.claude/`, the seat folder's move,
-   the interpreter variable, and the guards, armed once under the new names. It sets the remote's new address.
+5. **The CEO opens the governance window,** with `/trio`, while that command still exists. Then **the TL merges
+   the rename,** with the CEO's go on the CEO-gated files, hands over, and its window closes.
+6. **The governance window** applies one governing patch: the names under `.claude/`, the seat folder's move,
+   the interpreter variable, and the guards, armed once under the new names. It runs the installer, so that
+   `/atrio` exists on the machine, and sets the remote's new address. `/atrio` then runs in that window if Claude
+   Code picks the new skill up there, and otherwise in one fresh window; the rehearsal tries both.
 7. **Checks, with no role window open:** the tests, the name check, the installer's dry run reporting no change,
    and one headless boot of each role command in the rehearsal copy.
 8. **The folder on this machine** is renamed (below).
