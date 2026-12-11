@@ -34,7 +34,7 @@ class NameMap:
         self.params = {}
         self.keep_lines = [(k["paths"], re.compile(k["pattern"])) for k in data.get("keep_lines", [])]
         self.pending = data["pending_governing"]
-        self.dormant_until = data["dormant_until_tracked"]
+        self.dormant_while = data["dormant_while_tracked"]
         km = data["keep_markers"]
         self.k_line, self.k_begin, self.k_end = km["line"], km["begin"], km["end"]
         self.protected = [re.compile(p["pattern"], _flags(p)) for p in data["protected"]]
@@ -196,7 +196,7 @@ def transform_text(text, nm, path=None):
             for paths, pat, rep in nm.path_rules:
                 if path in paths:
                     new = pat.sub(lambda m: _expand(m, rep, nm), new)
-            if fenced and not is_fence:
+            if fenced and not is_fence and (path is None or path.endswith(".md")):
                 new = _align(body, new)
             out.append(new + ending)
     return "".join(out)
@@ -245,10 +245,13 @@ def _blank(text, patterns):
 # a path or file name, a /ATRIO command, an ATRIO-cto style name, an ATRIO_guard style name, a quoted name. The one
 # exception is the ATRIO_ prefix of an environment variable (ATRIO_PY): an upper-case letter or digit follows it.
 _UPPER_WORD = r"(?<![A-Za-z])ATRIO(?![A-Za-z])"
+# an environment variable's whole name: ATRIO_ then upper-case letters, digits and underscores, ending there
+_ENV_NAME = r"_[A-Z0-9_]+(?![A-Za-z0-9_]|\.[A-Za-z])"
 _UPPER_IDENT = re.compile(
-    _UPPER_WORD + r"(?=[-/\\][A-Za-z0-9]|_(?![A-Z0-9])|\.(?:json|py|md|ps1)\b)"   # ATRIO-cto, ATRIO/x, ATRIO_x, ATRIO.json
-    r"|(?<=[/\\.\-_])ATRIO(?![A-Za-z])"                                          # /ATRIO, .claude/ATRIO, x-ATRIO
-    r"|(?<=['\"`])ATRIO(?=['\"`])")                                                # 'ATRIO', `ATRIO`
+    _UPPER_WORD + r"(?=[-/\\][A-Za-z0-9]|\.[A-Za-z]|_(?!" + _ENV_NAME[1:] + r"))"        # ATRIO-cto, ATRIO/x, ATRIO.txt, ATRIO_Py
+    r"|(?<=[/\\.\-_])ATRIO(?![A-Za-z])"                                                  # /ATRIO, .claude/ATRIO, x-ATRIO
+    r"|(?<=['\"`])ATRIO(?=['\"`])"                                                        # 'ATRIO', `ATRIO`
+    r"|(?<=name: )ATRIO(?![A-Za-z])|(?<=cd )ATRIO(?![A-Za-z])")                             # name: ATRIO, cd ATRIO
 _UPPER_PATH = re.compile(_UPPER_WORD)
 
 
@@ -287,8 +290,9 @@ def path_violations(path, nm):
 
 
 def name_check_is_live(files, nm):
-    """The check is dormant while the old names are live: it turns on once the renamed skill folder is tracked."""
-    return nm.dormant_until in set(files)
+    """The check is dormant only while the old skill is tracked (the old names are live); it is live in any other
+    tree, the renamed branch included."""
+    return nm.dormant_while not in set(files)
 
 
 def governing_pending(files, nm):

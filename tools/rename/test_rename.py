@@ -1,6 +1,7 @@
 """Tests for the rename script and the transform on a small fixture repository (brief ceo-trio-20261211-4, N2a)."""
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -37,6 +38,7 @@ FILES = {
     "board/decisions/2026-01-01-a.md": "CEO-Trio ruling, ceo-trio-cto\n",
     "docs/consults/ceo-trio-20260101-1-1.md": "consult about trio.json\n",
     "board/BACKLOG.md": "Item for ceo-trio-20260101-1 and the ceo-trio-tl role. See docs/consults/ceo-trio-20260101-1-1.md\n",
+    "board/state/cto.md": "The CEO Trio's CTO wrote ceo-trio-cto here, in .claude/trio.json terms.\n",
     "tools/rename/note.md": "the old name trio stays in the rename tools\n",
 }
 
@@ -104,7 +106,7 @@ def test_identifiers_and_casing(repo, tmp_path):
     assert (repo / "docs/consults/atrio-x.md").read_text() == FILES["docs/consults/atrio-x.md"]
     assert (repo / "README2.md").read_text() == FILES["README2.md"]
     allfiles = "".join(r(p) for p in lib.tracked_files(repo) if lib.read_text(repo / p) is not None
-                       and not lib.is_history(p, NM) and not lib.is_tool(p, NM))
+                       and not lib.is_history(p, NM) and not lib.is_tool(p, NM))  # exempt paths include board/**
     import re
     assert not re.search(r"(?<![A-Za-z])(?!atrio|ATRIO)[Aa][Tt][Rr][Ii][Oo](?![A-Za-z])", allfiles)
 
@@ -118,9 +120,8 @@ def test_history_and_tools_untouched(repo, tmp_path):
             assert after[p] == before[p], p
     assert "board/briefs/ceo-trio-20260101-1.md" in after
     assert "board/briefs/ceo-trio-20260101-1/lanes.md" in after
-    b = after["board/BACKLOG.md"].decode()
-    assert "ceo-trio-20260101-1 and the atrio-tl role" in b
-    assert "docs/consults/ceo-trio-20260101-1-1.md" in b  # a link into history stays
+    for p in ("board/BACKLOG.md", "board/state/cto.md"):  # the board is main-only: its owners convert it
+        assert after[p] == before[p], p
 
 
 def test_keep_markers(repo, tmp_path):
@@ -234,8 +235,14 @@ def test_claude_goes_to_the_patch_only(repo, tmp_path):
     assert not (repo / ".claude" / "trio.json").exists()
 
 
-def test_needs_a_patch_path_when_governing_files_change(repo):
-    assert rn.main(["--repo", str(repo)]) == 2
+def test_patch_defaults_to_a_path_outside_the_repo(repo, tmp_path, monkeypatch):
+    out = tmp_path / "outside" / "d.patch"
+    out.parent.mkdir()
+    monkeypatch.setattr(rn, "DEFAULT_PATCH", str(out))
+    assert rn.main(["--repo", str(repo)]) == 0
+    assert out.exists() and "rename to .claude/atrio.json" in out.read_text()
+    assert not list(repo.glob("**/*.patch"))
+    assert not Path(tempfile.gettempdir()).resolve().is_relative_to(repo.resolve())  # the real default is outside
 
 
 def test_dry_run_changes_nothing(repo):
@@ -244,11 +251,49 @@ def test_dry_run_changes_nothing(repo):
     assert snapshot(repo) == before and git(repo, "status", "--porcelain") == ""
 
 
-def test_refuses_to_overwrite(repo, tmp_path):
+def test_refuses_to_overwrite_before_any_write(repo, tmp_path):
+    (repo / "tools" / "atrio_paths.py").write_text("mine\n")  # the last of the renames in alphabetical order
     (repo / "docs" / "atrio-guard.md").write_text("mine\n")
     git(repo, "add", "-A")
-    with pytest.raises(SystemExit):
+    before = snapshot(repo)
+    with pytest.raises(SystemExit) as e:
         run(repo, tmp_path / "g.patch")
+    assert "already exists" in str(e.value)
+    assert snapshot(repo) == before  # no earlier rename ran
+    assert (repo / "skills" / "trio" / "SKILL.md").exists() and (repo / "tools" / "trio_guard.py").exists()
+
+
+def test_refuses_when_two_paths_meet(repo):
+    with pytest.raises(SystemExit):
+        rn.check_destinations(repo, [{"old": "a", "new": "z"}, {"old": "b", "new": "z"}])
+
+
+def test_approved_readme_lines_come_through_unchanged():
+    lines = ["ATRIO was formerly named CEO-Trio. If you installed it under that name, see",
+             "[Moving from CEO Trio to ATRIO](docs/migrating-to-atrio.md).",
+             "- [x] Migration from a CEO-Trio installation."]
+    for path in ("docs/readme-atrio-draft.md", "README.md"):
+        text = "\n".join(lines) + "\n"
+        assert lib.transform_text(text, NM, path) == text
+        assert not list(lib.text_violations(text, NM, path))
+
+
+def test_review_lines_name_old_generations():
+    old = "The installer knows the old names (`skills/trio`).\nPlain CEO Trio line.\n"
+    new = lib.transform_text(old, NM, "docs/x.md")
+    assert rn.review_lines(old, new) == [(1, "The installer knows the old names (`skills/trio`).",
+                                          "The installer knows the old names (`skills/atrio`).")]
+
+
+def test_alignment_only_in_markdown():
+    src = "```\nskills/trio/        the skill\n```\n"
+    assert lib.transform_text(src, NM, "docs/a.md") == "```\nskills/atrio/       the skill\n```\n"
+    assert lib.transform_text(src, NM, "docs/a.txt") == "```\nskills/atrio/        the skill\n```\n"
+
+
+def test_the_ceo_trio_takes_no_article():
+    assert lib.transform_text("Path classes for the CEO trio: x", NM) == "Path classes for ATRIO: x"
+    assert lib.transform_text("the CEO trio standard", NM) == "the ATRIO standard"
 
 
 @pytest.mark.parametrize("old,new", [

@@ -35,7 +35,6 @@
     "unless_tracked": ".claude/atrio.json",
     "reason": "governing: the script never writes it into the branch; lane N3's patch renames it. The name check exempts it only until that patch has landed (the tracked file .claude/atrio.json exists)."
   },
-  "dormant_until_tracked": "skills/atrio/SKILL.md",
   "keep_markers": {
     "line": "rename:keep",
     "begin": "rename:keep-begin",
@@ -63,11 +62,23 @@
       "pattern": "formerly\\s+CEO[ -]Trio",
       "flags": "i",
       "reason": "the 'formerly CEO Trio' line, for findability (the README and NOTICE)"
+    },
+    {
+      "pattern": "formerly named CEO-Trio",
+      "reason": "the CEO-approved README line, kept verbatim (docs/readme-atrio-draft.md, README.md)"
+    },
+    {
+      "pattern": "Moving from CEO Trio to ATRIO",
+      "reason": "the CEO-approved README link text, kept verbatim"
+    },
+    {
+      "pattern": "Migration from a CEO-Trio installation",
+      "reason": "the CEO-approved README roadmap line, kept verbatim"
     }
   ],
   "kept_prose": [
     {
-      "pattern": "(?<![A-Za-z])(?:a|an|the|its|own|older|new|existing|first|no|agentic|your|their|my|this|each|one|project's|repository's)\\s+trio(?![A-Za-z_-])",
+      "pattern": "(?<![A-Za-z])(?:a|an|the|its|own|older|new|existing|first|no|agentic|your|their|my|this|each|one|project's|repository's)\\s+trio(?![A-Za-z_/\\\\-]|\\.[A-Za-z0-9])",
       "flags": "i",
       "reason": "the plain word for the three roles (a project's trio, an older trio, The Agentic Trio): the CEO's ruling that 'trio' stays as a word"
     },
@@ -115,6 +126,12 @@
       "pattern": "(project's |repository's |its own |an? )CEO trio(?! standard)",
       "replace": "\\1trio",
       "reason": "'a project's CEO trio' is the plain word for the three roles, not the brand (the setup skill's description)"
+    },
+    {
+      "id": "the-ceo-trio",
+      "pattern": "(?<![A-Za-z])[Tt]he CEO[ -]trio(?![A-Za-z]| standard)",
+      "replace": "ATRIO",
+      "reason": "'for the CEO trio' reads 'for ATRIO': the name takes no article"
     },
     {
       "id": "brand",
@@ -230,6 +247,10 @@
     {
       "glob": "docs/migrating-to-atrio.md",
       "reason": "the migration page names old and new on purpose"
+    },
+    {
+      "glob": "board/**",
+      "reason": "the board is main-only: each file has one writer who converts it at its own act (STANDARD section 1). The script never touches it and the check never reads it"
     }
   ],
   "record_sections": [
@@ -289,6 +310,15 @@
       "pattern": "\\(v2\\.2, in force since \\d{4}-\\d{2}-\\d{2}\\)",
       "replace": "(v2.3, in force since {in_force}; renamed, no rule changed)",
       "reason": "CTO ruling cto/9: the rename sets the standard's version to v2.3 with 'renamed, no rule changed', and the TL's ruling that the cut-over passes its own date: the script's --in-force <yyyy-mm-dd> argument, required whenever this rule would fire. Idempotent: once the title says v2.3 the pattern no longer matches."
+    },
+    {
+      "id": "adopting-standard-row",
+      "paths": [
+        "docs/adopting.md"
+      ],
+      "pattern": "\\| The standard, v2\\.2 \\(",
+      "replace": "| The standard, v2.3 (",
+      "reason": "the status row names the current version, which the rename sets (see standard-version)"
     }
   ],
   "keep_regions": [
@@ -298,6 +328,15 @@
       ],
       "from_pattern": "^OLD, NEW = \\(",
       "reason": "from the generation pair to the end of the file: the installer's migration tests build old-generation fixtures (skills/trio, <config>/ceo-trio) on purpose (lane N1). Keyed on the pair's own line; a test added later in that section is kept too"
+    },
+    {
+      "paths": [
+        "docs/adopting.md"
+      ],
+      "from_pattern": "^\\*\\*Two generations of names\\.\\*\\*",
+      "to_pattern": "makes the machine match the checkout it is run from\\.",
+      "reason": "the sentence names the old and the new generation side by side; converting it would make it say the same thing twice"
     }
-  ]
+  ],
+  "dormant_while_tracked": "skills/trio/SKILL.md"
 }

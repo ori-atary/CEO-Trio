@@ -13,10 +13,14 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import rename_lib as lib  # noqa: E402
+
+
+DEFAULT_PATCH = os.path.join(tempfile.gettempdir(), "atrio-governing.patch")
 
 
 def plan(repo, nm):
@@ -33,8 +37,39 @@ def plan(repo, nm):
         new_path = lib.transform_path(path, nm)
         if new_path != path or (new_text is not None and new_text != text):
             changes.append({"old": path, "new": new_path, "old_text": text, "new_text": new_text,
-                            "governing": lib.is_governing(path, nm) or lib.is_governing(new_path, nm)})
+                            "governing": lib.is_governing(path, nm) or lib.is_governing(new_path, nm),
+                            "review": review_lines(text, new_text)})
+    check_destinations(repo, changes)
     return changes
+
+
+ON_PURPOSE = re.compile(r"old|formerly|generation|migrat", re.I)
+
+
+def review_lines(old_text, new_text):
+    """Changed lines whose original may name an old generation on purpose: (line number, old, new)."""
+    if old_text is None or new_text is None:
+        return []
+    out = []
+    for n, (a, b) in enumerate(zip(old_text.splitlines(), new_text.splitlines()), 1):
+        if a != b and ON_PURPOSE.search(a):
+            out.append((n, a.strip(), b.strip()))
+    return out
+
+
+def check_destinations(repo, changes):
+    """Refuse before any write when two paths would meet, or a destination already exists and is not itself moving
+    away."""
+    moving = {c["old"] for c in changes if c["new"] != c["old"]}
+    seen = {}
+    for c in changes:
+        if c["new"] == c["old"]:
+            continue
+        if c["new"] in seen:
+            raise SystemExit("refusing: %s and %s would both become %s" % (seen[c["new"]], c["old"], c["new"]))
+        seen[c["new"]] = c["old"]
+        if (Path(repo) / c["new"]).exists() and c["new"] not in moving:
+            raise SystemExit("refusing: %s already exists (renaming %s)" % (c["new"], c["old"]))
 
 
 def _lf(s):
@@ -69,8 +104,6 @@ def apply_changes(repo, changes):
     for c in changes:
         if c["new"] != c["old"]:
             dest = repo / c["new"]
-            if dest.exists():
-                raise SystemExit("refusing: %s already exists (renaming %s)" % (c["new"], c["old"]))
             dest.parent.mkdir(parents=True, exist_ok=True)
             _git(repo, "mv", c["old"], c["new"])
             d = (repo / c["old"]).parent
@@ -86,7 +119,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--repo", default=".")
     ap.add_argument("--map", default=None)
-    ap.add_argument("--patch-out", default=None, help="where the .claude/** changes go, as a git patch")
+    ap.add_argument("--patch-out", default=None,
+                    help="where the .claude/** changes go, as a git patch (default: %s, outside the repository)" % DEFAULT_PATCH)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--in-force", metavar="YYYY-MM-DD", default=None,
                     help="the date the renamed standard is in force since; required when the version rule fires")
@@ -106,22 +140,28 @@ def main(argv=None):
         return 2
     own = [c for c in changes if not c["governing"]]
     gov = [c for c in changes if c["governing"]]
-    if gov and not args.patch_out and not args.dry_run:
-        print("error: governing files (.claude/**) need a change; give --patch-out FILE", file=sys.stderr)
-        return 2
+    patch_out = args.patch_out or DEFAULT_PATCH
+    if gov and Path(patch_out).resolve().is_relative_to(repo) and not args.dry_run:
+        print("note: the patch is written inside the repository: %s" % patch_out, file=sys.stderr)
     if not args.dry_run:
         apply_changes(repo, own)
-        if args.patch_out:
-            with open(args.patch_out, "w", encoding="utf-8", newline="\n") as f:
+        if gov:
+            with open(patch_out, "w", encoding="utf-8", newline="\n") as f:
                 f.write(make_patch(gov))
     moved = sum(1 for c in own if c["new"] != c["old"])
     edited = sum(1 for c in own if c["new_text"] is not None and c["new_text"] != c["old_text"])
     print("%s: %d path(s) renamed, %d file(s) edited, %d governing file(s) %s"
           % ("dry run" if args.dry_run else "done", moved, edited, len(gov),
-             "in the patch" if args.patch_out and not args.dry_run else "left alone (no patch written)"))
+             "in the patch %s" % patch_out if gov and not args.dry_run else "left alone (no patch written)"))
     for c in changes:
         tag = "gov " if c["governing"] else ""
         print("  %s%s%s" % (tag, c["old"], "" if c["old"] == c["new"] else " -> " + c["new"]))
+    notes = [(c["old"], n, a, b) for c in changes for n, a, b in c["review"]]
+    if notes:
+        print("old generation on purpose? %d changed line(s) whose original mentions old, formerly, generation or"
+              " migrat (for the Architect to read):" % len(notes))
+        for path, n, a, b in notes:
+            print("  REVIEW %s:%d: %s\n      => %s" % (path, n, a[:160], b[:160]))
     return 0
 
 
