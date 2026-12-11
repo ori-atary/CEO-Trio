@@ -75,6 +75,8 @@ name a file outside the repository by a placeholder, never a machine path.
   not a licence to step outside the role.
 
 ## Local procedures
+- Message ids under a brief: the CTO uses `<brief>/1` to `/19`, and the TL `/20` up (agreed with the TL on
+  2026-12-11, after the two collided on `ceo-trio-20261211-2/2`).
 - Reading a window's spend until item 7 exists: count the distinct assistant message ids in its session transcript
   and multiply by the installation profile's per-call price for its model. This is an approximation; say so.
 

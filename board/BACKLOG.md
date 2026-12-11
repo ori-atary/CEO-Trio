@@ -24,6 +24,7 @@ by the CEO; gap 4 waits for item 7.
 | 11 | P1 | **Adoption in the two other projects (M2, M3),** one at a time, each through `/trio` mode A in a window the CEO opens there. Each project's audit stays in its own repository; its lessons come back here as backlog items. Starts after M1. | M |
 | 12 | P2 | **Role windows in the VS Code extension's own panel.** The documented road today is the CLI run in VS Code's integrated terminal, which keeps the launch flags. For the panel, two things are not documented: the auto-compact threshold (no `--autocompact`; the `CLAUDE_CODE_AUTO_COMPACT_WINDOW` and `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` env vars are documented, but not for the extension) and cross-session messages. Test both live before any role runs in the panel. Record the results in `docs/harness-facts.md`. | S |
 | 7 | P2 | **`tools/trio_metrics.py`** (STANDARD §10): lead time, review rounds, cost per accepted deliverable, the CEO's operational interventions per week, read from git and session transcripts. | M |
+| 13 | P2 | **Standard: message ids have no owner per sender** (§7 says `<brief-id>/<n>` but not who allocates `n`). The CTO and the TL both sent `ceo-trio-20261211-2/2`. Workaround in use: the CTO uses 1 to 19 and the TL 20 up. The standard is frozen, so this goes to the CEO with a recommendation (for example `<brief-id>/<role>-<n>`) at its next revision. | S |
 | 8 | P2 | **The spend gate:** a hook that refuses new Agent spawns once a lane's grant is used, after item 7 proves the cost reading. | S |
 
 ## Findings awaiting the CTO's rank
