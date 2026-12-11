@@ -48,9 +48,10 @@ name a file outside the repository by a placeholder, never a machine path.
 - `ceo-trio-20261211-2`: lanes G (gauge) and I (installer) are under review. Lane I's branch rewrites
   `docs/adopting.md`, so my edits there wait for its merge (the TL's request); lane G's branch touches
   `docs/seat-files.md`. Still expected: a consult on `/trio`'s setup report (lane T).
-- One docs agent (read-only) is checking citations for the instruction-file facts and for idle compaction
-  (backlog item 16); its result goes into `docs/harness-facts.md`. If this file is read after a compaction and
-  those rows are missing, ask again.
+- Finding A8 (idle compaction comes with no hand-over; options for backlog item 16) is in
+  `docs/architect-findings.md`, pointed to the CTO as `ceo-trio-20261211-1/architect/1`. It waits for the CTO's
+  rank. The cited facts behind it are in `docs/harness-facts.md` (the idle-compaction and instruction-file rows).
+- No sub-agents running.
 
 ## Messages received, not yet handled
 
@@ -93,6 +94,8 @@ name a file outside the repository by a placeholder, never a machine path.
   list, and it is weaker than the standard intends. Say so in each check-in until then.
 - A window compacted while idle runs nothing until a prompt arrives; a peer's message counts. So after my own
   re-boot, the one-line check-in to the CTO and the TL also wakes them if they sit compacted.
+- An idle compaction comes with no hand-over (finding A8). So this file is brought up to date whenever a piece of
+  work ends and a wait begins, not only at the gauge's 60 % line.
 - A small check of a language or OS behaviour (a lock, a replace, a path match) is run inline with the interpreter
   from the installation profile, with no file written. Its result goes into the advice, labelled "tested".
 

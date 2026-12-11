@@ -21,7 +21,7 @@ relying on one.
 | Bash permission patterns are not a security boundary; native Windows has no sandbox | docs (permissions, sandboxing) |
 | Interactive sessions and sub-agents have no spend ceiling; `--max-budget-usd` works only with `-p` | docs (costs, CLI) |
 | PreCompact's plain stdout becomes the compaction summary's instructions | live test |
-| SessionStart with matcher `compact` fires after an automatic compaction, and the session continues on its own | live test |
+| SessionStart with matcher `compact` fires after an automatic compaction, and the session continues on its own. This is a compaction during a turn; a window compacted while idle behaves differently (the idle-compaction rows below) | live test |
 | Automatic compaction fires 15k to 20k tokens below the `--autocompact` value | live test |
 | An asynchronous PostToolUse hook's output can arrive a turn late, even after a compaction; the gauge's hook must be synchronous | live test |
 | Every hook's input carries `session_id`, the current session's id | docs (hooks reference, "Common input fields"), read 2026-12-11; live test on 2.1.345 for UserPromptSubmit (the raw input logged) |
@@ -53,6 +53,15 @@ relying on one.
 | A hook with `onFailure` set to `block` blocks the call when its command cannot start and when it times out; without it the call proceeds | live test on 2.1.345 (`docs/trio-guard.md`, "Live test record") |
 | PreToolUse's `file_path` is an absolute drive path with backslashes, whatever form the model wrote: relative, forward slashes or a Git Bash path | live test on 2.1.345 (`docs/trio-guard.md`, "Live test record") |
 | A worktree the harness makes for `isolation: worktree` lives under `.claude/worktrees/` | live test on 2.1.345 (`docs/trio-guard.md`, "Live test record") |
+| Idle compaction: an interactive session with auto-compact on, on the one-hour prompt-cache lifetime, whose context has passed a threshold (200,000 tokens by default), is compacted about an hour after its last request, and the terminal shows a notice. The next message then sends the summary, not the history | docs (settings reference, `idleCompaction`; prompt caching, "Compacting the conversation"), read 2026-12-11 through the docs search, not the whole page |
+| `"idleCompaction": false` in any settings file turns idle compaction off, from 2.1.290; turning auto-compact off (`autoCompactEnabled`, or `DISABLE_AUTO_COMPACT` for one session) turns it off too. `CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS` sets the threshold. No CLI flag was found | docs (settings reference, `idleCompaction` and `autoCompactEnabled`; environment variables), read 2026-12-11 through the docs search; not tested |
+| A role window compacted while idle runs no turn by itself. The gauge's SessionStart line reaches the model with the next turn, and a peer session's message starts that turn | seen on 2026-12-11 with 2.1.345 installed: three role windows sat compacted for about two hours (backlog item 16), and two of them were then woken by a peer's message. Not a designed test |
+| An `asyncRewake` hook that exits with code 2 wakes Claude at once, even when idle; other asynchronous hook output waits for the next turn | docs (hooks, "Run hooks in the background", "Limitations"), read 2026-12-11; which events accept it was not read; not tested |
+| `CLAUDE.local.md` is read as project instructions. One in the working directory or above it loads at launch; one in a subfolder loads when Claude reads or writes a file in that subfolder | docs (memory, "How CLAUDE.md files load"), read 2026-12-11 |
+| `AGENTS.md` is read as instructions, from 2.1.277, where no `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` sits in the working directory or above it; in a subfolder, when a file there is read and that subfolder has none of the three. A setting can make both kinds load | docs (memory, "AGENTS.md"), read 2026-12-11 |
+| An `@path` line in a `CLAUDE.md` pulls the named file into context with it, and imports can nest. One inside a code span or a fenced block is ignored. Only an import that resolves outside the working directory asks for approval, once per project | docs (memory, "Import additional files"), read 2026-12-11 |
+| An interactive session asks before it uses a project's `.mcp.json` servers. A `claude -p` run cannot ask, so it connects them without approval, even in a folder never trusted | docs (MCP, "Project server approvals and workspace trust"; headless, "Basic usage"), read 2026-12-11 |
+| `.worktreeinclude` at the project root lists, in `.gitignore` syntax, the ignored files Claude Code copies into a worktree it creates with git (`--worktree`, `isolation: worktree`, the desktop app's parallel sessions). A worktree made by hand with `git worktree add` is not covered, and a `WorktreeCreate` hook replaces the copying | docs (worktrees, "Copy gitignored files into worktrees"), read 2026-12-11 |
 | A message reaches a busy session between tool calls and wakes an idle one; nothing confirms that it was read | docs (cross-session messaging) |
 | A message to a session that ends unread is lost, and the sender is told | docs (changelog 2.1.339) |
 | Identical repeated messages are dropped | docs |
@@ -69,7 +78,8 @@ settles it.
 | Open question | Who needs it |
 |---|---|
 | Do a skill's frontmatter hooks survive a compaction? | the role guard's re-arm |
-| Does a session continue its turn by itself after an automatic compaction? A live test on 2.1.340 says yes; the docs are silent. | the hand-over in place |
+| Does a session continue its turn by itself after an automatic compaction? A live test on 2.1.340 says yes for a compaction during a turn; the docs are silent. After an idle compaction it does not (the facts table). | the hand-over in place |
+| After an idle compaction, does a finished sub-agent's notice start the turn, as a peer's message does? And do PreCompact and SessionStart (`compact`) fire for it as for any automatic compaction? The docs list idle compaction under PreCompact's `auto` matcher and say nothing of SessionStart; the gauge's SessionStart line did arrive in the case seen. | the hand-over in place (backlog item 16) |
 | Can a sub-agent invoke a skill that sets `disable-model-invocation`? The docs say only that such a skill is not preloaded into sub-agents. | the authority of `/trio` |
 | When `CLAUDE_CONFIG_DIR` is set, are user skills and settings loaded from that folder? The docs read name the variable and no more. | the installer; an isolated adoption run |
 
