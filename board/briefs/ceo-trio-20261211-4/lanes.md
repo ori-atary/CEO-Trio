@@ -43,7 +43,18 @@ plans, not caps: the grant is the cap.
 - N1-tail: round 2's three Should-fixes and three Nice-to-haves, on `issue/ceo-trio-20261211-4-installer-tail`
   from 1258d00. It must merge before the freeze. The case of no skill link after a failed folder rename gets the
   migration page's recovery line, "run it again" (the Architect's).
+- N1-tail: merged 5a0c1c3 on PASS-WITH-MINORS at a2a46a63; accepted by the CTO. **Finding (TL):** with both
+  profile folders and a real folder at `skills/trio`, the hint still offers `--uninstall`/`--old-checkout`
+  (`install.py:281-283`), and the `plan_install` docstring states the old order (`:258-259`). These are a message
+  and a docstring with no data effect, so they are not a third round. They are for the CTO to rank.
 - Lane P (brief 2) rebases onto N1 before it merges.
+- Lock-out live test (brief 4's grant, $0.38, Claude Code 2.1.345): accepted by the CTO. From one folder up, no
+  project hook runs, even when a project file is read by path. Inside the project, a local
+  `{"disableAllHooks": true}` stops every hook. The result went to the Architect for "Locked out".
+- **Named check for N3 + D's review (the CTO):** that local line is also an escape hatch. The armed role and
+  sub-agent guards must refuse a write to `.claude/settings.local.json` at any depth (under `**/.claude/**`)
+  through Write, Edit and the plain Bash forms (redirect, `tee`, `cp`, `mv`). It is judged against mistakes, not
+  crafted inputs, per the CEO's guard bar.
 - N2a: phase 1 at 03575e3 (859 passed; the name check is dormant until `skills/atrio/SKILL.md` is tracked). The
   trial is at 6d7c54c on `issue/ceo-trio-20261211-4-rename-trial`: 8 renames and 28 edits, plus 11 `.claude/**`
   files in `n2a-claude.patch`. With the patch applied the suite gives 860 with the name check live. Next: the check
