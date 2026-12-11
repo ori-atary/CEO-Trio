@@ -36,6 +36,8 @@ building.
   - A1 is merged at 1b0d3e0 (round 7, PASS-WITH-MINORS, 230 passed) and accepted. The CEO ruled nested `.claude/`
     governing and nested `CLAUDE.md` CEO-gated (`...-nested-governing-files.md`), applied in lane D. No merge-tool use
     until then.
+  - A2 failed round 1 at 2ebf6591 (an unnamed sub-agent type passed every rule). Round 2 is approved: fail closed
+    for unknown types.
   - A2 and C come after A1. C carries the mode, ignored-name and fast-forward checks
     (`docs/consults/ceo-trio-20261211-1-20.md`).
   - D: one `/trio` patch for the CEO's window. It also holds brief 2's lane T `.claude/` changes and brief 3's
