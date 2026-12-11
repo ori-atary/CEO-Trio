@@ -27,6 +27,7 @@ class NameMap:
         self.history = [h["glob"] for h in data["history_paths"]]
         self.tools = [t["glob"] for t in data["exempt_paths"]]
         self.sections = data.get("record_sections", [])
+        self.kept_upper = [re.compile(k["pattern"], _flags(k)) for k in data.get("kept_upper", [])]
         self.keep_lines = [(k["paths"], re.compile(k["pattern"])) for k in data.get("keep_lines", [])]
         self.pending = data["pending_governing"]
         self.dormant_until = data["dormant_until_tracked"]
@@ -119,14 +120,37 @@ def keep_line(path, body, nm):
     return bool(path) and any(path in paths and pat.search(body) for paths, pat in nm.keep_lines)
 
 
+def _align(old, new):
+    """Keep a fixed-width column in a fenced code block: when a name grew or shrank by k characters before a gap of
+    spaces, the gap loses or gains k spaces, so the text after it stays in its column."""
+    delta = len(new) - len(old)
+    if delta == 0:
+        return new
+    first = next((i for i in range(min(len(old), len(new))) if old[i] != new[i]), None)
+    if first is None:
+        return new
+    for m in re.finditer(r" {2,}", new):
+        if m.start() > first:
+            if delta > 0 and len(m.group(0)) - delta >= 1:
+                return new[:m.start()] + " " * (len(m.group(0)) - delta) + new[m.end():]
+            if delta < 0:
+                return new[:m.start()] + " " * (len(m.group(0)) - delta) + new[m.end():]
+            break
+    return new
+
+
 def transform_text(text, nm, path=None):
     """Transform a whole file's text. Lines inside keep markers, and lines carrying one, are left as written."""
     out = []
     in_block = False
     raws = text.splitlines(keepends=True)
     rec = record_lines(path, [r.rstrip("\r\n") for r in raws], nm) if path else set()
+    fenced = False
     for idx, raw in enumerate(raws):
         body = raw.rstrip("\r\n")
+        is_fence = body.lstrip().startswith(("```", "~~~"))
+        if is_fence:
+            fenced = not fenced
         if idx in rec:
             out.append(raw)
             continue
@@ -140,7 +164,10 @@ def transform_text(text, nm, path=None):
         elif in_block or nm.k_line in body or keep_line(path, body, nm):
             out.append(raw)
         else:
-            out.append(transform_line(body, nm) + ending)
+            new = transform_line(body, nm)
+            if fenced and not is_fence:
+                new = _align(body, new)
+            out.append(new + ending)
     return "".join(out)
 
 
@@ -183,11 +210,24 @@ def _blank(text, patterns):
     return text
 
 
-def _findings(masked):
+# Upper-case ATRIO belongs to the brand, the standard's name and titles. In an identifier position it is a violation:
+# a path or file name, a /ATRIO command, an ATRIO-cto style name, an ATRIO_guard style name, a quoted name. The one
+# exception is the ATRIO_ prefix of an environment variable (ATRIO_PY): an upper-case letter or digit follows it.
+_UPPER_WORD = r"(?<![A-Za-z])ATRIO(?![A-Za-z])"
+_UPPER_IDENT = re.compile(
+    _UPPER_WORD + r"(?=[-/\\][A-Za-z0-9]|_(?![A-Z0-9])|\.(?:json|py|md|ps1)\b)"   # ATRIO-cto, ATRIO/x, ATRIO_x, ATRIO.json
+    r"|(?<=[/\\.\-_])ATRIO(?![A-Za-z])"                                          # /ATRIO, .claude/ATRIO, x-ATRIO
+    r"|(?<=['\"`])ATRIO(?=['\"`])")                                                # 'ATRIO', `ATRIO`
+_UPPER_PATH = re.compile(_UPPER_WORD)
+
+
+def _findings(masked, is_path=False):
     for m in _TRIO.finditer(masked):
         yield m.start(), "old name 'trio'"
     for m in _MIXED.finditer(masked):
         yield m.start(), "mixed-case form '%s'" % m.group(0)
+    for m in (_UPPER_PATH if is_path else _UPPER_IDENT).finditer(masked):
+        yield m.start(), "upper-case ATRIO in an identifier position (use atrio)"
 
 
 def text_violations(text, nm, path=None):
@@ -205,14 +245,14 @@ def text_violations(text, nm, path=None):
             in_block, lines[i] = False, ""
         elif in_block or nm.k_line in body or keep_line(path, body, nm):
             lines[i] = ""
-    masked = _blank("\n".join(lines), nm.protected + nm.kept_prose)
+    masked = _blank("\n".join(lines), nm.protected + nm.kept_prose + nm.kept_upper)
     for pos, msg in _findings(masked):
         yield masked.count("\n", 0, pos) + 1, msg
 
 
 def path_violations(path, nm):
-    masked = _blank(path, nm.protected)
-    return [msg for _, msg in _findings(masked)]
+    masked = _blank(path, nm.protected + nm.kept_upper)
+    return [msg for _, msg in _findings(masked, is_path=True)]
 
 
 def name_check_is_live(files, nm):

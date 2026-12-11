@@ -142,6 +142,20 @@ def test_anchored_lines_are_kept(repo, tmp_path):
     assert list(lib.text_violations((repo / "install.py").read_text(), NM, "other.py"))
 
 
+def test_fenced_blocks_keep_their_columns():
+    src = ("```\nskills/trio/        the skill\ntools/trio_guard.py   the guard\ntools/x.py            other\n"
+           "docs/trio-guard.md    the page\n```\nskills/trio/  not fenced\n")
+    out = lib.transform_text(src, NM)
+    assert out == ("```\nskills/atrio/       the skill\ntools/atrio_guard.py  the guard\ntools/x.py            other\n"
+                   "docs/atrio-guard.md   the page\n```\nskills/atrio/  not fenced\n")
+    assert lib.transform_text(out, NM) == out
+
+
+def test_a_projects_trio_stays_a_word():
+    assert lib.transform_text("audits a project's CEO trio: a CTO", NM) == "audits a project's trio: a CTO"
+    assert lib.transform_text("to the CEO trio standard", NM) == "to the ATRIO standard"
+
+
 def test_idempotent(repo, tmp_path):
     run(repo, tmp_path / "g.patch")
     git(repo, "add", "-A")

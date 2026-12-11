@@ -111,6 +111,12 @@
       "reason": "the repository as a path, a URL or a folder: an identifier"
     },
     {
+      "id": "plain-trio",
+      "pattern": "(project's |repository's |its own |an? )CEO trio(?! standard)",
+      "replace": "\\1trio",
+      "reason": "'a project's CEO trio' is the plain word for the three roles, not the brand (the setup skill's description)"
+    },
+    {
       "id": "brand",
       "pattern": "(?<![A-Za-z])CEO[ -]Trio(?![A-Za-z])",
       "flags": "i",
@@ -250,6 +256,12 @@
       ],
       "pattern": "^OLD, NEW = \\(",
       "reason": "the installer tests' pair of generations: the old pair holds 'trio' and 'ceo-trio' on purpose (lane N1)"
+    }
+  ],
+  "kept_upper": [
+    {
+      "pattern": "ATRIO(?=/Skill\\.MD)",
+      "reason": "the guard's case-insensitivity test: an upper-case path segment is the point of the test data (Skills/ATRIO/Skill.MD)"
     }
   ]
 }

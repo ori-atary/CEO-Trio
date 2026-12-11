@@ -47,6 +47,27 @@ def test_flags_mixed_case():
     assert not v("atrio ATRIO patriot ATRIO_PY")
 
 
+@pytest.mark.parametrize("text", [
+    "run /ATRIO now", "run /ATRIO-cto", "the ATRIO-cto skill", "name: x ATRIO_guard.py", "ATRIO.json", "ATRIO/seats",
+    "skills/ATRIO/SKILL.md", ".claude/ATRIO", "`ATRIO`", "name: 'ATRIO'", "ATRIO-20261211-4", "ATRIO_py", "the ceo-ATRIO",
+])
+def test_flags_upper_case_in_identifier_positions(text):
+    assert v(text), text
+
+
+@pytest.mark.parametrize("text", [
+    "# ATRIO, The Agentic Trio", "The ATRIO standard", "ATRIO's guard.", "set ATRIO_PY=python", "ATRIO_STATE_DIR2",
+    "ATRIO, the standard - and more", "(ATRIO)", "Skills/ATRIO/Skill.MD", "ATRIO.\nATRIO",
+])
+def test_passes_upper_case_brand_and_env_prefix(text):
+    assert not v(text), text
+
+
+def test_upper_case_in_paths():
+    assert lib.path_violations("docs/ATRIO-guard.md", NM) and lib.path_violations("skills/ATRIO/SKILL.md", NM)
+    assert not lib.path_violations("docs/atrio-guard.md", NM)
+
+
 def test_line_numbers_and_markers():
     assert v("ok\nbad trio here")[0][0] == 2
     assert not v("# rename:keep-begin\ntrio\n# rename:keep-end\nx = 'trio'  # rename:keep")
