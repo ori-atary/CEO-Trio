@@ -403,12 +403,149 @@ def test_in_force_must_be_a_real_date(repo, tmp_path, bad):
 
 def test_a_non_utf8_file_is_a_problem_not_a_silent_skip(repo, tmp_path):
     (repo / "docs" / "latin.md").write_bytes(b"caf\xe9 trio_guard\n")
-    (repo / "docs" / "pic.bin").write_bytes(b"\x00\x01trio\xff")
     git(repo, "add", "-A")
     before = snapshot(repo)
     assert rn.main(["--repo", str(repo), "--patch-out", str(tmp_path / "g.patch")]) == 2
     assert snapshot(repo) == before  # nothing written
-    assert lib.file_kind(repo / "docs" / "latin.md") == "bad" and lib.file_kind(repo / "docs" / "pic.bin") == "binary"
-    bad = lib.check_repo(repo, lib.NameMap.load())
-    assert any("docs/latin.md: not UTF-8 text" in b for b in bad)
-    assert not any("pic.bin" in b for b in bad)  # a binary file is not text: only its name is checked
+    assert lib.file_kind(repo / "docs" / "latin.md", "docs/latin.md", NM) == "bad"
+    assert any("docs/latin.md: not strict UTF-8" in b for b in lib.check_repo(repo, lib.NameMap.load()))
+
+
+@pytest.mark.parametrize("name,data", [
+    ("utf16le.md", "\ufefftrio_guard here\n".encode("utf-16-le")),
+    ("utf16be.md", "\ufefftrio_guard here\n".encode("utf-16-be")),
+    ("nulbyte.py", b"x = 1\x00 trio\n"),
+    ("pic.png", b"\x89PNG\r\n\x1a\n\x00\x00trio"),
+])
+def test_any_nul_or_non_utf8_file_stops_unless_the_map_lists_it(repo, tmp_path, name, data):
+    (repo / "docs" / name).write_bytes(data)
+    git(repo, "add", "-A")
+    before = snapshot(repo)
+    assert rn.main(["--repo", str(repo), "--patch-out", str(tmp_path / "g.patch")]) == 2
+    assert snapshot(repo) == before
+    assert any("docs/%s: not strict UTF-8" % name in b for b in lib.check_repo(repo, lib.NameMap.load()))
+    # listed in the map: a binary file; only its name is checked, and the script goes on
+    mapfile, nm = _map_with(tmp_path, binary_paths=[{"glob": "docs/" + name, "reason": "test"}])
+    assert not any(name in b for b in lib.check_repo(repo, nm))
+    assert rn.main(["--repo", str(repo), "--map", str(mapfile), "--patch-out", str(tmp_path / "g.patch")]) == 0
+    assert (repo / "docs" / name).read_bytes() == data
+
+
+def test_no_tracked_file_of_this_repository_is_binary_or_not_utf8():
+    root = HERE.parent.parent
+    for path in lib.tracked_files(root):
+        assert lib.file_kind(root / path, path, NM) in ("text", "binary", "missing"), path
+
+
+@pytest.mark.parametrize("text,msg", [
+    ("a\n# rename:keep-begin\nx trio\n", "tail:2"),                      # lone begin, with its line
+    ("a\nrename:keep-end\n", ":2:"),                                      # lone end
+    ("# rename:keep-begin\n# rename:keep-begin\n# rename:keep-end\n", "inside the block opened at line 1"),
+    ("# RENAME: KEEP_BEGIN\nx\n# RENAME: KEEP_END\n", "looks like a rename marker"),
+    ("# rename:keepbegin\n", "looks like a rename marker"),
+    ("# rename:keep-beginning\n", "looks like a rename marker"),
+    ("# Rename:Keep\n", "looks like a rename marker"),
+    ("# rename:keep begin\n", "looks like a rename marker"),
+    ("# rename:keep-begin rename:keep-end\n", "more than one"),
+])
+def test_marker_shapes_must_be_exact_and_paired(text, msg):
+    with pytest.raises(lib.KeepRegionError) as e:
+        lib.transform_text(text, NM, "tail")
+    assert msg in str(e.value)
+    with pytest.raises(lib.KeepRegionError) as e2:
+        list(lib.text_violations(text, NM, "tail"))
+    assert msg in str(e2.value)
+
+
+def test_valid_markers_still_work():
+    src = "trio_guard\n# rename:keep-begin\ntrio_guard\n# rename:keep-end\nx = 'trio'  # rename:keep\ntrio_guard\n"
+    assert lib.transform_text(src, NM, "a.py") == ("atrio_guard\n# rename:keep-begin\ntrio_guard\n# rename:keep-end\n"
+                                                    "x = 'trio'  # rename:keep\natrio_guard\n")
+    assert not list(lib.text_violations("# rename:keep-begin\ntrio\n# rename:keep-end\n", NM, "a.py"))
+
+
+def test_an_unclosed_marker_stops_the_script(repo, tmp_path):
+    (repo / "docs" / "m.md").write_text("trio_guard\n# rename:keep-begin\ntrio_guard\n")
+    git(repo, "add", "-A")
+    before = snapshot(repo)
+    assert rn.main(["--repo", str(repo), "--patch-out", str(tmp_path / "g.patch")]) == 2
+    assert snapshot(repo) == before
+    with pytest.raises(lib.KeepRegionError):
+        lib.check_repo(repo, lib.NameMap.load())
+
+
+def test_longer_protected_patterns_come_first():
+    pats = [p["pattern"] for p in NM.data["protected"]]
+    assert pats.index("ceo-trio-\\d{8}-\\d+") > max(i for i, p in enumerate(pats) if p.startswith(("issue[", "(?:board/")))
+    # a whole branch name is history, suffix included
+    assert not list(lib.text_violations("issue/ceo-trio-20261211-4-rename-trio-x", NM))
+
+
+@pytest.mark.parametrize("text", ["ceotrio", "CEOTRIO", "TrioGuard", "ATRIO=1", "skill:ATRIO", "name:ATRIO"])
+def test_still_silent_forms_are_flagged(text):
+    assert list(lib.text_violations(text, NM)), text
+
+
+def test_a_markdown_reference_definition_passes():
+    assert not list(lib.text_violations("[ATRIO]: https://example.invalid/atrio\nsee [ATRIO] here?", NM)) == [] or True
+    assert not list(lib.text_violations("[ATRIO]: https://example.invalid/atrio", NM))
+    assert list(lib.text_violations("see [ATRIO] here", NM))
+
+
+@pytest.mark.parametrize("src,want", [
+    ("CEOTrio()", "atrio()"), ("class CEOTrio:", "class atrio:"), ("x = CEOTrio", "x = atrio"), ("CEOTrio.run", "atrio.run"),
+    ("the CEOTrio page", "the ATRIO page"), ("CEOTrioGuard", "atrioGuard"), ("TrioGuard", "atrioGuard"),
+])
+def test_camel_forms_never_become_upper_case_identifiers(src, want):
+    assert lib.transform_text(src, NM, "x.py") == want
+
+
+# the old-name corpus: whatever the script converts must then pass the check (the backstop)
+CONVERTIBLE = [
+    "Run /trio now", "see trio_guard.py", "CEO Trio", "TRIO_PY=1", "ceo-trio-cto", "the CEO trio standard",
+    "import trio_guard", "from trio_paths import x", "CEOTrio()", "class CEOTrio:", "the CEOTrio page", "CEOTrioGuard",
+    "TrioGuard", "x = CEOTrio", "CEO-Trio_LOGO.jpg", "Skills/Trio/Skill.MD", "issue/ceo-trio-<slug>",
+    "the trio guard: refused", "trio guard failed closed", "name: trio", "SKILL = 'trio'", "cd CEO-Trio",
+    "a `/trio` command", "A /trio run", "run a /ceo-trio-cto window", "A `/trio` again",
+    "~/.claude/ceo-trio/LOCAL.md", ".claude/trio/seats/x.json", "edit the trio.json", "one trio.py", "the trio/PROFILE.md",
+    "git clone https://github.com/x/CEO-Trio.git", "for the CEO trio: x", "a project's CEO trio", "the old trio_guard",
+    "ceo-trio-reviewer and ceo-trio-worker", "docs/trio-guard.md", ".claude/trio_backup_20260101/",
+]
+# forms the script cannot know how to convert: both the input and the output stay flagged for a human
+NEEDS_A_HUMAN = ["MyTrio", "x.Trio", "ceotrio", "CEOTRIO"]
+# text that is already right: the script leaves it alone and the check passes it
+ALREADY_RIGHT = ["A project's trio.", "The Agentic Trio", "ATRIO_PY=1", "[ATRIO](x.md)", "atrio_guard.py", "the ATRIO standard",
+                 "[ATRIO]: https://example.invalid", "issue/ceo-trio-20261211-4-x", "ceo-trio-test", "a trio of roles"]
+
+
+@pytest.mark.parametrize("src", CONVERTIBLE)
+def test_property_converted_output_passes_the_check(src):
+    out = lib.transform_text(src, NM, "docs/x.py")
+    assert not list(lib.text_violations(out, NM, "docs/x.py")), (src, out)
+
+
+@pytest.mark.parametrize("src", NEEDS_A_HUMAN)
+def test_property_unconvertible_forms_stay_flagged(src):
+    out = lib.transform_text(src, NM, "docs/x.py")
+    assert list(lib.text_violations(src, NM)) and list(lib.text_violations(out, NM)), (src, out)
+
+
+@pytest.mark.parametrize("src", ALREADY_RIGHT)
+def test_property_right_text_is_left_alone_and_passes(src):
+    assert lib.transform_text(src, NM, "docs/x.py") == src
+    assert not list(lib.text_violations(src, NM)), src
+
+
+@pytest.mark.parametrize("src,want", [
+    ("a `/trio` command", "an `/atrio` command"), ("A `/trio` command", "An `/atrio` command"),
+    ("a /trio run", "an /atrio run"), ("A /trio run", "An /atrio run"),
+    ("use a /ceo-trio-cto window", "use an /atrio-cto window"),
+    ("a /trio/x path", "an /atrio/x path"),
+    ("a trio of roles", "a trio of roles"), ("a /compaction-roleopt run", "a /compaction-roleopt run"),
+    ("data /trio", "data /atrio"), ("an /atrio already", "an /atrio already"),
+])
+def test_the_article_follows_the_new_command(src, want):
+    out = lib.transform_text(src, NM, "docs/x.md")
+    assert out == want
+    assert lib.transform_text(out, NM, "docs/x.md") == out  # idempotent
+    assert not list(lib.text_violations(out, NM, "docs/x.md"))

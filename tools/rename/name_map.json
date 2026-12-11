@@ -39,16 +39,16 @@
   },
   "protected": [
     {
-      "pattern": "ceo-trio-\\d{8}-\\d+",
-      "reason": "an old brief id: history"
-    },
-    {
       "pattern": "issue[/-]ceo-trio-\\d{8}-\\d+[A-Za-z0-9._/-]*",
       "reason": "an old branch name, or the review file named after it, with a real brief id: history (a template such as issue/ceo-trio-<slug> is not)"
     },
     {
       "pattern": "(?:board/(?:briefs|reviews|decisions)|docs/consults)/[A-Za-z0-9._/-]*ceo-trio-\\d{8}-\\d+[A-Za-z0-9._/-]*",
       "reason": "a link into the history paths, by a real brief id"
+    },
+    {
+      "pattern": "ceo-trio-\\d{8}-\\d+",
+      "reason": "an old brief id: history"
     },
     {
       "pattern": "ceo-trio-test\\b",
@@ -100,6 +100,12 @@
   ],
   "rules": [
     {
+      "id": "article-before-command",
+      "pattern": "(?<![A-Za-z0-9])([Aa]) (`?/(?:ceo-)?trio(?![A-Za-z]))",
+      "replace": "\\1n \\2",
+      "reason": "'a /trio' becomes 'an /atrio': the new command starts with a vowel (the Architect's rule, architect/5). The capital is kept ('A `/trio`' becomes 'An `/atrio`'), with or without backticks. It runs before the command is renamed, so a second run finds no old command to match"
+    },
+    {
       "id": "role-skill",
       "pattern": "ceo-trio-(cto|architect|tl|worker|reviewer)",
       "replace": "atrio-\\1",
@@ -124,10 +130,22 @@
       "reason": "'a project's CEO trio' is the plain word for the three roles, not the brand (the setup skill's description)"
     },
     {
+      "id": "camel-code",
+      "pattern": "(?<=class )CEOTrio|(?<=def )CEOTrio|(?<=import )CEOTrio|(?<== )CEOTrio(?![A-Za-z])|CEOTrio(?=\\(|\\.[A-Za-z]|\\s*=[^=]|:\\s*$|\\))",
+      "replace": "atrio",
+      "reason": "the camel-case old name in code position (a class, a call, an assignment, an attribute) is an identifier: atrio"
+    },
+    {
+      "id": "camel-part",
+      "pattern": "(?<![A-Za-z])CEOTrio(?=[A-Z])|(?<![A-Za-z])Trio(?=[A-Z])",
+      "replace": "atrio",
+      "reason": "the old name opening a longer CamelCase identifier (CEOTrioGuard, TrioGuard): atrioGuard"
+    },
+    {
       "id": "camel-case",
       "pattern": "CEOTrio(?![A-Za-z])",
       "replace": "ATRIO",
-      "reason": "the camel-case form of the brand"
+      "reason": "the camel-case form of the brand in prose"
     },
     {
       "id": "the-ceo-trio",
@@ -340,5 +358,7 @@
       "reason": "the sentence names the old and the new generation side by side; converting it would make it say the same thing twice"
     }
   ],
-  "dormant_while_tracked": "skills/trio/SKILL.md"
+  "dormant_while_tracked": "skills/trio/SKILL.md",
+  "binary_paths": [],
+  "_binary_paths_note": "Tracked files that are truly binary, by path or extension, as {glob, reason} entries. None is tracked today (every tracked file is strict UTF-8 text), so the list is empty. A tracked file that is not strict UTF-8, or holds a NUL byte, and is not listed here stops the script and fails the check; add an entry, with a reason, when an image or similar is first tracked."
 }

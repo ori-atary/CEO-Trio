@@ -33,9 +33,9 @@ def plan(repo, nm):
         full = Path(repo) / path
         if not full.exists():
             continue
-        if lib.file_kind(full) == "bad":
-            raise UnreadableFile("%s is tracked, is not UTF-8 text and holds no NUL byte: the script cannot convert it. "
-                                 "Convert it to UTF-8 or list it in the map's exempt paths, then run again." % path)
+        if lib.file_kind(full, path, nm) == "bad":
+            raise UnreadableFile("%s is tracked, is not strict UTF-8 text (or holds a NUL byte) and is not on the map's binary list: "
+                                 "the script cannot convert it. Convert it to UTF-8 or list it in binary_paths, then run again." % path)
         text = lib.read_text(full)
         new_text = lib.transform_text(text, nm, path) if text is not None else None
         new_path = lib.transform_path(path, nm)

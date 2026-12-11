@@ -28,6 +28,7 @@ class NameMap:
         self.history_re = [re.compile(h["regex"]) for h in data["history_paths"] if "regex" in h]
         self.tools = [t["glob"] for t in data["exempt_paths"]]
         self.sections = data.get("record_sections", [])
+        self.binary = [b["glob"] for b in data.get("binary_paths", [])]
         self.path_rules = [(r["paths"], re.compile(r["pattern"]), r["replace"]) for r in data.get("path_rules", [])]
         self.kept_upper = [re.compile(k["pattern"], _flags(k)) for k in data.get("kept_upper", [])]
         self.keep_regions = [(k["paths"], re.compile(k["from_pattern"]), re.compile(k["to_pattern"]) if k.get("to_pattern") else None)
@@ -177,29 +178,63 @@ def _align(old, new):
     return new
 
 
+_MARKER_SHAPE = re.compile(r"rename\s*[:=_-]\s*keep[A-Za-z_-]*(?: +(?:begin|end)\b)?", re.I)
+
+
+def scan_markers(lines, nm, path=None):
+    """Walk the lines once and return, per line, whether it lies inside a begin/end block or carries a marker.
+
+    Every marker-shaped token, in any spelling, must be one of the three exact markers of the map, and begin and end
+    must pair. A misspelled marker, a second marker on one line, a lone end, a lone or nested begin and a block still
+    open at the end of the file raise KeepRegionError: nothing is exempted silently. Returns a list of booleans,
+    True for lines that are kept as written."""
+    exact = {nm.k_line: "line", nm.k_begin: "begin", nm.k_end: "end"}
+    kept = []
+    open_at = None
+    where = path or "text"
+    for i, line in enumerate(lines, 1):
+        tokens = [m.group(0) for m in _MARKER_SHAPE.finditer(line)]
+        if len(tokens) > 1:
+            raise KeepRegionError("%s:%d: more than one rename marker on a line: %s" % (where, i, tokens))
+        kind = None
+        if tokens:
+            kind = exact.get(tokens[0])
+            if kind is None:
+                raise KeepRegionError("%s:%d: '%s' looks like a rename marker but is not one of %s"
+                                      % (where, i, tokens[0], sorted(exact)))
+        if kind == "begin":
+            if open_at is not None:
+                raise KeepRegionError("%s:%d: %s inside the block opened at line %d" % (where, i, nm.k_begin, open_at))
+            open_at = i
+            kept.append(True)
+        elif kind == "end":
+            if open_at is None:
+                raise KeepRegionError("%s:%d: %s with no %s before it" % (where, i, nm.k_end, nm.k_begin))
+            open_at = None
+            kept.append(True)
+        else:
+            kept.append(open_at is not None or kind == "line")
+    if open_at is not None:
+        raise KeepRegionError("%s:%d: %s has no %s: the rest of the file would be exempted unread"
+                              % (where, open_at, nm.k_begin, nm.k_end))
+    return kept
+
+
 def transform_text(text, nm, path=None):
     """Transform a whole file's text. Lines inside keep markers, and lines carrying one, are left as written."""
     out = []
-    in_block = False
     raws = text.splitlines(keepends=True)
-    rec = record_lines(path, [r.rstrip("\r\n") for r in raws], nm) if path else set()
+    bodies = [r.rstrip("\r\n") for r in raws]
+    marked = scan_markers(bodies, nm, path)
+    rec = record_lines(path, bodies, nm) if path else set()
     fenced = False
     for idx, raw in enumerate(raws):
-        body = raw.rstrip("\r\n")
+        body = bodies[idx]
         is_fence = body.lstrip().startswith(("```", "~~~"))
         if is_fence:
             fenced = not fenced
-        if idx in rec:
-            out.append(raw)
-            continue
         ending = raw[len(body):]
-        if nm.k_begin in body:
-            in_block = True
-            out.append(raw)
-        elif nm.k_end in body:
-            in_block = False
-            out.append(raw)
-        elif in_block or nm.k_line in body or keep_line(path, body, nm):
+        if idx in rec or marked[idx] or keep_line(path, body, nm):
             out.append(raw)
         else:
             new = transform_line(body, nm)
@@ -223,14 +258,17 @@ def tracked_files(repo):
     return [p for p in r.stdout.decode("utf-8").split("\0") if p]
 
 
-def file_kind(path):
-    """'text' (UTF-8), 'binary' (holds a NUL byte) or 'bad' (not UTF-8 and not binary: it cannot be read as text)."""
+def file_kind(path, rel=None, nm=None):
+    """'text' (strict UTF-8, no NUL byte), 'binary' (listed in the map's binary_paths) or 'bad' (anything else: it
+    cannot be read as text and the map does not list it). 'missing' when it cannot be read."""
     try:
         data = Path(path).read_bytes()
     except OSError:
         return "missing"
-    if b"\0" in data:
+    if nm is not None and rel is not None and any(_glob_match(rel, g) for g in nm.binary):
         return "binary"
+    if b"\0" in data:
+        return "bad"
     try:
         data.decode("utf-8")
     except UnicodeDecodeError:
@@ -257,7 +295,8 @@ def read_text(path):
 _TRIO = re.compile(r"(?<![A-Za-z])trio(?![A-Za-z])", re.I)
 # any spelling of atrio as a word other than exactly "atrio" or "ATRIO" is a mixed form
 # camel case: CEOTrio, MyTrio (a capital T and lower-case rio after a letter)
-_CAMEL = re.compile(r"(?<=[A-Za-z])Trio(?![a-z])")
+_CAMEL = re.compile(r"(?<=[A-Za-z])Trio(?![a-z])|(?<![A-Za-z])Trio(?=[A-Z])")
+_CEOTRIO = re.compile(r"(?<![A-Za-z])ceotrio(?![a-z])", re.I)
 _MIXED = re.compile(r"(?<![A-Za-z])(?!atrio(?![A-Za-z])|ATRIO(?![A-Za-z]))[Aa][Tt][Rr][Ii][Oo](?![A-Za-z])")
 
 
@@ -278,16 +317,17 @@ _UPPER_IDENT = re.compile(
     _UPPER_WORD + r"(?=[-/\\][A-Za-z0-9]|\.[A-Za-z]|_(?!" + _ENV_NAME[1:] + r"))"        # ATRIO-cto, ATRIO/x, ATRIO.txt, ATRIO_Py
     r"|(?<=[/\\.\-_])ATRIO(?![A-Za-z])"                                                  # /ATRIO, .claude/ATRIO, x-ATRIO
     r"|(?<=['\"`])ATRIO(?=['\"`])"                                                        # 'ATRIO', `ATRIO`
-    r"|(?<=name: )ATRIO(?![A-Za-z])|(?<=cd )ATRIO(?![A-Za-z])"                             # name: ATRIO, cd ATRIO
-    r"|(?<=skill: )ATRIO(?![A-Za-z])|(?<=role: )ATRIO(?![A-Za-z])|(?<=command: )ATRIO(?![A-Za-z])"
+    r"|(?<![A-Za-z])(?:name|skill|role|command):[ \t]?ATRIO(?![A-Za-z])|(?<=cd )ATRIO(?![A-Za-z])"   # name: ATRIO, skill:ATRIO, cd ATRIO
     r"|(?<=import )ATRIO(?![A-Za-z])|(?<=from )ATRIO(?= import)"                           # import ATRIO, from ATRIO import
-    r"|(?<![A-Za-z])ATRIO(?= = |\()|(?<=\[)ATRIO(?=\](?!\())")                              # ATRIO = 1, ATRIO(), [ATRIO]
+    r"|(?<![A-Za-z])ATRIO(?=[ \t]*=(?!=)|\()|(?<=\[)ATRIO(?=\](?![(:]))")                       # ATRIO = 1, ATRIO=1, ATRIO(), [ATRIO]
 _UPPER_PATH = re.compile(_UPPER_WORD)
 
 
 def _findings(masked, is_path=False):
     for m in _TRIO.finditer(masked):
         yield m.start(), "old name 'trio'"
+    for m in _CEOTRIO.finditer(masked):
+        yield m.start(), "old name '%s' (CEOTrio form)" % m.group(0)
     for m in _CAMEL.finditer(masked):
         yield m.start(), "camel-case form of the old name '%s'" % masked[max(0, m.start() - 3):m.end()]
     for m in _MIXED.finditer(masked):
@@ -300,16 +340,10 @@ def text_violations(text, nm, path=None):
     """Yield (line number, message) for each violation. Lines under a keep marker are blanked first; the kept
     prose is matched across a line break too."""
     lines = text.split("\n")
-    in_block = False
+    marked = scan_markers(lines, nm, path)
     rec = record_lines(path, lines, nm) if path else set()
     for i, body in enumerate(lines):
-        if i in rec:
-            lines[i] = ""
-        elif nm.k_begin in body:
-            in_block, lines[i] = True, ""
-        elif nm.k_end in body:
-            in_block, lines[i] = False, ""
-        elif in_block or nm.k_line in body or keep_line(path, body, nm):
+        if i in rec or marked[i] or keep_line(path, body, nm):
             lines[i] = ""
     masked = _blank("\n".join(lines), nm.protected + nm.kept_prose + nm.kept_upper)
     for pos, msg in _findings(masked):
@@ -343,9 +377,9 @@ def check_repo(repo, nm):
             continue
         for msg in path_violations(path, nm):
             bad.append("%s: path: %s" % (path, msg))
-        kind = file_kind(Path(repo) / path)
+        kind = file_kind(Path(repo) / path, path, nm)
         if kind == "bad":
-            bad.append("%s: not UTF-8 text: it cannot be checked, convert it or list it in the map" % path)
+            bad.append("%s: not strict UTF-8 text (or it holds a NUL byte): it cannot be checked; convert it, or list it in the map's binary_paths" % path)
         text = read_text(Path(repo) / path)
         if text is None:
             continue
