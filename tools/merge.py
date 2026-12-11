@@ -55,8 +55,8 @@ REQUIRED_PATTERNS = {
     "ceo_gated": ("**/CLAUDE.md", "**/CLAUDE.local.md", "**/AGENTS.md"),
 }
 _INSTRUCTION_FILES = ("claude.md", "claude.local.md", "agents.md")
-_IMPORT = re.compile(r"(?:^|\s)@\S")
-_CODE_SPAN = re.compile(r"(`+)(?:(?!\1).)*\1")
+# The blunt rule: an `@` not directly after an ASCII letter or digit may be an import, and no Markdown is parsed.
+_AT = re.compile(r"(?<![A-Za-z0-9])@")
 
 
 class Refusal(Exception):
@@ -139,20 +139,24 @@ def raw_diff(repo, args):
 
 
 def find_imports(text):
-    """Line numbers of Claude Code `@` imports in a Markdown text: an `@` at the start of a line or after
-    whitespace, followed by a non-space character, outside fenced code blocks and inline code spans."""
-    hits, fence = [], None
-    for number, line in enumerate(text.splitlines(), 1):
-        marker = line.lstrip()[:3]
-        if marker in ("```", "~~~"):
-            if fence is None:
-                fence = marker
-            elif marker == fence:
-                fence = None
-            continue
-        if fence is None and _IMPORT.search(_CODE_SPAN.sub("", line)):
-            hits.append(number)
-    return hits
+    """Line numbers of every `@` not immediately preceded by an ASCII letter or digit. No Markdown is parsed: a
+    fence, a code span or an odd space character hides nothing."""
+    return [number for number, line in enumerate(text.split("\n"), 1) if _AT.search(line)]
+
+
+def instruction_problem(data):
+    """Why an instruction file's bytes are refused, or None: not strict UTF-8, a NUL byte, or a possible import."""
+    if b"\0" in data:
+        return "holds a NUL byte, so its text cannot be read reliably"
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError as err:
+        return "is not strict UTF-8 (invalid byte at offset %d)" % err.start
+    lines = find_imports(text)
+    if lines:
+        return ("has an @ not directly after a letter or digit on line %s: it may be an import that pulls in "
+                "another file's text under this file's review" % ", ".join(map(str, lines[:5])))
+    return None
 
 
 def check_instruction_imports(repo):
@@ -168,10 +172,9 @@ def check_instruction_imports(repo):
     blobs = read_blobs(repo, sorted({sha for _, sha in wanted}))
     reasons = []
     for name, sha in wanted:
-        lines = find_imports((blobs.get(sha) or b"").decode("utf-8", "replace"))
-        if lines:
-            reasons.append("%s has an @ import on line %s: an import pulls in another file's text under this "
-                           "file's review" % (show(name), ", ".join(map(str, lines[:5]))))
+        problem = instruction_problem(blobs.get(sha) or b"")
+        if problem:
+            reasons.append("%s %s" % (show(name), problem))
     return reasons
 
 

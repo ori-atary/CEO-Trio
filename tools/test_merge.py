@@ -672,33 +672,78 @@ def test_a_conflict_refusal_says_to_rebase_onto_origin_main(fx):
 
 
 @pytest.mark.parametrize("text,lines", [
-    ("@docs/x.md\n", [1]), ("see @README.md\n", [1]), ("a\n\t@x\n", [2]),
-    ("mail a@b.c\n", []), ("`@docs/x.md`\n", []), ("use `@a` and then @b\n", [1]),
-    ("```\n@docs/x.md\n```\n@y\n", [4]), ("~~~\n@x\n~~~\n", []), ("a @ b\n", []), ("", []),
+    ("@docs/x.md\n", [1]), ("see @README.md\n", [1]), ("a\n\t@x\n", [2]), ("@", [1]),
+    ("mail a@b.c\n", []), ("user@example.com\n", []), ("a@b\n", []), ("a @ b\n", [1]), ("", []),
+    ("`@docs/x.md`\n", [1]), ("```\n@docs/x.md\n```\n", [2]), ("x_@y\n", [1]), ("x-@y\n", [1]),
+    ("a\n@b\n@c\n", [2, 3]),
 ])
 def test_find_imports(text, lines):
     assert mt.find_imports(text) == lines
 
 
+# The hidden-import texts from the review of 839457b5, and the cases the blunt rule newly refuses.
+HIDDEN = [
+    "Rules\n    ```\n@evil.md", "    ```\n@evil.md", "Rules\n\t```\n@evil.md", "```x`\n@evil.md",
+    "see ``` @evil.md ``", "see\ufeff@evil.md", "Rules\x85```\n@evil.md", "```\n@x.md\n```\n",
+    "use `@x` inline\n", "see\u00a0@evil.md", "see\u2028@evil.md", "see\u3000@evil.md", "(@evil.md)", "a\tb\t@c",
+]
+
+
+@pytest.mark.parametrize("text", HIDDEN)
+def test_every_hidden_import_text_is_refused(text):
+    assert "@ not directly after" in mt.instruction_problem(text.encode("utf-8"))
+
+
+@pytest.mark.parametrize("data", [b"\xff\xfe-\x00@\x00", "rules".encode("utf-16"), b"ok\xc3\x28\n", b"ok\x00\n",
+                                  b"a\xed\xa0\x80b"])
+def test_a_file_that_is_not_strict_utf8_or_holds_nul_is_refused(data):
+    problem = mt.instruction_problem(data)
+    assert problem and ("NUL" in problem or "UTF-8" in problem)
+
+
+@pytest.mark.parametrize("data", [b"", b"write to user@example.com\n", b"a@b\n", "caf\u00e9 a@b\n".encode("utf-8")])
+def test_a_plain_file_passes(data):
+    assert mt.instruction_problem(data) is None
+
+
 @pytest.mark.parametrize("path,text", [
     ("CLAUDE.md", "@docs/x.md\n"), ("docs/AGENTS.md", "rules\nsee @README.md\n"),
-    ("docs/sub/CLAUDE.local.md", "@x\n"), ("docs/claude.MD", "@x\n")])
+    ("docs/sub/CLAUDE.local.md", "@x\n"), ("docs/claude.MD", "@x\n"), ("docs/CLAUDE.md", HIDDEN[0])])
 def test_an_instruction_file_with_an_import_is_refused(fx, path, text):
     branch = "issue/imp"
     head = fx.branch(branch, {path: text})
     fx.records({"board/reviews/v.md": verdict_text(branch, head),
                 "board/decisions/go.md": go_text(branch, head, [path])})
-    refused(fx.run(branch, head), fx, fx.origin_main(), "@ import", path)
+    refused(fx.run(branch, head), fx, fx.origin_main(), "@ not directly after", path)
 
 
-def test_an_import_in_an_instruction_file_the_branch_did_not_touch_is_refused(fx):
-    fx.records({"docs/AGENTS.md": "@docs/a.md\n"})  # already on main, but a branch could change what it pulls in
-    head = fx.branch("issue/imp", {"docs/a.md": "changed\n"})
-    refused(fx.run("issue/imp", head), fx, fx.origin_main(), "'docs/AGENTS.md' has an @ import")
+def test_a_hidden_import_in_a_nested_file_is_refused_and_nothing_is_pushed(fx):
+    before = fx.origin_main()
+    head = fx.branch("issue/hid", {"docs/CLAUDE.md": "Rules\n    ```\n@evil.md\n"})
+    fx.records({"board/reviews/v.md": verdict_text("issue/hid", head),
+                "board/decisions/go.md": go_text("issue/hid", head, ["docs/CLAUDE.md"])})
+    before = fx.origin_main()
+    proc = fx.run("issue/hid", head)
+    assert proc.returncode != 0
+    refused(proc, fx, before, "'docs/CLAUDE.md' has an @ not directly after", "line 3")
+    assert fx.origin_main() == before
+
+
+def test_a_non_utf8_instruction_file_is_refused_end_to_end(fx):
+    head = fx.branch("issue/u16", {"docs/CLAUDE.md": "x\n"})
+    path = Path(fx.work) / "docs" / "CLAUDE.md"
+    path.write_bytes(b"\xff\xfe rules\n")
+    git(fx.work, "add", "-A", "-f")
+    git(fx.work, "commit", "-q", "-m", "utf16")
+    git(fx.work, "push", "-q", "-f", "origin", "HEAD:refs/heads/issue/u16")
+    head = git(fx.work, "rev-parse", "HEAD")
+    fx.records({"board/reviews/v.md": verdict_text("issue/u16", head),
+                "board/decisions/go.md": go_text("issue/u16", head, ["docs/CLAUDE.md"])})
+    refused(fx.run("issue/u16", head), fx, fx.origin_main(), "not strict UTF-8")
 
 
 def test_harmless_at_signs_in_instruction_files_pass(fx):
-    text = "write to a@b.c\nuse `@x` inline\n```\n@docs/y.md\n```\n"
+    text = "write to a@b.c or user@example.com\nthe form a@b is fine\n"
     head = fx.branch("issue/ok", {"docs/CLAUDE.md": text})
     fx.records({"board/reviews/v.md": verdict_text("issue/ok", head),
                 "board/decisions/go.md": go_text("issue/ok", head, ["docs/CLAUDE.md"])})
@@ -706,5 +751,5 @@ def test_harmless_at_signs_in_instruction_files_pass(fx):
     assert proc.returncode == 0, proc.stdout + proc.stderr
 
 
-def test_todays_real_claude_md_has_no_import():
-    assert mt.find_imports((TOOLS.parent / "CLAUDE.md").read_text(encoding="utf-8")) == []
+def test_todays_real_claude_md_passes_the_rule():
+    assert mt.instruction_problem((TOOLS.parent / "CLAUDE.md").read_bytes()) is None

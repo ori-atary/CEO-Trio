@@ -15,8 +15,8 @@ The reason: Claude Code reads instruction and configuration files below the top 
 top-level ones, so `docs/CLAUDE.md` or `docs/.claude/x` would class as docs and merge with no review. The patch adds
 these patterns. The tool's tests run under a config with them and show a nested `CLAUDE.md`, `CLAUDE.local.md` or
 `AGENTS.md` refused without a go, and a nested `.claude/` file, `.mcp.json` or `.worktreeinclude` always refused.
-The list awaits the CEO's ruling; the first two governing and the `CLAUDE.md` pattern were ruled, the rest are
-the recommended extension.
+The CEO has ruled on the list (`board/decisions/2026-12-11-instruction-files.md`); the tool requires all six
+patterns.
 
 ## Use
 
@@ -149,26 +149,34 @@ refusal to merge: it may still fast-forward the main checkout.)
 - **A merge commit** in `origin/main..<head>`: any commit with more than one parent.
 - The config on `origin/main` lacks `**/.claude/**` as governing or `**/CLAUDE.md` as CEO-gated.
 - The branch does not merge cleanly into the current `origin/main`: rebase it onto `origin/main`.
-- **An `@` import** in any instruction file (`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, at any depth, any case) of
-  the merge result, whether or not the branch touched it. See below.
+- **A suspect instruction file** (`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, at any depth, any case) in the
+  merge result, whether or not the branch touched it: not strict UTF-8, holding a NUL byte, or holding an `@` not
+  directly after an ASCII letter or digit. See below.
 - The merge result changes a name the branch's own diffs do not show, or fails the same path checks.
 - The required check fails, times out, or changes a tracked file.
 
 Every name is listed with `git diff --raw -z --no-renames`, so a rename shows both of its sides and no name is
 quoted.
 
-## The `@` import check
+## The instruction-file check
 
 Claude Code's memory files may pull in another file's text with `@path`. An imported file is then read as part of the
 instruction file but is not itself an instruction file, so it classes as docs and could change unreviewed what a
-reviewed and CEO-approved `CLAUDE.md` says. The tool therefore reads every instruction file in the merge result (the
-index, not a working tree) and refuses when one holds an import. It matches an `@` at the start of a line or after
-whitespace, followed by a non-space character, outside fenced code blocks (lines opening with three backticks or
-three tildes) and inline code spans. So `@docs/x.md` and `see @README.md` are refused; `a@b.c`, `` `@x` `` and a
-fenced `@x` pass. This is Claude Code's documented memory-import syntax; `docs/harness-facts.md` does not record it
-yet, so the match is the documented syntax and has no live test here. The check is deliberately stricter than the
-syntax in two ways: it reads indented code as text, and it covers files the branch did not touch, because a branch
-can change an imported file without touching the importer.
+reviewed and CEO-approved `CLAUDE.md` says. The CEO ruled the check
+(`board/decisions/2026-12-11-lane-c-import-check.md`): the tool does not try to know what Claude Code treats as an
+import, because any guess at Markdown (fences, indented code, code spans, odd space characters) can be bypassed.
+It applies one blunt rule to every instruction file in the merge result (the index, not a working tree), and refuses
+the file when:
+
+- its bytes are not strict UTF-8, or hold a NUL byte; or
+- it holds any `@` not immediately preceded by an ASCII letter or digit (`[A-Za-z0-9]`). That includes an `@` at the
+  start of the file or of a line, after a space, a tab, a Unicode space, U+FEFF or NEL, or after punctuation.
+
+The refusal names the file and the line, and says why. `user@example.com` and `a@b` pass. The accepted cost: a
+harmless `@` in a code example or code span inside an instruction file is refused too; write such a file's examples
+without a bare `@`. The check covers files the branch did not touch, because a branch can change an imported file
+without touching the importer. Claude Code's import syntax is recorded in `docs/harness-facts.md`; the tool does not
+depend on that record, since it does not parse the syntax.
 
 ## Re-runs
 
