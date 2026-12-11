@@ -67,7 +67,7 @@ name a file outside the repository by a placeholder, never a machine path.
      head and send fixes back as changes to the map (the TL sends me the map's path);
   3. the README: a draft in `docs/readme-atrio-draft.md` for the CTO to take to the CEO. Never `README.md`
      itself. In the CEO's voice, no em dashes, the positioning line, "Created by Ori Atary", "formerly
-     CEO-Trio". Not started.
+     CEO-Trio". Drafted; its change list is in the plan file; sent to the CTO for the CEO.
   At the cut-over this seat hands over to a new window and boots as `/atrio-architect`.
 - Findings in `docs/architect-findings.md`: A8 (idle compaction) is ranked into backlog item 16 as recommended.
   A9 (an armed guard can lock the whole project) is backlog item 18, P0, and gates lane D: I write the "Locked
