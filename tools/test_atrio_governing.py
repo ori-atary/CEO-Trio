@@ -178,11 +178,39 @@ def test_a_each_role_skill_arms_its_role_guard(role):
     assert "PreToolUse" in front and "Write" in front and "Bash" in front and "Agent" in front
 
 
+def _tracked_claude_files(repo=REPO):
+    """The files git tracks under `.claude/`: never an untracked one such as `.claude/settings.local.json`, which
+    holds the machine's interpreter path on purpose."""
+    done = subprocess.run(["git", "ls-files", "-z", "--", ".claude"], cwd=str(repo), capture_output=True, timeout=60,
+                          stdin=subprocess.DEVNULL)
+    assert done.returncode == 0, done.stderr
+    return [Path(repo) / name for name in done.stdout.decode("utf-8").split("\0") if name]
+
+
+def _interpreter_path_hits(repo=REPO):
+    hits = []
+    for path in _tracked_claude_files(repo):
+        if path.is_file() and path.suffix in (".json", ".md", ".py"):
+            text = path.read_text(encoding="utf-8")
+            if re.search(r"[A-Za-z]:[\\/](?:Users|Python)", text) or "python.exe" in text:
+                hits.append(path.name)
+    return hits
+
+
 def test_a_no_tracked_claude_file_holds_an_interpreter_path():
-    for path in [p for p in CLAUDE.rglob("*") if p.is_file() and p.suffix in (".json", ".md", ".py")]:
-        text = path.read_text(encoding="utf-8")
-        assert not re.search(r"[A-Za-z]:[\\/](?:Users|Python)", text), path
-        assert "python.exe" not in text, path
+    assert _interpreter_path_hits() == []
+
+
+def test_a_an_untracked_claude_file_may_hold_the_interpreter_path_and_a_tracked_one_may_not(tmp_path):
+    subprocess.run(["git", "init", "-q"], cwd=str(tmp_path), check=True, timeout=60, stdin=subprocess.DEVNULL)
+    (tmp_path / ".claude").mkdir()
+    line = '{"env": {"TRIO_PY": "C:/Users/someone/AppData/Local/Python/python.exe"}}'
+    (tmp_path / ".claude" / "settings.local.json").write_text(line, encoding="utf-8")
+    assert _interpreter_path_hits(tmp_path) == []  # untracked: the machine's own file
+    (tmp_path / ".claude" / "settings.json").write_text(line, encoding="utf-8")
+    subprocess.run(["git", "add", "--", ".claude/settings.json"], cwd=str(tmp_path), check=True, timeout=60,
+                   stdin=subprocess.DEVNULL)
+    assert _interpreter_path_hits(tmp_path) == ["settings.json"]  # tracked: refused
 
 
 # -- check (b): no allow rule starts an unguarded claude -p session ------------------------------------------------------
@@ -208,7 +236,7 @@ def test_b_no_allow_rule_can_start_a_claude_session():
 
 
 def test_b_no_role_skill_or_agent_grants_tools_either():
-    for path in list(CLAUDE.glob("skills/*/SKILL.md")) + list(CLAUDE.glob("agents/*.md")):
+    for path in [p for p in _tracked_claude_files() if p.match("skills/*/SKILL.md") or p.match("agents/*.md")]:
         front = path.read_text(encoding="utf-8").split("\n---\n", 1)[0]
         assert "allowed-tools" not in front and "permissions" not in front, path
 
@@ -217,7 +245,7 @@ def test_b_no_role_skill_or_agent_grants_tools_either():
 
 def test_c_every_pytest_command_under_claude_names_skills_tools():
     found = []
-    for path in [p for p in CLAUDE.rglob("*") if p.is_file() and p.suffix in (".md", ".json") and "seats" not in p.parts]:
+    for path in [p for p in _tracked_claude_files() if p.is_file() and p.suffix in (".md", ".json")]:
         text = " ".join(path.read_text(encoding="utf-8").split())  # lines joined, one space between words
         for match in re.finditer(r"-m pytest ([^`.]*)", text):
             found.append(path.relative_to(CLAUDE).as_posix())
