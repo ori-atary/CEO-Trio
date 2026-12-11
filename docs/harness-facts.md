@@ -77,6 +77,12 @@ relying on one.
 | A session in a different permission mode holds incoming messages for its user's approval | the SendMessage tool's description |
 | `claude --agent <name>` runs the main window as that agent definition (its tools and model) | docs (sub-agents); not tested |
 | A fork runs on its parent's model, and a `model` override on it is ignored | the Agent tool's description |
+| A project's settings files (`.claude/settings.json` and `.claude/settings.local.json`) are read from the session's primary working folder. A session that moves with `/cd` reads both from the new folder, from 2.1.246. The docs do not say what a session started one folder above a project does with that project's settings | docs (settings, "Settings files and who they affect"), read 2026-12-11 through the docs agent, so paraphrased |
+| `"disableAllHooks": true` turns hooks off. It may sit in any settings file and the ordinary precedence decides, so the local file's value beats the committed project file's. User, project and local settings cannot turn off managed hooks | docs (hooks reference; settings reference, "Settings index"; settings, "Settings precedence"), read 2026-12-11 through the docs agent, so paraphrased. Not tested |
+| An edit to a settings file, hooks included, takes effect in a running session with no restart | docs (settings, "When edits take effect"), read 2026-12-11 through the docs agent, so paraphrased |
+| `--setting-sources` takes a list of `user`, `project` and `local`. The docs do not say whether leaving a source out also leaves out its hooks | docs (CLI reference, "CLI flags"), read 2026-12-11 through the docs agent, so paraphrased |
+| `--bare` skips the discovery of hooks, skills, commands, sub-agents, MCP servers, auto memory and `CLAUDE.md`, and still reads settings files and permission rules. It needs an API key, since the subscription login is not used. Without it, a `claude -p` run runs the project's hooks even in a folder that was never trusted | docs (headless, "Start faster with bare mode"), read 2026-12-11 through the docs agent, so paraphrased |
+| In a `claude -p` run a tool call that needs approval is denied, unless a rule, a flag or a permission mode approves it. The run waits only where something can answer (an SDK callback or `--permission-prompt-tool`). From 2.1.302 a `-p` run starts in the manual permission mode when nothing sets one | docs (headless, "Auto-approve tools" and "Turn off permission prompts in unattended runs"), read 2026-12-11 through the docs agent, so paraphrased |
 
 ## Not documented, so not relied on until tested
 
@@ -89,6 +95,7 @@ settles it.
 | Does a session continue its turn by itself after an automatic compaction? A live test on 2.1.340 says yes for a compaction during a turn; the docs are silent. After an idle compaction it does not (the facts table). | the hand-over in place |
 | After an idle compaction, does a finished sub-agent's notice start the turn, as a peer's message does? And do PreCompact and SessionStart (`compact`) fire for it as for any automatic compaction? The docs list idle compaction under PreCompact's `auto` matcher and say nothing of SessionStart; the gauge's SessionStart line did arrive in the case seen. | the hand-over in place (backlog item 16) |
 | Can a sub-agent invoke a skill that sets `disable-model-invocation`? The docs say only that such a skill is not preloaded into sub-agents. | the authority of `/trio` |
+| Does a session started one folder above a project run the hooks of that project's `.claude/settings.json` when it reads or writes a file inside the project? The docs imply it does not (settings are read from the session's own folder) and do not say so. A first live test did not reach an answer | the road back from a broken guard (`docs/architect-findings.md`, A9) |
 | When `CLAUDE_CONFIG_DIR` is set, are user skills and settings loaded from that folder? The docs read name the variable and no more. | the installer; an isolated adoption run |
 
 ## A trap when testing on Windows

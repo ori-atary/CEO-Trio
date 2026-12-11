@@ -59,10 +59,14 @@ name a file outside the repository by a placeholder, never a machine path.
   `docs/consults/ceo-trio-20261211-4-1.md`, adopted whole by the CTO (`/cto/2`). Mine are the migration and
   recovery page and the active docs under `docs/`, written before the cut-over and merged with it. At the
   cut-over this seat hands over to a new window and boots as `/atrio-architect`.
+  The CEO renamed the GitHub repository to `atrio` ahead of the cut-over (step 1, done early; recorded in the
+  brief). The migration page says that both orders work.
 - Findings in `docs/architect-findings.md`: A8 (idle compaction) is ranked into backlog item 16 as recommended.
   A9 (an armed guard can lock the whole project) is backlog item 18, P0, and gates lane D: I write the "Locked
   out" section of `docs/trio-guard.md` once the TL's live test reports (a window opened one folder up is free of
-  the project's hooks). If the test shows the opposite, tell the CTO before writing anything. A10 (the standard
+  the project's hooks). If the test shows the opposite, tell the CTO before writing anything. The first test gave
+  no answer for the outside window (stuck on a permission prompt); the run has resumed and the CEO approves its
+  prompt. What the docs say meanwhile is in `docs/harness-facts.md` and in A9's dated line. A10 (the standard
   ties role names to a folder name) is item 19, P2.
 - No sub-agents running.
 

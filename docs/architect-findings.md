@@ -64,6 +64,16 @@ price; what is missing is the road back.
 
 - **2026-12-11.** Ranked by the CTO as backlog item 18 (P0); it gates the arming lane. The TL runs the live test,
   and the "Locked out" section is written from its result.
+- **2026-12-11.** The first live test gave half an answer. Inside the project's folder the hooks ran, as expected.
+  The run from one folder up never started: it waited on a permission prompt and was stopped. So the section is
+  not written yet. What the documentation adds, read the same day (`docs/harness-facts.md`):
+  - Project settings are read from the session's own working folder. That implies a window one folder up is free
+    of the project's hooks; the docs do not say it in those words, so it stays a question until the test runs.
+  - A session that moves into the project with `/cd` reads the project's settings from then on. A repair window
+    must work from outside and never `/cd` in.
+  - `"disableAllHooks": true` in the project's local settings file outranks the committed file, and settings
+    edits reach running sessions. If a test confirms both, one line written from outside frees every window in
+    place. It also silences the gauge's hooks, so it comes out again once the guard is repaired.
 
 ## A10 (2026-12-11): the standard ties a project's role names to one machine's folder name
 
