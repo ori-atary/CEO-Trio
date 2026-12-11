@@ -276,9 +276,11 @@ def plan_install(repo, cfg, replace, old_checkout=None):
             conflicts.append('Both profile folders exist (%s and %s). Nothing is renamed or merged; move or remove '
                              'one by hand, then run again.' % (oprof, nprof))
         elif foreign_olink:
-            conflicts.append('%s is not ours, so the profile folder %s that goes with it is not renamed either: it '
-                             'would take that install\'s machine rules from it. Move or remove one of them by '
-                             'hand, then run again.' % (olink, oprof))
+            conflicts.append('%s is another install\'s link, not ours, and the profile folder %s goes with the '
+                             'other generation. This run changes nothing, --replace or not: a link, a profile or a '
+                             'rename made now would leave two profile folders for the next run. To get past it, run '
+                             '--uninstall from the other checkout, or, if that checkout was only renamed, name its '
+                             'old path with --old-checkout <path>.' % (olink, oprof))
         elif is_link(oprof) or not os.path.isdir(oprof):
             conflicts.append('%s is not a plain folder. Left untouched; it cannot be renamed safely.' % oprof)
         else:

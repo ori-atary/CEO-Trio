@@ -565,8 +565,13 @@ def test_foreign_old_link_blocks_the_profile_rename(checkout, cfg, tmp_path, fla
     install.make_link(link_of(cfg, 'trio'), str(other))
     before = snapshot(cfg)
     code, out = checkout.run(cfg, *flag)
-    assert code == 1 and 'not renamed either' in out and 'Nothing was changed' in out
+    assert code == 1 and 'changes nothing, --replace or not' in out and 'Nothing was changed' in out
+    assert '--uninstall' in out and '--old-checkout' in out  # how to get past it
     assert snapshot(cfg) == before and os.path.isfile(profile_of(cfg, OLD))
+    # the whole run: no new link, no new profile folder, no rename
+    assert not os.path.lexists(link_of(cfg, 'atrio')) and not os.path.lexists(os.path.join(cfg, 'atrio'))
+    assert not os.path.lexists(link_of(cfg, install.COMPACTION)) or install.classify(
+        link_of(cfg, install.COMPACTION), os.path.join(checkout.path, 'skills', install.COMPACTION)) == 'ours'
 
 
 def test_old_folder_with_only_backups_gets_a_profile_and_then_settles(checkout, cfg):
