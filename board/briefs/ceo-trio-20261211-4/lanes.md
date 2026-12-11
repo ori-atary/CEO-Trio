@@ -157,3 +157,13 @@ Then the cut-over: the freeze, the rename run, the delta review, the merge, and 
   suite. N5 stage 2 is rehearsed on `-rehearsal-3` c8daf52 (stub installer). Still to do: the final rehearsal must use
   main's real install.py, and step 12 must say every window in the checkout is closed first (Windows refuses the
   rename otherwise).
+- 20:00 (TL), held for the CEO's raise answer (`/cto/34`, `/cto/35`); nothing is running:
+  - N6-fix: 1af90b9 (raw lowercase `claude` match, 1890 passed). Two FAILs so far (47a974eb, 2bf67445); a third holds
+    the lane for the CEO. Review held.
+  - N2b-tail: 94ad60c (the fold of `...-merge-checks-tail-a27e5db9.md` FAIL, plus the rename-proof test). Review held.
+    Note for its reviewer: the renamed-tree tests read tracked files, so the rename output must be staged or committed.
+  - N3+D: `-governing-3` 9436e34 (the four-line fold of `...-governing-3-0b2cd9f8.md` FAIL; 442 passed composed;
+    0 characters outside the set) plus `-governing-tests-2` f9776bf. Two FAILs so far. Review held. On PASS the tests
+    branch merges to main BEFORE the freeze.
+  - N5: `-rehearsal-3` c8daf52. Still to do: step 12's holder list (VS Code, terminals, Explorer, every role window);
+    the final rehearsal with main's real install.py; the live-probe prep for P1-P3 (the TL runs them).
