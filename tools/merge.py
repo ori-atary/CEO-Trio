@@ -22,13 +22,13 @@ import argparse
 import json
 import os
 import re
+import shlex
 import shutil
 import stat
 import subprocess
 import sys
 import tempfile
 import unicodedata
-from pathlib import PurePosixPath
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import trio_paths  # noqa: E402
@@ -55,10 +55,13 @@ GUARD_ENTRY = "tools/trio_guard.py"
 GUARD_TIMEOUT = 30
 GUARD_PROBE_AGENT = "merge-tool-probe"
 GUARD_PROBE_ROLE = "merge-tool-probe-role"
-# Cf, Co, Cn, Cs: the CEO's ruling on invisible text. Cc (control characters) joins them by the CEO's ruling through
-# the CTO, except TAB, LF and a CR directly before LF.
-INVISIBLE_CATEGORIES = ("Cf", "Co", "Cn", "Cs", "Cc")
-_CONTROL_OK = ("\t", "\n")
+# The text a CEO-gated, governing or instruction file may hold (the CEO's ruling on invisible text, as the CTO's
+# forward line turned it into an allowlist): printable ASCII, TAB, LF, a CR directly before LF, and a few characters
+# the files use. The set is read from the config's `allowed_text`; this is the default when the key is absent, and
+# a branch can change the key only as a governing change, which the tool always refuses.
+ALLOWED_TEXT_DEFAULT = {"ranges": [["0020", "007E"]], "chars": ["0009", "000A", "00A7", "2026", "2260", "2192"],
+                        "cr_before_lf": True}
+_HEX = re.compile(r"[0-9A-Fa-f]{4,6}\Z")
 _RESULT_LINE = re.compile(r"\d+ passed\b")
 _BAD_RESULT = re.compile(r"\b(failed|errors?)\b")
 _VERDICTS = ("PASS", "PASS-WITH-MINORS", "FAIL")
@@ -233,17 +236,50 @@ def check_instruction_attributes(repo, found=None):
     return reasons
 
 
-def invisible_characters(text):
-    """[(line, column, character, category)] for every character in Unicode categories Cf, Co, Cn, Cs or Cc, except
-    TAB, LF and a CR directly before LF (so CRLF line endings pass; a lone CR can overwrite a line on a terminal)."""
+def allowed_text(config):
+    """The allowed text as (ranges, chars, cr_before_lf), from the config's `allowed_text` or the default. The shape is
+    {"ranges": [["0020", "007E"]], "chars": ["00A7"], "cr_before_lf": true}: code points as 4 to 6 hex digits, no
+    other key. A malformed value is a refusal."""
+    spec = config.get("allowed_text", ALLOWED_TEXT_DEFAULT)
+
+    def code(value):
+        if not isinstance(value, str) or not _HEX.match(value) or int(value, 16) > 0x10FFFF or (
+                0xD800 <= int(value, 16) <= 0xDFFF):
+            raise Refusal("allowed_text in the config is malformed: %r is not a code point as 4 to 6 hex digits" % (
+                value,))
+        return int(value, 16)
+
+    if not isinstance(spec, dict) or set(spec) != {"ranges", "chars", "cr_before_lf"}:
+        raise Refusal('allowed_text in the config is malformed: it must be an object with exactly the keys '
+                      '"ranges", "chars" and "cr_before_lf"')
+    if not isinstance(spec["ranges"], list) or not isinstance(spec["chars"], list) or not isinstance(
+            spec["cr_before_lf"], bool):
+        raise Refusal("allowed_text in the config is malformed: ranges and chars are lists, cr_before_lf a boolean")
+    ranges = []
+    for pair in spec["ranges"]:
+        if not isinstance(pair, list) or len(pair) != 2:
+            raise Refusal("allowed_text in the config is malformed: each range is a [low, high] pair")
+        low, high = code(pair[0]), code(pair[1])
+        if low > high:
+            raise Refusal("allowed_text in the config is malformed: the range %s-%s is backwards" % tuple(pair))
+        ranges.append((low, high))
+    return ranges, {code(c) for c in spec["chars"]}, spec["cr_before_lf"]
+
+
+def disallowed_characters(text, allowed):
+    """[(line, column, character)] for every character outside the allowed text `allowed` (see allowed_text): a CR
+    passes only directly before LF (a lone CR can overwrite a line on a terminal)."""
+    ranges, chars, cr_before_lf = allowed
     found = []
     line, column = 1, 0
     for index, char in enumerate(text):
         column += 1
-        category = unicodedata.category(char)
-        if category in INVISIBLE_CATEGORIES and char not in _CONTROL_OK and not (
-                char == "\r" and text[index + 1:index + 2] == "\n"):
-            found.append((line, column, char, category))
+        point = ord(char)
+        ok = point in chars or any(low <= point <= high for low, high in ranges)
+        if char == "\r":
+            ok = cr_before_lf and text[index + 1:index + 2] == "\n"
+        if not ok:
+            found.append((line, column, char))
         if char == "\n":
             line, column = line + 1, 0
     return found
@@ -251,9 +287,11 @@ def invisible_characters(text):
 
 def check_invisible_text(repo, config, found_instructions=None):
     """Refuse reasons for every CEO-gated, governing or instruction file of the merge result (the index) that is
-    not strict UTF-8 or holds a character of category Cf, Co, Cn or Cs. Such characters can spell text a terminal
-    and `git diff` do not show, so a go would approve words the CEO cannot see. Instruction files that are not
-    UTF-8 are already reported by check_instruction_imports and are not reported twice."""
+    not strict UTF-8 or holds a character outside the allowed text (the config's `allowed_text`, else the default).
+    Other characters can spell text a terminal and `git diff` do not show, so a go would approve words the CEO
+    cannot see. Instruction files that are not UTF-8 are already reported by check_instruction_imports and are not
+    reported twice."""
+    allowed = allowed_text(config)
     if found_instructions is None:
         found_instructions = instruction_entries(repo)
     instruction_names = {raw for raw, _m, _s in found_instructions}
@@ -278,33 +316,67 @@ def check_invisible_text(repo, config, found_instructions=None):
         data = blobs.get(sha)
         if data is None:
             reasons.append("%s is not a regular file's contents (its index entry is not a blob), so it cannot be "
-                           "checked for invisible text" % name)
+                           "checked against the allowed text" % name)
             continue
         try:
             text = data.decode("utf-8")
         except UnicodeDecodeError as err:
             if raw not in instruction_names:
                 reasons.append("%s is a CEO-gated or governing file that is not strict UTF-8 (invalid byte at "
-                               "offset %d), so it cannot be checked for invisible text" % (name, err.start))
+                               "offset %d), so it cannot be checked against the allowed text" % (name, err.start))
             continue
-        hits = invisible_characters(text)
+        hits = disallowed_characters(text, allowed)
         if hits:
-            shown = "; ".join("U+%04X (%s) at line %d, column %d" % (ord(c), cat, ln, col)
-                              for ln, col, c, cat in hits[:3])
-            reasons.append("%s holds %d invisible, control or unassigned character(s), %s: a go or review cannot "
-                           "see them (Unicode categories Cf, Co, Cn, Cs, and Cc except TAB, LF and CR before LF)"
+            shown = "; ".join("U+%04X (%s) at line %d, column %d" % (
+                ord(c), unicodedata.name(c, unicodedata.category(c)), ln, col) for ln, col, c in hits[:3])
+            reasons.append("%s holds %d character(s) outside the allowed text, %s: a go or review cannot see "
+                           "them (allowed: printable ASCII, TAB, LF, CR before LF, and the config's allowed_text)"
                            % (name, len(hits), shown))
     return reasons
 
 
-_HOOK_SCRIPT = re.compile(r"\$CLAUDE_PROJECT_DIR/([A-Za-z0-9_./-]+\.py)\"?\s+(?:role|subagent)\b")
+_PROJECT_DIR = "$CLAUDE_PROJECT_DIR"
+_SEATS = ("cto", "architect", "tl")
+
+
+def hook_scripts(command):
+    """[(path in the project, the word after it)] for every `.py` a hook command names. A command with no `.py` names
+    none. The forms read: `"$CLAUDE_PROJECT_DIR/x.py"`, `"$CLAUDE_PROJECT_DIR"/x.py` (the docs' form),
+    `${CLAUDE_PROJECT_DIR}/x.py` and a path relative to the project (`x.py`, `./x.py`). Anything else that names a
+    `.py` (an absolute path, another variable, `~`, `..`, a command that does not parse) refuses the merge: the tool
+    must not guess at what the hook runs."""
+    if ".py" not in command:
+        return []
+    try:
+        lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
+        lexer.whitespace_split = True
+        tokens = list(lexer)
+    except ValueError as exc:
+        raise Refusal("a hook command in .claude/settings.json names a .py but cannot be read (%s): %s" % (
+            exc, show(command[:200]))) from None
+    found = []
+    for index, token in enumerate(tokens):
+        if not token.endswith(".py"):
+            continue
+        rel = token.replace("${CLAUDE_PROJECT_DIR}", _PROJECT_DIR)
+        if rel.startswith(_PROJECT_DIR + "/"):
+            rel = rel[len(_PROJECT_DIR) + 1:]
+        elif rel.startswith("./"):
+            rel = rel[2:]
+        if (not rel or rel.startswith(("/", "~")) or "$" in rel or "\\" in rel or ":" in rel
+                or any(part in ("", "..") for part in rel.split("/"))):
+            raise Refusal("a hook command in .claude/settings.json names %s, which the tool cannot place in the "
+                          "project (it reads $CLAUDE_PROJECT_DIR/x.py, \"$CLAUDE_PROJECT_DIR\"/x.py, "
+                          "${CLAUDE_PROJECT_DIR}/x.py and a relative x.py)" % show(token))
+        found.append((rel, tokens[index + 1] if index + 1 < len(tokens) else None))
+    return found
 
 
 def guard_entries(probe):
-    """The guard scripts the result's own hooks run: every `$CLAUDE_PROJECT_DIR/<path>.py` in a command of
-    `.claude/settings.json`'s hooks, in the result tree. With no settings file, or no such command in it (the guard
-    is not armed yet), the constant GUARD_ENTRY. A settings file that is not JSON refuses: it would break every
-    session as surely as a broken guard."""
+    """The guard scripts the result's own hooks run, in the result tree: every `.py` named by a command in
+    `.claude/settings.json`'s hooks must exist, and those followed by `role` or `subagent` are the guards. With no
+    settings file, or none naming a guard (not armed yet), the constant GUARD_ENTRY. A settings file that is not
+    JSON, or a hook script that is missing, refuses: it would break every session as surely as a broken guard."""
     path = os.path.join(probe, ".claude", "settings.json")
     if not os.path.isfile(path):
         return [GUARD_ENTRY]
@@ -314,13 +386,12 @@ def guard_entries(probe):
     except (OSError, ValueError) as exc:
         raise Refusal("the merge result's .claude/settings.json cannot be read (%s): every session in the project "
                       "would break" % exc) from None
-    found = []
+    commands = []
 
     def walk(node):
         if isinstance(node, dict):
-            command = node.get("command")
-            if isinstance(command, str):
-                found.extend(m for m in _HOOK_SCRIPT.findall(command) if m not in found)
+            if isinstance(node.get("command"), str):
+                commands.append(node["command"])
             for value in node.values():
                 walk(value)
         elif isinstance(node, list):
@@ -328,34 +399,64 @@ def guard_entries(probe):
                 walk(value)
 
     walk(settings.get("hooks") if isinstance(settings, dict) else None)
-    return found or [GUARD_ENTRY]
+    guards = []
+    for command in commands:
+        for rel, following in hook_scripts(command):
+            if not os.path.isfile(os.path.join(probe, *rel.split("/"))):
+                raise Refusal("a hook command in .claude/settings.json runs %s, which the merge result does not "
+                              "have: every call it guards would fail" % show(rel))
+            if following in ("role", "subagent") and rel not in guards:
+                guards.append(rel)
+    return guards or [GUARD_ENTRY]
 
 
-def check_guard_starts(scratch):
+def _role_with_a_seat(config):
+    """A role key of the config's write_allowlist that holds a seat (cto, architect or tl): (key, seat) or None."""
+    table = config.get("write_allowlist")
+    for key in sorted(table) if isinstance(table, dict) else []:
+        if key.rsplit("-", 1)[-1] in _SEATS:
+            return key, key.rsplit("-", 1)[-1]
+    return None
+
+
+def check_guard_starts(scratch, config):
     """Prove that the merge result's guard starts and answers harmless calls (docs/architect-findings.md A9).
 
     The result's index is exported to a probe folder beside the worktree (with an empty `.git` folder, which the
     guard wants in a main checkout), and each guard script is run there as the hook runs it: the tool's interpreter,
     `-I <script> <entry>`, a PreToolUse call on stdin, CLAUDE_PROJECT_DIR set. The script is the one the result's
-    `.claude/settings.json` hooks name, else GUARD_ENTRY. The calls: a main-window call (no `agent_type`, the hook
-    fields a role window sends) to the sub-agent entry; two calls from an unnamed sub-agent type; and a call for an
-    unknown skill to the `role` entry, which must be denied. An allowed call is exit 0 with nothing on stdout (a
-    deny decision is printed there) and nothing on stderr. A missing script, a crash, a deny where an allow is
-    expected, noise or a time-out refuses the merge."""
+    `.claude/settings.json` hooks name, else GUARD_ENTRY. The calls, each harmless and none writing in the project:
+    - the main window (no `agent_type`, the hook fields a role window sends) to the `subagent` entry, one call per
+      kind of tool (Bash, Write, Read, Agent): each must pass;
+    - an unnamed sub-agent type, a Bash `echo` and a Write outside the project, to `subagent`: each must pass;
+    - a role of the config's `write_allowlist` that holds a seat, with a seat file in the probe, a Write outside
+      the project: it must pass the seat check and the allowlist, so the role entry runs past its first gate;
+    - an unknown role: it must be denied with a well-formed decision and exit 0.
+    An allowed call is exit 0 with nothing on stdout (a deny decision is printed there) and nothing on stderr. A
+    missing script, a crash, a deny where an allow is expected, noise or a time-out refuses the merge."""
     probe = os.path.join(scratch.root, "guard-probe")
     os.makedirs(probe)
     git(["checkout-index", "-a", "--prefix=" + probe.replace("\\", "/") + "/"], scratch.path)
     os.makedirs(os.path.join(probe, ".git"), exist_ok=True)
-    note = os.path.join(probe, "docs", "guard-probe.md")
+    outside = os.path.join(scratch.root, "outside", "guard-probe.md")  # a Write the project's allowlists never see
     window = {"session_id": "merge-tool-probe", "transcript_path": os.path.join(probe, "transcript.jsonl"),
               "cwd": probe, "permission_mode": "default", "hook_event_name": "PreToolUse",
               "tool_use_id": "toolu_merge_tool_probe"}
-    bash = {"tool_name": "Bash", "tool_input": {"command": "echo guard probe"}}
-    write = {"tool_name": "Write", "tool_input": {"file_path": note, "content": "x\n"}}
-    calls = [(["subagent"], dict(window, **bash), True),
-             (["subagent"], dict(window, agent_type=GUARD_PROBE_AGENT, **bash), True),
-             (["subagent"], dict(window, agent_type=GUARD_PROBE_AGENT, **write), True),
-             (["role", GUARD_PROBE_ROLE], dict(window, **write), False)]
+    tools = [("Bash", {"command": "echo guard probe"}), ("Write", {"file_path": outside, "content": "x\n"}),
+             ("Read", {"file_path": outside}),
+             ("Agent", {"description": "probe", "prompt": "say hello", "subagent_type": "general-purpose"})]
+    calls = [(["subagent"], dict(window, tool_name=name, tool_input=data), True) for name, data in tools]
+    calls += [(["subagent"], dict(window, agent_type=GUARD_PROBE_AGENT, tool_name=name, tool_input=data), True)
+              for name, data in tools[:2]]
+    write = dict(window, tool_name="Write", tool_input=tools[1][1])
+    seated = _role_with_a_seat(config)
+    if seated:
+        seats = os.path.join(probe, ".claude", "trio", "seats")
+        os.makedirs(seats, exist_ok=True)
+        with open(os.path.join(seats, seated[1] + ".json"), "w", encoding="utf-8") as handle:
+            json.dump({"session_id": window["session_id"]}, handle)
+        calls.append((["role", seated[0]], write, True))
+    calls.append((["role", GUARD_PROBE_ROLE], write, False))
     env = _env({"CLAUDE_PROJECT_DIR": probe})
     for script in guard_entries(probe):
         entry = os.path.join(probe, *script.split("/"))
@@ -363,8 +464,9 @@ def check_guard_starts(scratch):
             raise Refusal("the merge result has no guard at %s: with the guard armed, every window in the project "
                           "would be locked (docs/architect-findings.md A9)" % script)
         for args, call, allowed in calls:
-            label = "%s %s call%s" % ("main-window" if "agent_type" not in call else "sub-agent", call["tool_name"],
-                                      "" if args[0] == "subagent" else " to the role entry")
+            label = "%s %s call to the %s entry" % ("main-window" if "agent_type" not in call and args[0] ==
+                                                    "subagent" else "sub-agent" if args[0] == "subagent" else
+                                                    "role-window", call["tool_name"], args[0])
             try:
                 proc = subprocess.run([sys.executable, "-I", entry] + args, cwd=probe, env=env,
                                       input=json.dumps(call).encode("utf-8"), stdout=subprocess.PIPE,
@@ -563,14 +665,10 @@ def main_only_patterns(config):
 
 def main_only_hit(name, config):
     """True when `name` (any ASCII case) matches a main-only pattern, or is the folder a `x/**` pattern names."""
-    folded = name.translate(_FOLD)
-    for pattern in main_only_patterns(config):
-        pattern = pattern.translate(_FOLD)
-        if PurePosixPath(folded).full_match(pattern, case_sensitive=True):
-            return True
-        if pattern.endswith("/**") and folded == pattern[:-3]:
-            return True
-    return False
+    patterns = main_only_patterns(config)
+    if trio_paths.match_any(name, patterns, exact=False):
+        return True
+    return any(name.translate(_FOLD) == p[:-3].translate(_FOLD) for p in patterns if p.endswith("/**"))
 
 
 def check_paths(entries, config, ignored):
@@ -799,6 +897,7 @@ def merge(repo, branch, head, brief):
                           "instruction and configuration files; lane D's patch)" % (REMOTE, BASE, ", ".join(
                               "%s as %s" % (p, k) for k, p in missing)))
         main_only_patterns(config)  # a malformed `main_only` refuses here, whatever the diff holds
+        allowed_text(config)  # so does a malformed `allowed_text`
         if config.get("integration_branch", BASE) != BASE:
             raise Refusal("trio.json names the integration branch %r; this tool merges into %s" % (
                 config.get("integration_branch"), BASE))
@@ -868,7 +967,7 @@ def merge(repo, branch, head, brief):
                     + check_invisible_text(scratch.path, config, found))
         if problems:
             raise Refusal(*problems)
-        check_guard_starts(scratch)
+        check_guard_starts(scratch, config)
         result = run_required_check(scratch.path)
         if git(["diff", "--quiet"], scratch.path, check=False).returncode != 0:
             raise Refusal("the suite changed tracked files in the scratch worktree; the merge result is not "

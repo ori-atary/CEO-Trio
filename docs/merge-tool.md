@@ -40,7 +40,7 @@ docs-only branch, which has no verdict to take the brief from. When a verdict ex
 
 - **A PR** is the branch `issue/<slug>` on `origin` at a named head. The tool fetches and refuses unless the branch
   is at the head given.
-- **A required check** is the invisible-text scan and the guard probe (below), then the full suite,
+- **A required check** is the allowed-text scan and the guard probe (below), then the full suite,
   `python -m pytest skills tools -q -p no:cacheprovider`, run by the tool
   with its own interpreter and `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1`, in a scratch worktree, on the merge of that head
   into the current `origin/main`. It must exit 0 and end in a `N passed` line, and must leave no tracked file
@@ -167,9 +167,9 @@ refusal to merge: it may still fast-forward the main checkout.)
   directly after an ASCII letter or digit, or whose index entry is not a blob. See below.
 - **A checkout attribute on an instruction file**: `filter` or `working-tree-encoding` set to anything but
   unspecified or unset, from any `.gitattributes` in the merge result (`git check-attr --cached`). See below.
-- **Invisible text** in a CEO-gated, governing or instruction file of the merge result, whether or not the branch
-  touched it: a character of Unicode category Cf, Co, Cn, Cs or Cc (control characters except TAB, LF and CR before
-  LF), or a file that is not strict UTF-8. See below.
+- **Text outside the allowed set** in a CEO-gated, governing or instruction file of the merge result, whether or not
+  the branch touched it: any character but printable ASCII, TAB, LF, CR directly before LF and the few the config
+  allows, or a file that is not strict UTF-8. See below.
 - **A guard that does not start** on the merge result: the guard entry is missing, crashes, denies or prints on a
   harmless call, or does not answer in time. See below.
 - The merge result changes a name the branch's own diffs do not show, or fails the same path checks.
@@ -213,28 +213,35 @@ folder, and ignores a filter on any other file. An index entry that is not a blo
 `.gitattributes` that sits in a working folder but is not in the index, although git applies that file at checkout.
 Such a file cannot arrive by a merge, so the tool does not check for it.
 
-## Invisible text
+## The allowed text
 
 The CEO ruled (`board/decisions/2026-12-11-invisible-text.md`) that no CEO-gated, governing or instruction file may
-hold a character a terminal and `git diff` do not show, since a go would approve words the CEO cannot see. Over
-every such file in the merge result's index (classed by the same rules as above, plus the instruction files at any
-depth and in any case), the tool refuses the merge when the file:
+hold text a terminal and `git diff` do not show, since a go would approve words the CEO cannot see. The CTO's forward
+line, under that ruling, turned the list of hidden categories into an allowlist: hidden text takes many forms
+(format characters, private use, unassigned code points, control characters, variation selectors, line separators,
+Hangul fillers, the combining grapheme joiner, braille blanks), and a list of forms always lags. Over every
+CEO-gated, governing or instruction file in the merge result's index (classed by the same rules as above, plus the
+instruction files at any depth and in any case), the tool refuses the merge when the file:
 
-- is not strict UTF-8 (a file that does not decode, binary or not, cannot be read as text, so it is refused; an
-  instruction file that is not UTF-8 is already reported by the instruction-file check), or
-- holds a character of category Cf (format: zero-width joiner, tag characters, the byte-order mark), Co (private
-  use), Cn (unassigned, noncharacters included) or Cs (surrogate), by Python's `unicodedata` for the interpreter
-  that runs the tool; or
-- holds a control character (category Cc: an escape sequence, a lone carriage return that overwrites a line, DEL,
-  NUL, NEL) other than TAB, LF and a CR directly before LF, so files with CRLF line endings pass. The CEO ruled the
-  Cc rule through the CTO, as the same family of hidden text.
+- is not strict UTF-8 (a file that does not decode, binary or not, cannot be read as text; an instruction file that is
+  not UTF-8 is already reported by the instruction-file check), or
+- holds any character outside the allowed set: printable ASCII U+0020 to U+007E, TAB, LF, CR directly before LF (so
+  CRLF files pass; a lone CR can overwrite a line on a terminal), and `§` U+00A7, `…` U+2026, `≠` U+2260 and
+  `→` U+2192. Everything else is refused, including NUL, ESC, DEL, the byte-order mark, an em dash, an accented
+  letter and an emoji.
 
-A newer interpreter knows more assigned code points, so it flags fewer Cn characters, never more.
+The set is the `allowed_text` key of the config on `origin/main`:
+`{"ranges": [["0020", "007E"]], "chars": ["0009", "000A", "00A7", "2026", "2260", "2192"], "cr_before_lf": true}`.
+Code points are 4 to 6 hex digits; the keys are exactly these three. With no key the built-in default
+(`ALLOWED_TEXT_DEFAULT` in `tools/merge.py`) is exactly that set. A malformed key refuses every merge, checked next to
+the config gate. The config is governing, so a branch that changes `allowed_text` is refused like any governing
+change: the set grows only in the CEO's window.
 
-The refusal names the file, the first three characters and their line and column. Strict UTF-8 never decodes to a
-surrogate, so a Cs character can only arrive as bytes `ED A0 80` to `ED BF BF`, which the first rule refuses; the
-tests cover Cs both ways (those bytes end to end, and a lone surrogate given to the category scan as text). `main`
-held no such character when the check was built.
+A refusal names the file, the first three offending characters with their code point, name, line and column, and the
+count. Strict UTF-8 never decodes to a surrogate, so a surrogate can only arrive as bytes `ED A0 80` to `ED BF BF`,
+which the first rule refuses; the tests cover that end to end and the scan on a lone surrogate given as text. The
+tests also run main's rename script on a clone and check that the converted tree stays inside the set. `main` passes
+as it stands (the scan reported no hits).
 
 ## The guard must start
 
@@ -246,20 +253,30 @@ folder, which the guard wants in a main checkout) and runs the guard exactly as 
 `<interpreter> -I <script> <entry>`, with `CLAUDE_PROJECT_DIR` set to the probe and a PreToolUse call on standard
 input. The interpreter is the tool's own.
 
-**Which script.** The one the result's own `.claude/settings.json` runs: every
-`$CLAUDE_PROJECT_DIR/<path>.py role|subagent` in a hook command there is probed, so the rename needs no edit to the
-tool (the hook then names `tools/atrio_guard.py`). With no settings file, or none naming a guard (not armed yet), the
-constant `GUARD_ENTRY` in `tools/merge.py` (`tools/trio_guard.py` today) stands in. A settings file that is not JSON
-refuses the merge.
+**Which script.** The one the result's own `.claude/settings.json` runs. Each hook command that names a `.py` is read in
+these forms: `"$CLAUDE_PROJECT_DIR/x.py"`, `"$CLAUDE_PROJECT_DIR"/x.py` (the docs' form), `${CLAUDE_PROJECT_DIR}/x.py`
+and a path relative to the project (`x.py`, `./x.py`). Any other form that names a `.py` (an absolute path, another
+variable, `~`, `..`, a command that does not parse) refuses the merge, and so does a named script the result does not
+have: the tool never falls back silently to a guess. A script followed by `role` or `subagent` is a guard and is probed,
+so the rename needs no edit to the tool (the hook then names `tools/atrio_guard.py`). With no settings file, or none
+naming a guard (not armed yet), the constant `GUARD_ENTRY` in `tools/merge.py` (`tools/trio_guard.py` today) stands in.
+A settings file that is not JSON refuses the merge.
 
-**Which calls**, for each script. The first is a main-window call, as a role window sends it: no `agent_type`, and
-the hook fields `session_id`, `transcript_path`, `cwd`, `permission_mode`, `hook_event_name`, `tool_use_id`,
-`tool_name`, `tool_input`. It goes to the `subagent` entry, which must pass it; a guard broken only in that branch
-would block every window. Then a Bash `echo` and a Write into `docs/` from an unnamed sub-agent type, also to
-`subagent`. Last, a Write for an unknown skill to the `role` entry, which must answer with a well-formed PreToolUse
-deny and exit 0. An allowed call is exit 0 with nothing on standard output and nothing on standard error, within
-`GUARD_TIMEOUT` (30 s). A missing script, a syntax error in the guard or in `tools/trio_paths.py`, a crash, a deny
-where an allow is expected, noise or a time-out refuses the merge. This runs before the suite.
+**Which calls**, for each guard script, none of them writing in the project (the probe's Write and Read name a file
+outside it):
+- A main-window call, as a role window sends it: no `agent_type`, and the hook fields `session_id`,
+  `transcript_path`, `cwd`, `permission_mode`, `hook_event_name`, `tool_use_id`, `tool_name`, `tool_input`. One call
+  per kind of tool (Bash, Write, Read, Agent) goes to the `subagent` entry, which must pass each: a guard broken only
+  for the main window, or only for one tool, would block every window.
+- A Bash `echo` and a Write from an unnamed sub-agent type, also to `subagent`.
+- When the config's `write_allowlist` has a role that holds a seat (cto, architect or tl), a seat file is written in
+  the probe and a Write goes to the `role` entry for that role, which must pass the seat check and the allowlist, so
+  the role entry is run past its first gate.
+- A Write for an unknown role to the `role` entry, which must answer with a well-formed PreToolUse deny and exit 0.
+
+An allowed call is exit 0 with nothing on standard output and nothing on standard error, within `GUARD_TIMEOUT`
+(30 s). A missing script, a syntax error in the guard or in `tools/trio_paths.py`, a crash, a deny where an allow is
+expected, noise or a time-out refuses the merge. This runs before the suite.
 
 ## The tested tree
 
@@ -285,6 +302,6 @@ relied on, and the suite's literal result line.
 
 ## What it does not do
 
-It is a drift guard, not a security boundary (STANDARD §2). It does not call a hook, hold a lock between two runs of
-itself, or check who wrote a record. It reads the class of a path from `docs/path-classes.md`'s rules and never
-guesses at what a name outside them imitates.
+It is a drift guard, not a security boundary (STANDARD §2). It does not run a hook as Claude Code does (it runs the
+guard script alone, in a probe folder), hold a lock between two runs of itself, or check who wrote a record. It reads
+the class of a path from `docs/path-classes.md`'s rules and never guesses at what a name outside them imitates.
