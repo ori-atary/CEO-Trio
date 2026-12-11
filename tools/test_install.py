@@ -207,3 +207,56 @@ def test_profile_path_with_backslashes_survives(monkeypatch):
 def test_cli_main_with_config_dir(cfg, capsys):
     assert install.main(['--config-dir', cfg, '--dry-run']) == 0
     assert 'Dry run' in capsys.readouterr().out
+
+
+@pytest.fixture
+def fake_repo(tmp_path):
+    """A disposable copy of the skills, so a regression in a data-loss test cannot damage the real checkout."""
+    import shutil
+    r = tmp_path / 'repo'
+    shutil.copytree(os.path.join(REPO, 'skills'), str(r / 'skills'), ignore=shutil.ignore_patterns('__pycache__'))
+    return str(r)
+
+
+def run_in(repo, cfg, *args):
+    lines = []
+    code = install.install(repo, cfg, replace='--replace' in args, out=lines.append)
+    return code, '\n'.join(lines)
+
+
+def tree(root):
+    return sorted(os.path.relpath(os.path.join(d, f), root) for d, _, fs in os.walk(root) for f in fs)
+
+
+@pytest.mark.parametrize('flag', [(), ('--replace',)])
+def test_skills_folder_linked_to_checkout_is_never_moved(fake_repo, cfg, flag):
+    os.makedirs(cfg)
+    install.make_link(os.path.join(cfg, 'skills'), os.path.join(fake_repo, 'skills'))  # parent link into the checkout
+    before = tree(fake_repo)
+    code, out = run_in(fake_repo, cfg, *flag)
+    assert code == 1 and 'inside this checkout' in out and 'never moved' in out
+    assert tree(fake_repo) == before
+    assert not os.path.exists(os.path.join(cfg, 'ceo-trio'))  # nothing else was done either
+
+
+def test_plan_names_the_backup_path(cfg):
+    os.makedirs(link_of(cfg, 'trio'))
+    code, out = run(cfg, '--replace')
+    assert code == 0 and os.path.join(cfg, 'ceo-trio', 'backup-') in out
+
+
+def test_failure_after_the_move_reports_changes_and_backup(fake_repo, cfg, monkeypatch):
+    os.makedirs(link_of(cfg, 'trio'))
+    open(os.path.join(link_of(cfg, 'trio'), 'mine.txt'), 'w').write('keep me')
+
+    def boom(link, target):
+        raise OSError('injected link failure')
+    monkeypatch.setattr(install, 'make_link', boom)
+    code, out = run_in(fake_repo, cfg, '--replace')
+    assert code == 1
+    assert 'FAILED' in out and 'injected link failure' in out
+    assert 'while doing: move' in out
+    assert 'moved ' in out and 'Backup folder:' in out
+    found = [os.path.join(d, 'mine.txt') for d, _, fs in os.walk(os.path.join(cfg, 'ceo-trio')) if 'mine.txt' in fs]
+    assert len(found) == 1 and open(found[0]).read() == 'keep me'
+    assert found[0].startswith(out.split('Backup folder: ')[1].splitlines()[0])

@@ -5,8 +5,9 @@ Code config folder (`~/.claude`, or the folder `CLAUDE_CONFIG_DIR` names) when y
 interpreter you ran it with. It never edits a profile that exists. The real profile is private: keep it out of every
 repository.
 
-Everything marked `<...>` is a placeholder for you to replace. The skills (`/trio`, `/compaction-roleopt`) and the
-context gauge read this file before they act.
+Everything marked `<...>` is a placeholder for you to replace. The skills (`/trio`, `/compaction-roleopt`) read the
+prose of this file before they act. The `json` block under "Values the tools read" is the form the context gauge will
+read once the gauge change that adopts it has landed; until then it is a record that nothing yet reads.
 
 ## Owner
 
@@ -24,11 +25,13 @@ The roles copy these rules into every sub-agent brief.
 
 ## Values the tools read
 
-The tools read the one `json` block under this heading, and nothing else in this file. Keep the heading as it is.
+The tools that use values (the context gauge, once it adopts this block) read the one `json` block under this
+heading, and nothing else in this file. Keep the heading as it is.
 Keep the block valid JSON: no comments, no trailing commas.
 
 - `python`: the full path of the interpreter every hook command uses. The installer fills it in with the interpreter
-  that ran it.
+  that ran it, as a native path: on Windows a drive path with its backslashes escaped in the JSON, as the installer writes
+  it. Commands that run it quote the path, so spaces in it are fine.
 - `seats`: one entry per seat of the trio. `model` is the model id for that seat. `context_window` is that model's
   context window in tokens. `autocompact` is the token count at which Claude Code compacts the window; it goes into
   the launch line as `--autocompact`. The numbers shown, a 1,000,000-token window and compaction at 650,000, are the

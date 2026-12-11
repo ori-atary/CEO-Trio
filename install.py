@@ -47,12 +47,26 @@ def is_link(path):
     return bool(getattr(os.path, 'isjunction', lambda p: False)(path))
 
 
-def classify(link, target):
-    """What stands at `link`: 'absent', 'ours' (a link to `target`), 'other-link' or 'folder' (any real thing)."""
+def _inside(path, root):
+    p, r = os.path.normcase(os.path.realpath(path)), os.path.normcase(os.path.realpath(root))
+    try:
+        return os.path.commonpath([p, r]) == r
+    except ValueError:  # different drives
+        return False
+
+
+def classify(link, target, repo=None):
+    """What stands at `link`: 'absent', 'ours' (a link to `target`), 'other-link', 'in-checkout' or 'folder'.
+
+    'in-checkout' is a real path that resolves into this checkout, for example when the config folder's `skills`
+    is itself a link to the checkout's `skills`: the thing there is the checkout's own folder, never to be moved.
+    """
     if not os.path.lexists(link):
         return 'absent'
     if is_link(link):
         return 'ours' if _same(link, target) else 'other-link'
+    if _same(link, target) or (repo and _inside(link, repo)):
+        return 'in-checkout'
     return 'folder'
 
 
@@ -185,8 +199,13 @@ def plan_install(repo, cfg, replace):
     for name in SKILLS:
         link = os.path.join(cfg, 'skills', name)
         target = os.path.join(repo, 'skills', name)
-        state = classify(link, target)
-        if state == 'absent':
+        state = classify(link, target, repo)
+        if state == 'in-checkout':
+            conflicts.append('%s resolves to %s, inside this checkout (a linked parent folder?). It is the checkout\'s '
+                             'own folder: never moved, not even with --replace. Point --config-dir or CLAUDE_CONFIG_DIR '
+                             'at a folder whose skills/ is not a link into this checkout.'
+                             % (link, os.path.realpath(link)))
+        elif state == 'absent':
             actions.append(('link', name, link))
         elif state == 'ours':
             actions.append(('keep', name, link))
@@ -204,23 +223,28 @@ def plan_install(repo, cfg, replace):
     return actions, conflicts
 
 
-def describe(action, repo):
+def describe(action, repo, backup_root):
     kind, name, detail = action
     return {
         'link': 'link %s -> %s' % (detail, os.path.join(repo, 'skills', name)),
         'keep': '%s already linked, no change' % detail,
-        'backup+link': 'move %s to a dated backup, then link it to %s' % (detail, os.path.join(repo, 'skills', name)),
+        'backup+link': 'move %s to %s, then link it to %s'
+                       % (detail, os.path.join(backup_root, name), os.path.join(repo, 'skills', name)),
         'profile-keep': 'profile %s exists, never edited' % detail,
         'profile-create': 'create profile %s from the example, python = %s' % (detail, sys.executable),
     }[kind]
 
 
-def apply_install(repo, cfg, actions, now=None):
-    """Performs the plan. Returns the list of what changed."""
-    changed = []
+def backup_root_for(cfg, now=None):
     stamp = (now or datetime.datetime.now()).strftime('%Y%m%d-%H%M%S')
-    backup_root = os.path.join(cfg, 'ceo-trio', 'backup-' + stamp)
+    return os.path.join(cfg, 'ceo-trio', 'backup-' + stamp)
+
+
+def apply_install(repo, cfg, actions, backup_root, changed, current):
+    """Performs the plan. Appends each completed change to `changed`; `current` (a list) always holds the action
+    in progress, so a caller that catches an exception knows what failed."""
     for kind, name, detail in actions:
+        current[:] = [describe((kind, name, detail), repo, backup_root)]
         target = os.path.join(repo, 'skills', name)
         if kind in ('link', 'backup+link'):
             os.makedirs(os.path.dirname(detail), exist_ok=True)
@@ -242,7 +266,6 @@ def apply_install(repo, cfg, actions, now=None):
             with open(detail, 'x', encoding='utf-8', newline='\n') as f:  # 'x': never overwrite
                 f.write(text)
             changed.append('created %s' % detail)
-    return changed
 
 
 def install(repo, cfg, replace=False, dry_run=False, out=print):
@@ -257,11 +280,12 @@ def install(repo, cfg, replace=False, dry_run=False, out=print):
     if fails:
         out('A check failed. Nothing was changed.')
         return 1
+    backup_root = backup_root_for(cfg)
     actions, conflicts = plan_install(repo, cfg, replace)
     out('Config folder: %s' % cfg)
     out('Plan:')
     for a in actions:
-        out('  ' + describe(a, repo))
+        out('  ' + describe(a, repo, backup_root))
     for c in conflicts:
         out('  CONFLICT  ' + c)
     if conflicts:
@@ -280,7 +304,20 @@ def install(repo, cfg, replace=False, dry_run=False, out=print):
     if dry_run:
         out('Dry run: nothing was changed.')
         return 0
-    changed = apply_install(repo, cfg, actions)
+    changed, current = [], []
+    try:
+        apply_install(repo, cfg, actions, backup_root, changed, current)
+    except Exception as e:  # report exactly what happened, whatever failed
+        out('FAILED: %s: %s' % (type(e).__name__, e))
+        out('  while doing: %s' % (current[0] if current else '(nothing yet)'))
+        out('Changed before the failure:' if changed else 'Nothing had been changed before the failure.')
+        for c in changed:
+            out('  ' + c)
+        moved = [c for c in changed if c.startswith('moved ')]
+        if moved or os.path.isdir(backup_root):
+            out('Backup folder: %s' % backup_root)
+            out('To restore a moved folder, move it back to its old path (the "moved ... to ..." lines above).')
+        return 1
     out('Changed:' if changed else 'Nothing changed: everything was already in place.')
     for c in changed:
         out('  ' + c)
@@ -293,7 +330,7 @@ def uninstall(repo, cfg, out=print):
     removed, left = [], []
     for name in SKILLS:
         link = os.path.join(cfg, 'skills', name)
-        state = classify(link, os.path.join(repo, 'skills', name))
+        state = classify(link, os.path.join(repo, 'skills', name), repo)
         if state == 'ours':
             remove_link(link)
             removed.append(link)

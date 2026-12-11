@@ -12,7 +12,8 @@ Architect and changes with every merge.
 - Claude Code. The reference runs were on versions 2.1.340 to 2.1.345.
 - Git, and on Windows Git Bash: the hooks are registered to run in `bash`.
 - Python, for the context gauge. It uses the standard library only and is tested on Python 3.14.
-- Windows 11 is the only platform tested so far (below, and "Status").
+- Windows 11 is the only platform with full tests and use; Linux in WSL has had the installer's tests only (below, and
+  "Status").
 
 **Steps:**
 1. **Clone this repository** and leave that checkout on `main`.
@@ -22,7 +23,9 @@ Architect and changes with every merge.
 3. **Edit the installation profile,** `ceo-trio/LOCAL.md` in your Claude Code config folder (`~/.claude`, or the
    folder `CLAUDE_CONFIG_DIR` names). The installer creates it from `skills/trio/LOCAL.example.md` when you have
    none, with your interpreter filled in, and never edits one that exists. It is private and stays out of every
-   repository. Both skills read it before they act. Replace the `<...>` placeholders. It holds:
+   repository. The skills read it from `~/.claude/ceo-trio/LOCAL.md` (their text names that path, not yet the
+   config-folder variable), so with another config folder they still read the home one. Replace the `<...>`
+   placeholders. It holds:
    - who the owner is and how they want to be told things;
    - the machine's rules, for example which Python interpreter to use;
    - one `json` block under the heading "Values the tools read": the interpreter, and for each seat its model id,
@@ -102,7 +105,8 @@ Nothing here is called built before it is merged and its tests pass.
 | Measurement and the spend gate | Not built. |
 | A guide for a project with an older trio | Not written. |
 
-**Tests:** 32 pass on `main`, run on the reference machine on 2026-12-11. There is no CI.
+**Tests:** run `<python> -m pytest skills tools`; `tools/` holds the installer's tests. There is no CI. The count on
+`main` changes with every merge; the Architect records it after each.
 
 **Platforms:** Windows 11 only today. The seat lock's macOS and Linux branch has never run (`docs/seat-files.md`,
 "Limits"). The installer (`install.py`) is built and tested on Windows, and its tests pass in WSL (Ubuntu 26.04); no Claude Code run has been made on Linux, and macOS stays documented as untested.
