@@ -148,3 +148,12 @@ Then the cut-over: the freeze, the rename run, the delta review, the merge, and 
   `claude` is a start; git push read the same way).
 - N2b: FAIL at 4edfe428; folded at 9544824c (main-window probe, the Cc rule `/cto/25`); round-2 review running.
 - README: ready at 775a81c; v2.2 shown until the cut-over (the CTO), then its scoped review.
+- 17:50 (TL): README merged 3dbda7f (live; 1504 passed). N2b PASS-WITH-MINORS at 9544824c; merging (suite about 45 min).
+  N2b-tail (`/cto/30`): the main-window probe for Write, Read and Agent; the docs' quoted hook-command form is
+  parsed or refused; the character rule becomes an ALLOWLIST (printable ASCII, TAB, LF, CR before LF, plus § … ≠ →)
+  read from the governing config's `allowed_text`, with a built-in default of the same set; a branch changing
+  `allowed_text` is refused like any governing change (named test); the rename's output is scanned. N3+D folds the
+  `allowed_text` key into `-governing-3` before its review. The rename follow-up (`-rename-absent`, 66ba9ec) is in its
+  suite. N5 stage 2 is rehearsed on `-rehearsal-3` c8daf52 (stub installer). Still to do: the final rehearsal must use
+  main's real install.py, and step 12 must say every window in the checkout is closed first (Windows refuses the
+  rename otherwise).
