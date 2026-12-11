@@ -167,3 +167,13 @@ Then the cut-over: the freeze, the rename run, the delta review, the merge, and 
     branch merges to main BEFORE the freeze.
   - N5: `-rehearsal-3` c8daf52. Still to do: step 12's holder list (VS Code, terminals, Explorer, every role window);
     the final rehearsal with main's real install.py; the live-probe prep for P1-P3 (the TL runs them).
+- 22:40 (TL), the CEO's split (`/cto/38`):
+  - **Tonight:** the live sitting once N6-fix is merged. The TL runs each capped run, announced to the CTO, and the
+    CEO approves each prompt.
+  - **Overnight, without the CEO:** the N2b-tail merge, the final rehearsal with main's real install.py, N5's
+    Sonnet review, then the freeze, with the rename branch built, its suite and the mechanical delta check. Its head
+    and the CEO-gated diffs go to the CTO for the CEO's review pack.
+  - **Tomorrow morning:** the cut-over with the CEO.
+  - **Throughout:** at most two agents; the CTO holds the raise authority (`/cto/37`).
+  - **State now:** N3+D PASS-WITH-MINORS at 9436e34a (`...-governing-3-9436e34a.md`), and the tests branch f9776bf5
+    is merging to main. N6-fix round 3 (1af90b9) and N2b-tail round 2 (94ad60c) are in review.
