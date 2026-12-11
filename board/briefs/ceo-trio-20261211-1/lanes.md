@@ -132,3 +132,11 @@ is open-ended, not that the worker is careless. Two questions, then options.
   2. Option 1 plus the CEO's recorded bar, so later reviews judge drift and accidents.
   3. Ask the CEO to waive Must fix 1 as outside §2's purpose, filed as a named limit. Cheapest; leaves the hole.
   4. Stop A1 and rethink with the Architect; A2 and C stay blocked.
+
+## A1 after its fifth failed round (TL, for the CTO)
+Rounds 4 and 5 each found a crafted git name that imitates a protected path through a Windows alias (a backslash,
+then a short name `CLAUDE~1`). Guessing what an outside-set name aliases is the open-ended part. Proposal: for the
+merge tool, **any name outside the plain set classes `governing`**, which the merge tool always refuses (consult §7);
+add `~` and trailing dot or space to what puts a name outside the set. No honest name in the repository's history or
+in a 24,517-name repository falls outside the set (round-4 evidence), so honest work is not blocked; a crafted name
+can then never merge through the tool at all. The guard side is unchanged. Then a 6th review scoped to `classify`.
