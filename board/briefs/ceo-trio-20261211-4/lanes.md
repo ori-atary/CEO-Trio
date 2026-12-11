@@ -55,6 +55,23 @@ plans, not caps: the grant is the cap.
   sub-agent guards must refuse a write to `.claude/settings.local.json` at any depth (under `**/.claude/**`)
   through Write, Edit and the plain Bash forms (redirect, `tee`, `cp`, `mv`). It is judged against mistakes, not
   crafted inputs, per the CEO's guard bar.
+- **Lock-out run 4** (accepted, `/cto/12`): from one folder up, a capped Write created a file inside the project.
+  No hook fired, and there was no denial. The first road's repair step works. Test total: $0.48.
+- **Named check for N3 + D's review** (`/cto/12`): **the allow rule cannot start an unguarded session that writes
+  into the project.** The narrow live-test allow rule (`2026-12-11-live-test-approvals.md`) allows `claude -p` only
+  when all of these hold:
+  - `--max-budget-usd` is given;
+  - the working folder is inside a scratch fixture, never the project or its parent;
+  - the session has no write access into the project.
+  If it cannot be drafted that tightly, the rule is dropped, and the CEO's prompt stays on every live run.
+- N1-tail's Should-fix 2 and Nice-to-have 2 (docs) were closed by the Architect (fcef4aa). "Locked out" is written
+  (fcef4aa). The lock-out drill is in N5's phase 2 (`/cto/11`).
+- N2b's scope (`/cto/10`, `2026-12-11-invisible-text.md`):
+  - the guard-starts check (A9);
+  - refusal of Unicode Cf, Co, Cn and Cs in every CEO-gated, governing and instruction file of the result, with a
+    test per category;
+  - refusal of any branch that touches `board/**`, which is main-only;
+  - lane C's round-5 Nice-to-haves.
 - N2a: phase 1 at 03575e3 (859 passed; the name check is dormant until `skills/atrio/SKILL.md` is tracked). The
   trial is at 6d7c54c on `issue/ceo-trio-20261211-4-rename-trial`: 8 renames and 28 edits, plus 11 `.claude/**`
   files in `n2a-claude.patch`. With the patch applied the suite gives 860 with the name check live. Next: the check
