@@ -7,15 +7,15 @@ name a file outside the repository by a placeholder, never a machine path.
 - Lane plan, classes and models of `ceo-trio-20261211-1`: `board/briefs/ceo-trio-20261211-1/lanes.md`.
 
 ## Work in flight (agent task ids, brief ids)
-- A1 (paths): FAIL three times (7f8fd2e5 security, 7ad0a7d4 data-loss, 720243a5 security: Unicode folding).
-  Stopped; options with the CTO (`lanes.md`, "A1 after its third failed round"). Worktree
+- A1 (paths): FAIL four times (7f8fd2e5, 7ad0a7d4, 720243a5, 3e39575b). The worker is folding the CTO-approved
+  `classify` edit; a 5th review follows, scoped to `classify` and its tests. Worktree
   `.worktrees/ceo-trio-20261211-1-paths`; its worker keeps context and gets A2 after A1 merges.
 - B (seats): merged at `a16b644`, accepted by the CTO.
 - E (CLAUDE.md): PASS at 33df433a; go bound (39cfa72); merges after lane D.
-- F (summary cap, scope `/9`): PASS-WITH-MINORS at 9d8d4fad; ON HOLD by the CTO (the CEO froze the standard;
-  the CTO confirms whether F lands). After any merge: tell the Architect to close gap 3 in `docs/standard-vs-readme.md`.
+- F: merged at `bd057c9`, accepted. The standard is frozen from there.
 - C waits for A1; D waits for A1, A2 and B.
-- A second brief (public adoption readiness) is coming from the CTO.
+- Brief `ceo-trio-20261211-2` (acked `/1`): plan in `board/briefs/ceo-trio-20261211-2/lanes.md`; G and I wait
+  for the Architect's consult `ceo-trio-20261211-2/2`. Brief 1 keeps priority.
 
 ## Messages received, not yet handled
 
@@ -43,6 +43,9 @@ name a file outside the repository by a placeholder, never a machine path.
 - Running a script under `MSYS_NO_PATHCONV=1` needs a drive-form script path.
 
 ## Local procedures
+- Brief 1's grant is $180 (the CTO's one raise). Alarm the CTO at once if the projection passes $160.
+- Review bars: the CEO's guard bar (`board/decisions/2026-12-11-guard-review-bar.md`) relaxes A2 only. Lane C's
+  reviewer judges strictly that no crafted name merges unreviewed.
 - On this machine the suite needs a global pytest plugin's autoload disabled; the env var goes into every
   sub-agent brief (asked the CTO to add it to the installation profile).
 - No seat file exists until lane B lands; say so in each check-in.
