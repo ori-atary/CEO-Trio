@@ -1,0 +1,35 @@
+---
+date: 2026-12-11
+kind: direction
+brief: ceo-trio-20261211-3
+---
+# The board kit: its shape, and what every task's assessment holds
+
+The CEO asked for the board to be designed fully: its upkeep, how it updates as work moves, task ids, and an
+assessment for every task. The reason, in the CEO's words: "building a standard, will also help me in the future
+design taffine agentic-project with the standard here as fundamental basis." Two decisions, each choosing between the
+CTO's options:
+
+1. **Shape.** The CEO's words: "Front door + linked records". `BOARD.md` is the CEO's page and the board's entry
+   point, written only by the CTO (rule 6 of the board section). It links to the backlog (the CTO's), the lane files
+   (the TL's) and the decision records, each with one writer. The kit documents every record:
+   - its fields;
+   - who updates what, and at which event;
+   - size caps and the check that holds them;
+   - archiving;
+   - when the CEO's page is refreshed.
+2. **Assessment.** The CEO's words: "Also estimate time and tokens". When the CTO ranks a task it records:
+   - an id;
+   - a size (S, M or L);
+   - the risk class (fast, standard or high-assurance, STANDARD §4);
+   - a cost range in dollars;
+   - a token estimate;
+   - a time estimate.
+
+   When the task closes, the measured cost, tokens and lead time are recorded beside the estimates, which gives the
+   estimate ratio used to calibrate later estimates.
+
+   The CTO's recommendation was to measure time rather than estimate it, given estimates observed 1.5 to 2.4 times
+   low. The CEO chose to estimate it as well. The estimate ratio will show whether the time estimate earns its keep.
+
+None of this changes the standard. The seven rules say what must hold; the kit is their default implementation.
