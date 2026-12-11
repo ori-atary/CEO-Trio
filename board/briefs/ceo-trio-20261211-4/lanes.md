@@ -36,10 +36,20 @@ plans, not caps: the grant is the cap.
   push, each with a time limit.
 
 ## Lane state
-- N1, N2a, N5: being started (2026-12-11).
+- N1: PASS-WITH-MINORS at a21940f4 (`board/reviews/issue-ceo-trio-20261211-4-installer-a21940f4.md`). Every
+  finding was folded, with the Architect's bar for Should-fix 1, at ebec5afb (854 passed, WSL 53). A fresh review is
+  running.
+- N2a: phase 1 at 03575e3 (859 passed; the name check is dormant until `skills/atrio/SKILL.md` is tracked). The
+  trial is at 6d7c54c on `issue/ceo-trio-20261211-4-rename-trial`: 8 renames and 28 edits, plus 11 `.claude/**`
+  files in `n2a-claude.patch`. With the patch applied the suite gives 860 with the name check live. Next: the check
+  also flags upper-case ATRIO in identifier positions. After N1 merges: rebase, `rename:keep` markers on N1's
+  old-generation literals, a fresh trial, then ONE review of phase 1.
+- N5: phase 1 at e46fb97 (the harness, 18 tests; the runbook draft per `/cto/8`: the `/trio` governance window
+  runs the patch, the installer, the remote and the arming; then `/atrio`, `/reload-skills` or a fresh window,
+  decided by the rehearsal). Phase 2 waits for N1 and N2a to have reviewed heads.
 - N2b: waits for lane C.
-- N3 + D: waits for N2a's map.
-- N4: asked of the Architect.
+- N3 + D: waits for N2a's reviewed map. The draft patch `n2a-claude.patch` is its starting point.
+- N4: the Architect (`docs/consults/ceo-trio-20261211-4-n4.md`); the trial is sent for the docs read.
 
 ## Answered
 - **Variable names** (`/cto/6`): environment variables keep the upper-case shell convention, so `ATRIO_PY` stands.
