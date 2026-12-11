@@ -393,7 +393,10 @@ def git_repo(path, branch):
 
 
 IMPLICIT = ["git push", "git push origin", "git push origin HEAD", "git push -u origin HEAD", "git push origin @",
-            "git push --force origin HEAD", "git push --repo r origin HEAD", "git push -o ci.skip origin HEAD"]
+            "git push --force origin HEAD", "git push --repo r origin HEAD", "git push -o ci.skip origin HEAD",
+            "git push 2>&1", "git push 2>&1 | tail -3", "git push origin HEAD 2>&1",
+            "git push -u origin HEAD 2>/dev/null", "git push > out.txt", "git push &> log",
+            "git push >> out.txt 2>&1", "git push 2> err.txt", "git push origin issue/x HEAD", "git push origin @ x/y"]
 
 
 @pytest.mark.parametrize("agent", [W, "general-purpose", "made-up-type"])
@@ -434,6 +437,37 @@ def test_dash_c_moves_the_folder_the_push_runs_in(root, tmp_path):
 def test_an_explicit_push_to_main_needs_no_cwd(root):
     refused(tg.subagent_decide, call("Bash", agent=W, command="git push origin HEAD:main"), str(root))
     tg.subagent_decide(call("Bash", agent=W, command="git push origin issue/x"), str(root))
+
+
+def test_a_redirect_does_not_hide_a_push_to_main():
+    for command in IMPLICIT:
+        assert flags(command)["pushes"], command
+        rest = flags(command)["pushes"][0][0]
+        assert not any(a.startswith((">", "<", "&")) or a.isdigit() for a in rest), (command, rest)
+    assert flags("git push origin main 2>&1")["pushes"][0][0] == ["origin", "main"]
+    assert flags("git push 2>&1 && git status")["git"] == {"push", "status"}
+    assert flags("git push >")["pushes"]
+
+
+def test_a_push_to_an_unreadable_branch_gets_its_own_reason(root, tmp_path):
+    reason = refused(tg.subagent_decide, call("Bash", agent=W, cwd=tmp_path, command="git push origin HEAD"), str(root))
+    assert "cannot read the branch" in reason and "issue/<slug>" in reason and "never pushes" not in reason
+    on_main = git_repo(tmp_path / "m", "main")
+    assert "never pushes to main" in refused(tg.subagent_decide, call("Bash", agent=W, cwd=on_main,
+                                             command="git push 2>&1"), str(root))
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Git Bash paths")
+def test_dash_c_takes_a_git_bash_path(root, tmp_path):
+    on_feature = git_repo(tmp_path / "f", "issue/x")
+    on_main = git_repo(tmp_path / "m", "main")
+
+    def bash(path):
+        text = str(path).replace("\\", "/")
+        return "/" + text[0].lower() + text[2:]
+    tg.subagent_decide(call("Bash", agent=W, cwd=on_main, command="git -C %s push" % bash(on_feature)), str(root))
+    refused(tg.subagent_decide, call("Bash", agent=W, cwd=on_feature, command="git -C %s push" % bash(on_main)),
+            str(root))
 
 
 def test_the_current_branch_reader(tmp_path):

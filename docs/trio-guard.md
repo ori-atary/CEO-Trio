@@ -82,6 +82,12 @@ config refuses; there is no default config.
 - The merge tool is flagged where it runs: as the program, or as the script an interpreter or a variable
   (`"$PY" tools/merge.py`) is given. Reading or staging it (`cat`, `git diff`, `git add`, a commit message) is not a
   merge. A runner the scanner does not know by name (`make`, `uv run`) is not flagged.
+- A push the scanner reads as implicit is judged by the checked-out branch, and a few pushes it cannot see are not:
+  `git push origin :` and `push.default=matching` (which pushes every matching branch), and `--git-dir` or `--work-tree`
+  (the folder git runs in). A redirect (`2>&1`, `> file`, `&> file`) does not hide a push.
+- The merge tool is not flagged when it is run through `cmd /c python tools/merge.py` or `"$PY" -m merge`, and an
+  editor named by a variable (`$EDITOR tools/merge.py`) is refused as if it ran the tool. A heredoc's body is scanned
+  as commands, so a merge line inside a heredoc is flagged.
 - Under `claude --agent` (backlog item 6) a role window might carry an `agent_type` and be treated as an unnamed
   sub-agent type; untested.
 - Not tested on Linux or macOS.

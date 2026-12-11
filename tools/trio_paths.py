@@ -158,6 +158,12 @@ def load_config(path):
     return parse_config(text)
 
 
+def from_git_bash(path):
+    """On Windows, rewrite a Git Bash drive path (`/d/work`, one letter) to `d:/work`; any other text is unchanged."""
+    match = re.match(r"/([A-Za-z])(?:/|$)", path) if os.name == "nt" else None
+    return match.group(1) + ":" + path[2:] if match else path
+
+
 def _absolute(path):
     if not isinstance(path, str):
         raise PathError("path is not a string")
@@ -165,9 +171,7 @@ def _absolute(path):
     if os.name == "nt":
         if text[:4] == "//?/":
             text = text[4:]  # `\\?\X:\...` is `X:\...`; `\\?\UNC\...` is left non-absolute and refused below
-        match = re.match(r"/([A-Za-z])(?:/|$)", text)
-        if match:  # Git Bash `/d/...`
-            text = match.group(1) + ":" + text[2:]
+        text = from_git_bash(text)  # Git Bash `/d/...`
     # The next check and the absolute test in _real are redundant with the closed name set; they stay as
     # defence in depth, because a stray colon makes Windows realpath drop the whole prefix.
     if os.name == "nt" and ":" in text[2:]:

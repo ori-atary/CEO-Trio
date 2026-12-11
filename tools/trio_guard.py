@@ -173,12 +173,21 @@ def _simple_commands(command, depth=0):
         tokens = list(lex)
     except ValueError:
         tokens = command.split()
-    found, current = [], []
+    found, current, target = [], [], False
     for token in tokens + [";"]:
-        if token and all(c in ";&|()" for c in token):
+        separator = bool(token) and all(c in ";&|()" for c in token)
+        if target and not separator:
+            target = False  # the file a redirect names is not an argument
+            continue
+        target = False
+        if separator:
             if current:
                 found.append(current)
             current = []
+        elif token and all(c in "<>&" for c in token) and ("<" in token or ">" in token):
+            if current and current[-1].isdigit():
+                current.pop()  # the descriptor of `2>&1`
+            target = True  # `2>&1`, `>>`, `&>`, `> out`, `2>/dev/null`: no argument of the command
         else:
             current.append(token)
     simple = []
@@ -264,9 +273,9 @@ def _push_arguments(rest):
 
 
 def _pushes_to(rest, branches, current):
-    """True when `git push <rest>` may update one of `branches`. `current()` gives the checked-out branch
-    (see _current_branch); an implicit target (no refspec, HEAD or @) is that branch, and an unreadable one
-    counts as a hit."""
+    """True when `git push <rest>` may update one of `branches`, or "unreadable" when it depends on a branch that
+    cannot be read. `current()` gives the checked-out branch (see _current_branch); an implicit target (no refspec,
+    or any refspec HEAD or @) includes that branch."""
     wanted = [tp.fold(b) for b in branches]
     if "--all" in rest or "--mirror" in rest:
         return True
@@ -275,14 +284,15 @@ def _pushes_to(rest, branches, current):
         ref = arg.lstrip("+").split(":")[-1]
         if tp.fold(ref.removeprefix("refs/heads/")) in wanted:
             return True
-    if all(arg.lstrip("+") in ("HEAD", "@") for arg in refspecs):  # implicit: the current branch (also no refspec)
+    if not refspecs or any(arg.lstrip("+") in ("HEAD", "@") for arg in refspecs):
         branch = current()
-        return branch is None or tp.fold(branch) in wanted
+        return "unreadable" if branch is None else tp.fold(branch) in wanted
     return False
 
 
 def _command_flags(command):
-    """What a command line does that the guards care about: a set of 'merge', 'push:<arg>...', 'commit' ..."""
+    """What a command line does that the guards care about: {"merge": the line runs a merge or the merge tool,
+    "pushes": [(the arguments after `git push`, the -C folders)], "git": the set of git subcommands used}."""
     merges, pushes, git_subs = False, [], set()
     for program, args in _simple_commands(command):
         if _runs_merge_tool(program, args):
@@ -384,12 +394,15 @@ def _name_list(entry, key, agent):
 
 
 def _branch_reader(cwd, folders):
-    """A function giving the branch a push would run in: the hook's cwd, moved by each `git -C <folder>`."""
+    """A function giving the branch a push would run in: the hook's cwd, moved by each `git -C <folder>`.
+    Its `folder` attribute is that folder, for messages."""
+    folder = cwd if isinstance(cwd, str) else None
+    for step in folders:
+        folder = os.path.join(folder, tp.from_git_bash(step)) if folder is not None else None
+
     def read():
-        folder = cwd
-        for step in folders:
-            folder = os.path.join(folder, step) if isinstance(folder, str) else None
         return _current_branch(folder)
+    read.folder = folder
     return read
 
 
@@ -432,9 +445,14 @@ def subagent_decide(hook, root):
         if branches:
             integration = config.get("integration_branch", "main")
             targets = list(dict.fromkeys(branches + ([integration] if isinstance(integration, str) else [])))
-            if any(_pushes_to(rest, targets, _branch_reader(hook.get("cwd"), folders))
-                   for rest, folders in flags["pushes"]):
-                raise Refuse("%s never pushes to %s (I3)" % (agent, " or ".join(targets)))
+            for rest, folders in flags["pushes"]:
+                reader = _branch_reader(hook.get("cwd"), folders)
+                hit = _pushes_to(rest, targets, reader)
+                if hit == "unreadable":
+                    raise Refuse("%s: cannot read the branch in %s; name it: git push origin issue/<slug>"
+                                 % (agent, reader.folder))
+                if hit:
+                    raise Refuse("%s never pushes to %s (I3)" % (agent, " or ".join(targets)))
         if entry.get("no_commit_or_push") is True and flags["git"] & set(REVIEWER_GIT_REFUSED):
             raise Refuse("%s changes nothing it reviews: no %s (I4)"
                          % (agent, ", ".join(sorted(flags["git"] & set(REVIEWER_GIT_REFUSED)))))
