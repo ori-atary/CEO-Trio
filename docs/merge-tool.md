@@ -1,0 +1,159 @@
+# The merge tool
+
+`tools/merge.py` accepts a branch into `main` only on STANDARD §6's four acceptance conditions, at the branch's
+exact head. It is the standard-library implementation of §6's "merge tool", for a repository with no pull-request
+host and no CI.
+
+**Status: not in use yet.** Until lane D's patch is applied to `.claude/trio.json`, merges stay on the interim road
+in `.claude/trio/PROFILE.md`. The reason: the CEO has ruled that a `CLAUDE.md` or a `.claude` folder at any depth is
+protected, because Claude Code reads them below the top level. Today's config lists only the top-level ones, so
+`docs/CLAUDE.md` or `docs/.claude/x` would class as docs and merge with no review. The patch adds `**/.claude/**` to
+governing and `**/CLAUDE.md` to CEO-gated. The tool's tests run against a config with those two patterns and show
+`docs/CLAUDE.md` refused without a go and `docs/.claude/x` always refused.
+
+## Use
+
+    python tools/merge.py issue/<slug> <full 40-character head> [--brief ID] [--repo DIR]
+
+`--repo` is the main checkout; by default it is found from the current folder. `--brief` is required for a
+docs-only branch, which has no verdict to take the brief from. When a verdict exists, it must carry that brief.
+
+| Exit | Meaning |
+|---|---|
+| 0 | merged and the main checkout advanced, or already merged and nothing left to advance |
+| 1 | usage error or an unexpected failure; nothing was pushed |
+| 2 | refused; each reason is printed on stderr |
+| 3 | the push was rejected because the base moved; re-run, nothing changed on origin |
+| 4 | merged on origin, but the main checkout was not advanced |
+
+## What stands in for a PR and a required check
+
+- **A PR** is the branch `issue/<slug>` on `origin` at a named head. The tool fetches and refuses unless the branch
+  is at the head given.
+- **A required check** is the full suite, `python -m pytest skills tools -q -p no:cacheprovider`, run by the tool
+  with its own interpreter and `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1`, in a scratch worktree, on the merge of that head
+  into the current `origin/main`. It must exit 0 and end in a `N passed` line, and must leave no tracked file
+  changed. The tool then pushes that exact merge commit with a plain push. A rejected push means the base moved; the
+  run starts again, which is what makes the check green on the current base.
+
+## What the tool trusts
+
+The path classes, the verdicts, the waivers and the CEO's go are read from `origin/main`, never from the branch or a
+working tree. `board/**` is docs-class, so a branch could carry a record that approves itself; the tool refuses a
+branch that changes `board/reviews/**` or `board/decisions/**`. Records reach `main` only as their owner's own
+commit. That is a drift guard, not a lock: all seats share one Git credential (STANDARD §2).
+
+## Record formats
+
+One grammar for all three: front matter between two `---` lines, each line `key: value`, a value a scalar or an
+inline list `[a, b]`. Nothing nested, no blank or continuation lines, no repeated key. A record with a required key
+missing or malformed does not count. Only `.md` files directly inside `board/reviews/` (verdicts) and
+`board/decisions/` (waivers, gos) are read.
+
+**Verdict**, by the TL from the reviewer's own result, one file per branch and head:
+
+    board/reviews/<branch with / as ->-<head8>.md
+    ---
+    brief: ceo-trio-20261211-1
+    branch: issue/ceo-trio-20261211-1-guards
+    head: <full sha>
+    stage: 2
+    verdict: PASS-WITH-MINORS
+    must_fix: []
+    ceo_only: []
+    ---
+
+`stage` is 1 or 2. `must_fix` holds finding numbers; `ceo_only` (optional) lists the security or data-loss ones and
+must be a subset. A PASS or PASS-WITH-MINORS with a Must-fix, and a stage-2 FAIL with none, do not count. The tool
+matches on the front matter; the file name is for people. Two files for one branch and head is a refusal.
+
+**Waiver**, by the CTO (or the CEO), one per finding:
+
+    board/decisions/<date>-waiver-<...>.md
+    ---
+    kind: waiver
+    brief: ...
+    branch: issue/...
+    head: <full sha of the verdict>
+    finding: 2
+    owner: CTO
+    reason: ...
+    ---
+
+`owner` is `CTO` or `CEO`. A finding in the verdict's `ceo_only` needs a waiver whose owner is `CEO`.
+
+**The CEO's go**, by the CTO, bound to a branch and head:
+
+    ---
+    date: 2026-12-11
+    kind: go
+    brief: ...
+    branch: issue/...
+    head: <full sha>
+    paths: [skills/trio/STANDARD.md]
+    ---
+
+`paths` are exact repository paths. A go without `branch` and `head` does not count yet.
+
+## The acceptance conditions as the tool applies them
+
+1. List the commits in `origin/main..<head>` and compare each with its first parent. If none touches a path outside
+   the docs class, the branch is docs-only and needs no verdict. Otherwise the last commit that touches a code or
+   CEO-gated path must be the `head` of a stage-2 verdict, and every other such commit must be its ancestor.
+2. That verdict is PASS or PASS-WITH-MINORS, or every Must-fix in it has a waiver at that head. A stage-1 FAIL is
+   never waivable.
+3. The required check, above.
+4. If the branch touches CEO-gated paths, one go for this brief and branch has as its `head` the last commit that
+   touched a CEO-gated path, and its `paths` cover every CEO-gated path the branch touches. A later commit on such a
+   path needs a new go.
+
+A rebase, or `main` merged into the branch, changes or adds commits and so asks for a fresh review. The tool does
+the merge itself, so a branch never needs `main` merged in.
+
+## Every refusal
+
+Each prints `REFUSED: <reason>` and exits 2. The only thing a refusal changes is the fetched remote-tracking refs.
+The scratch worktree is always removed.
+
+- The branch is not `issue/<slug>`, the head is not a full lower-case sha, or the brief id is malformed.
+- `origin` has no such branch, or the branch is not at the head named.
+- `origin/main` has no readable `.claude/trio.json`.
+- The branch shares no history with `main`.
+- **A governing path**, or any name outside the plain set (see `docs/path-classes.md`), in any commit or in the net
+  diff. Always refused, even with a verdict and a go.
+- **A record path**: a change under `board/reviews/` or `board/decisions/`.
+- **A mode** other than 100644 and 100755 on either side of any entry: symbolic links and submodules.
+- **An ignored name**: a name `git check-ignore --no-index` reports under the ignore rules of `origin/main`.
+- A name that is not valid UTF-8, or has a `..` segment.
+- No stage-2 verdict at the last non-docs head; a stage-1 verdict; a verdict for another head; two verdicts for one
+  head; the commits that need review do not form one line.
+- A FAIL whose Must-fix has no waiver, or whose `ceo_only` finding has no CEO waiver.
+- A CEO-gated path without a go that matches the branch, the last gated head and every gated path.
+- The branch does not merge cleanly into the current `origin/main`.
+- The merge result changes a name the branch's own diffs do not show, or fails the same path checks.
+- The required check fails, times out, or changes a tracked file.
+
+Every name is listed with `git diff --raw -z --no-renames`, so a rename shows both of its sides and no name is
+quoted.
+
+## Re-runs
+
+- When `origin/main` already holds the head, the tool reports "already merged" and only retries the fast-forward.
+- A rejected push (exit 3) means the base moved. Nothing changed on origin; run the same command again. It merges
+  onto the new base and runs the check again.
+- The main checkout has role windows committing to it. The tool fast-forwards it with
+  `git merge --ff-only --no-overwrite-ignore`, only when it is on `main`. It never resets, stashes or forces. When
+  git refuses (local commits, a conflicting local change, a local ignored file in the way), the tool prints "merged on
+  origin; main checkout not advanced" and exits 4. Fix the checkout by hand and re-run: only the fast-forward is
+  tried again.
+
+## The merge commit
+
+It names the brief, the branch, the head, the verdict file (or "none (docs-only branch)"), each waiver and go file it
+relied on, and the suite's literal result line.
+
+## What it does not do
+
+It is a drift guard, not a security boundary (STANDARD §2). It does not call a hook, hold a lock between two runs of
+itself, or check who wrote a record. It reads the class of a path from `docs/path-classes.md`'s rules and never
+guesses at what a name outside them imitates.

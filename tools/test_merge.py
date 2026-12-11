@@ -1,0 +1,566 @@
+"""Tests for tools/merge.py (brief ceo-trio-20261211-1, lane C).
+
+Every test runs the tool as a subprocess against a local bare remote and scratch clones in a temp folder; none
+touches this repository's own origin or checkout.
+"""
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+TOOLS = Path(__file__).resolve().parent
+sys.path.insert(0, str(TOOLS))
+import merge as mt  # noqa: E402
+
+REAL_CONFIG = json.loads((TOOLS.parent / ".claude" / "trio.json").read_text(encoding="utf-8"))
+BRIEF = "brief-1"
+IDENT = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+         "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
+
+
+def git(cwd, *args, input_text=None):
+    env = dict(os.environ, **IDENT)
+    for var in mt._DROPPED_ENV:
+        env.pop(var, None)
+    proc = subprocess.run(["git"] + list(args), cwd=str(cwd), env=env, input=input_text, text=True,
+                          encoding="utf-8", stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    assert proc.returncode == 0, "git %s: %s" % (" ".join(args), proc.stderr)
+    return proc.stdout.strip()
+
+
+def front(**fields):
+    lines = ["---"]
+    for key, value in fields.items():
+        if isinstance(value, list):
+            value = "[" + ", ".join(str(v) for v in value) + "]"
+        lines.append("%s: %s" % (key, value))
+    return "\n".join(lines + ["---", "Body.", ""])
+
+
+def verdict_text(branch, head, verdict="PASS", stage=2, must_fix=(), ceo_only=(), brief=BRIEF):
+    fields = dict(brief=brief, branch=branch, head=head, stage=stage, verdict=verdict, must_fix=list(must_fix))
+    if ceo_only:
+        fields["ceo_only"] = list(ceo_only)
+    return front(**fields)
+
+
+def waiver_text(branch, head, finding, owner="CTO", brief=BRIEF):
+    return front(kind="waiver", brief=brief, branch=branch, head=head, finding=finding, owner=owner,
+                 reason="accepted for the test")
+
+
+def go_text(branch, head, paths, brief=BRIEF):
+    return front(kind="go", brief=brief, branch=branch, head=head, paths=list(paths))
+
+
+class Fixture:
+    """A bare remote, the main checkout (a clone) and a worker clone, with the real path classes."""
+
+    def __init__(self, root, config=None):
+        self.root = Path(root)
+        self.remote = self.root / "remote.git"
+        self.main = self.root / "main-checkout"
+        self.work = self.root / "work"
+        subprocess.run(["git", "init", "--bare", "-q", "-b", "main", str(self.remote)], check=True)
+        git(self.root, "clone", "-q", str(self.remote), str(self.main))
+        (self.main / ".claude").mkdir()
+        (self.main / ".claude" / "trio.json").write_text(json.dumps(config or REAL_CONFIG), encoding="utf-8")
+        for path, text in {
+            "skills/test_skill_ok.py": "def test_skill_ok():\n    pass\n",
+            "tools/test_tool_ok.py": "def test_tool_ok():\n    pass\n",
+            "docs/a.md": "docs\n", "CLAUDE.md": "claude\n", "skills/trio/STANDARD.md": "standard\n",
+            "board/reviews/README.md": "records\n", "board/decisions/README.md": "records\n",
+            ".gitignore": "*.local\n",
+        }.items():
+            self.put(self.main, path, text)
+        git(self.main, "add", "-A")
+        git(self.main, "commit", "-qm", "seed")
+        git(self.main, "push", "-q", "origin", "HEAD:main")
+        git(self.root, "clone", "-q", str(self.remote), str(self.work))
+
+    @staticmethod
+    def put(repo, path, text):
+        target = Path(repo) / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8", newline="\n")
+
+    def branch(self, name, files=None, base="origin/main"):
+        git(self.work, "fetch", "-q", "origin")
+        git(self.work, "checkout", "-q", "-B", name, base)
+        return self.commit(files or {}, name)
+
+    def commit(self, files, message="work", push=True):
+        for path, text in files.items():
+            self.put(self.work, path, text)
+        git(self.work, "add", "-A", "-f")
+        git(self.work, "commit", "-q", "--allow-empty", "-m", message)
+        sha = git(self.work, "rev-parse", "HEAD")
+        if push:
+            git(self.work, "push", "-q", "-f", "origin", "HEAD:refs/heads/" + git(self.work, "branch", "--show-current"))
+        return sha
+
+    def cacheinfo(self, mode, path, blob_text="x\n"):
+        blob = git(self.work, "hash-object", "-w", "--stdin", input_text=blob_text)
+        git(self.work, "update-index", "--add", "--cacheinfo", "%s,%s,%s" % (mode, blob, path))
+        git(self.work, "commit", "-q", "-m", "odd entry")
+        git(self.work, "push", "-q", "-f", "origin", "HEAD:refs/heads/" + git(self.work, "branch", "--show-current"))
+        return git(self.work, "rev-parse", "HEAD")
+
+    def records(self, files):
+        """Commit records to main from the main checkout, as their owners would, and push."""
+        git(self.main, "pull", "-q", "--ff-only", "origin", "main")
+        for path, text in files.items():
+            self.put(self.main, path, text)
+        git(self.main, "add", "-A")
+        git(self.main, "commit", "-qm", "records")
+        git(self.main, "push", "-q", "origin", "HEAD:main")
+
+    def run(self, branch, head, brief=BRIEF, extra=()):
+        args = [sys.executable, str(TOOLS / "merge.py"), branch, head, "--repo", str(self.main)]
+        if brief:
+            args += ["--brief", brief]
+        env = dict(os.environ, **IDENT)
+        return subprocess.run(args + list(extra), env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              text=True, encoding="utf-8", timeout=300)
+
+    def origin_main(self):
+        return git(self.remote, "rev-parse", "refs/heads/main")
+
+    def worktrees(self):
+        return git(self.main, "worktree", "list", "--porcelain").count("worktree ")
+
+
+@pytest.fixture
+def fx(tmp_path):
+    return Fixture(tmp_path)
+
+
+def refused(proc, fixture, before, *needles):
+    out = proc.stdout + proc.stderr
+    assert proc.returncode == mt.EXIT_REFUSED, out
+    assert fixture.origin_main() == before, "a refusal changed origin"
+    assert fixture.worktrees() == 1, "a scratch worktree was left behind"
+    for needle in needles:
+        assert needle in out, out
+    return out
+
+
+# ------------------------------------------------------------------------------------------ grammar
+
+
+def test_front_matter_grammar():
+    assert mt.parse_front_matter("---\na: b\nl: [1, 2]\ne: []\n---\nbody") == {"a": "b", "l": ["1", "2"], "e": []}
+    for bad in ["a: b\n", "---\na: b\n", "---\na b\n---\n", "---\na: b\na: c\n---\n", "---\n\na: b\n---\n",
+                "---\na: [1\n---\n", "---\n a: b\n---\n", "---\nl: [1,,2]\n---\n", "---\nl: [[1]]\n---\n"]:
+        assert mt.parse_front_matter(bad) is None, bad
+
+
+def test_verdict_consistency():
+    sha = "a" * 40
+    good = dict(brief="b", branch="issue/x", head=sha, stage="2", verdict="PASS", must_fix=[])
+    parsed = lambda **kw: mt.read_verdict(mt.parse_front_matter(front(**dict(good, **kw))))  # noqa: E731
+    assert parsed()["verdict"] == "PASS"
+    assert parsed(verdict="PASS", must_fix=[1]) is None
+    assert parsed(verdict="FAIL", must_fix=[]) is None
+    assert parsed(verdict="FAIL", stage=1, must_fix=[])["stage"] == 1
+    assert parsed(verdict="FAIL", must_fix=[1, 2], ceo_only=[3]) is None
+    assert parsed(verdict="MAYBE") is None
+    assert parsed(head="abc") is None
+    assert parsed(stage=3) is None
+
+
+# ------------------------------------------------------------------------------------- acceptance
+
+
+def test_docs_only_branch_merges_with_no_verdict(fx):
+    head = fx.branch("issue/docs", {"docs/new.md": "new\n", "board/briefs/b.md": "brief\n"})
+    before = fx.origin_main()
+    proc = fx.run("issue/docs", head)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    merged = fx.origin_main()
+    assert merged != before
+    parents = git(fx.remote, "rev-list", "--parents", "-n1", merged).split()[1:]
+    assert parents == [before, head]
+    message = git(fx.remote, "log", "-1", "--format=%B", merged)
+    assert "brief-1" in message and "none (docs-only branch)" in message and "2 passed" in message
+    assert git(fx.main, "rev-parse", "HEAD") == merged
+    assert (fx.main / "docs" / "new.md").exists()
+    assert fx.worktrees() == 1
+
+
+def test_docs_only_branch_needs_a_brief(fx):
+    head = fx.branch("issue/docs", {"docs/new.md": "new\n"})
+    refused(fx.run("issue/docs", head, brief=None), fx, fx.origin_main(), "--brief")
+
+
+def test_code_branch_merges_with_a_pass_verdict(fx):
+    head = fx.branch("issue/code", {"tools/thing.py": "X = 1\n"})
+    fx.records({"board/reviews/issue-code-%s.md" % head[:8]: verdict_text("issue/code", head)})
+    proc = fx.run("issue/code", head, brief=None)  # the brief comes from the verdict
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    message = git(fx.remote, "log", "-1", "--format=%B", fx.origin_main())
+    assert "board/reviews/issue-code-%s.md" % head[:8] in message
+    assert "Required check: 2 passed" in message
+    assert (fx.main / "tools" / "thing.py").exists()
+
+
+def test_docs_commit_after_the_verdict_is_fine_and_code_after_it_is_not(fx):
+    c1 = fx.branch("issue/code", {"tools/thing.py": "X = 1\n"})
+    fx.records({"board/reviews/issue-code-%s.md" % c1[:8]: verdict_text("issue/code", c1)})
+    c2 = fx.commit({"docs/later.md": "later\n"})
+    c3 = fx.commit({"tools/thing.py": "X = 2\n"})
+    before = fx.origin_main()
+    refused(fx.run("issue/code", c3), fx, before, "no verdict names issue/code at " + c3)
+    # the same branch cut back to the docs-only delta merges
+    git(fx.work, "checkout", "-q", "-B", "issue/code2", c2)
+    git(fx.work, "push", "-q", "-f", "origin", "issue/code2:refs/heads/issue/code")
+    proc = fx.run("issue/code", c2)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+
+
+def test_no_verdict_is_refused(fx):
+    head = fx.branch("issue/code", {"tools/thing.py": "X = 1\n"})
+    refused(fx.run("issue/code", head), fx, fx.origin_main(), "no verdict names issue/code")
+
+
+def test_verdict_on_an_older_head_is_refused(fx):
+    c1 = fx.branch("issue/code", {"tools/thing.py": "X = 1\n"})
+    fx.records({"board/reviews/issue-code-%s.md" % c1[:8]: verdict_text("issue/code", c1)})
+    c2 = fx.commit({"tools/thing.py": "X = 2\n"})
+    refused(fx.run("issue/code", c2), fx, fx.origin_main(), c2)
+
+
+def test_verdict_that_is_not_on_origin_main_does_not_count(fx):
+    head = fx.branch("issue/code", {"tools/thing.py": "X = 1\n"})
+    fx.put(fx.main, "board/reviews/issue-code-x.md", verdict_text("issue/code", head))  # never committed
+    refused(fx.run("issue/code", head), fx, fx.origin_main(), "no verdict")
+
+
+@pytest.mark.parametrize("kwargs", [
+    dict(stage=1), dict(verdict="PASS", must_fix=[1]), dict(brief="other-brief"), dict(branch="issue/other")])
+def test_verdicts_that_do_not_count(fx, kwargs):
+    head = fx.branch("issue/code", {"tools/thing.py": "X = 1\n"})
+    fields = dict(branch="issue/code", head=head)
+    fields.update(kwargs)
+    fx.records({"board/reviews/v.md": verdict_text(**fields)})
+    refused(fx.run("issue/code", head), fx, fx.origin_main())
+
+
+def test_a_verdict_with_bad_front_matter_does_not_count(fx):
+    head = fx.branch("issue/code", {"tools/thing.py": "X = 1\n"})
+    fx.records({"board/reviews/v.md": verdict_text("issue/code", head).replace("---\n", "--\n", 1)})
+    refused(fx.run("issue/code", head), fx, fx.origin_main(), "no verdict")
+
+
+def test_fail_with_no_waiver_is_refused(fx):
+    head = fx.branch("issue/code", {"tools/thing.py": "X = 1\n"})
+    fx.records({"board/reviews/v.md": verdict_text("issue/code", head, "FAIL", must_fix=[1, 2])})
+    out = refused(fx.run("issue/code", head), fx, fx.origin_main(), "Must-fix 1", "Must-fix 2")
+    assert "not waived" in out
+
+
+def test_a_stage_1_fail_is_not_waivable(fx):
+    head = fx.branch("issue/code", {"tools/thing.py": "X = 1\n"})
+    fx.records({"board/reviews/v.md": verdict_text("issue/code", head, "FAIL", stage=1, must_fix=[1]),
+                "board/decisions/w1.md": waiver_text("issue/code", head, 1)})
+    refused(fx.run("issue/code", head), fx, fx.origin_main(), "stage-1")
+
+
+def test_a_waived_must_fix_merges_and_each_finding_needs_its_own_waiver(fx):
+    head = fx.branch("issue/code", {"tools/thing.py": "X = 1\n"})
+    fx.records({"board/reviews/v.md": verdict_text("issue/code", head, "FAIL", must_fix=[1, 2]),
+                "board/decisions/w1.md": waiver_text("issue/code", head, 1)})
+    refused(fx.run("issue/code", head), fx, fx.origin_main(), "Must-fix 2")
+    fx.records({"board/decisions/w2.md": waiver_text("issue/code", head, 2, owner="CEO")})
+    proc = fx.run("issue/code", head)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert "Record: board/decisions/w1.md" in git(fx.remote, "log", "-1", "--format=%B", fx.origin_main())
+
+
+def test_a_waiver_at_another_head_or_branch_or_brief_does_not_count(fx):
+    head = fx.branch("issue/code", {"tools/thing.py": "X = 1\n"})
+    fx.records({"board/reviews/v.md": verdict_text("issue/code", head, "FAIL", must_fix=[1]),
+                "board/decisions/w1.md": waiver_text("issue/code", "b" * 40, 1),
+                "board/decisions/w2.md": waiver_text("issue/other", head, 1),
+                "board/decisions/w3.md": waiver_text("issue/code", head, 1, brief="other-brief")})
+    refused(fx.run("issue/code", head), fx, fx.origin_main(), "Must-fix 1")
+
+
+def test_a_ceo_only_finding_waived_by_the_cto_is_refused(fx):
+    head = fx.branch("issue/code", {"tools/thing.py": "X = 1\n"})
+    fx.records({"board/reviews/v.md": verdict_text("issue/code", head, "FAIL", must_fix=[1], ceo_only=[1]),
+                "board/decisions/w1.md": waiver_text("issue/code", head, 1, owner="CTO")})
+    refused(fx.run("issue/code", head), fx, fx.origin_main(), "only the CEO")
+    fx.records({"board/decisions/w2.md": waiver_text("issue/code", head, 1, owner="CEO")})
+    assert fx.run("issue/code", head).returncode == 0
+
+
+# ---------------------------------------------------------------------------- gated and governing
+
+
+def gated_branch(fx, path="CLAUDE.md"):
+    head = fx.branch("issue/gated", {path: "changed\n"})
+    fx.records({"board/reviews/v.md": verdict_text("issue/gated", head)})
+    return head
+
+
+def test_a_ceo_gated_path_without_a_go_is_refused(fx):
+    head = gated_branch(fx)
+    refused(fx.run("issue/gated", head), fx, fx.origin_main(), "CEO-gated", "CLAUDE.md")
+
+
+def test_a_go_binds_to_branch_and_head_and_covers_every_gated_path(fx):
+    head = fx.branch("issue/gated", {"CLAUDE.md": "changed\n", "LICENSE": "lic\n"})
+    fx.records({"board/reviews/v.md": verdict_text("issue/gated", head)})
+    for text in (go_text("issue/gated", head, ["CLAUDE.md"]),                 # misses LICENSE
+                 go_text("issue/other", head, ["CLAUDE.md", "LICENSE"]),       # another branch
+                 go_text("issue/gated", "c" * 40, ["CLAUDE.md", "LICENSE"]),   # another head
+                 go_text("issue/gated", head, ["CLAUDE.md", "LICENSE"], brief="x"),
+                 front(kind="go", brief=BRIEF, paths="[CLAUDE.md, LICENSE]")):  # not bound yet
+        fx.records({"board/decisions/go.md": text})
+        refused(fx.run("issue/gated", head), fx, fx.origin_main(), "CEO's recorded go")
+    fx.records({"board/decisions/go.md": go_text("issue/gated", head, ["CLAUDE.md", "LICENSE"])})
+    proc = fx.run("issue/gated", head)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert "board/decisions/go.md" in git(fx.remote, "log", "-1", "--format=%B", fx.origin_main())
+
+
+def test_a_later_commit_on_a_gated_path_needs_a_new_go(fx):
+    c1 = gated_branch(fx)
+    fx.records({"board/decisions/go.md": go_text("issue/gated", c1, ["CLAUDE.md"])})
+    c2 = fx.commit({"CLAUDE.md": "changed again\n"})
+    fx.records({"board/reviews/v2.md": verdict_text("issue/gated", c2)})
+    refused(fx.run("issue/gated", c2), fx, fx.origin_main(), "CEO's recorded go")
+    fx.records({"board/decisions/go2.md": go_text("issue/gated", c2, ["CLAUDE.md"])})
+    assert fx.run("issue/gated", c2).returncode == 0
+
+
+def test_a_governing_path_is_refused_even_with_verdict_and_go(fx):
+    head = fx.branch("issue/gov", {".claude/trio.json": "{}\n"})
+    fx.records({"board/reviews/v.md": verdict_text("issue/gov", head),
+                "board/decisions/go.md": go_text("issue/gov", head, [".claude/trio.json"])})
+    refused(fx.run("issue/gov", head), fx, fx.origin_main(), "governing path")
+
+
+def test_nested_instruction_files_under_the_ruled_config(tmp_path):
+    config = json.loads(json.dumps(REAL_CONFIG))
+    config["paths"]["governing"].append("**/.claude/**")
+    config["paths"]["ceo_gated"].append("**/CLAUDE.md")
+    fx = Fixture(tmp_path, config)
+    head = fx.branch("issue/nested", {"docs/CLAUDE.md": "x\n"})
+    fx.records({"board/reviews/v.md": verdict_text("issue/nested", head)})
+    refused(fx.run("issue/nested", head), fx, fx.origin_main(), "CEO-gated", "docs/CLAUDE.md")
+    head2 = fx.branch("issue/nested2", {"docs/.claude/x": "x\n"})
+    fx.records({"board/reviews/v2.md": verdict_text("issue/nested2", head2),
+                "board/decisions/go.md": go_text("issue/nested2", head2, ["docs/.claude/x"])})
+    refused(fx.run("issue/nested2", head2), fx, fx.origin_main(), "governing path")
+    fx.records({"board/decisions/go2.md": go_text("issue/nested", head, ["docs/CLAUDE.md"])})
+    assert fx.run("issue/nested", head).returncode == 0
+
+
+def test_the_config_comes_from_origin_main_not_the_branch(fx):
+    # a branch that rewrites the config to class everything as docs is governing, so it is refused outright
+    head = fx.branch("issue/cfg", {".claude/trio.json": json.dumps(
+        {"paths": {"code": [], "docs": ["**"], "ceo_gated": [], "governing": []}})})
+    refused(fx.run("issue/cfg", head), fx, fx.origin_main(), "governing path")
+
+
+@pytest.mark.parametrize("path", ["board/reviews/issue-x-12345678.md", "board/decisions/2026-12-11-go.md",
+                                  "BOARD/Reviews/x.md"])
+def test_a_branch_touching_the_records_is_refused(fx, path):
+    head = fx.branch("issue/rec", {path: verdict_text("issue/rec", "d" * 40)})
+    refused(fx.run("issue/rec", head), fx, fx.origin_main(), "is a record")
+
+
+def test_a_record_that_arrives_inside_the_branch_does_not_count(fx):
+    head = fx.branch("issue/code", {"tools/thing.py": "X = 1\n"})
+    head = fx.commit({"board/reviews/mine.md": verdict_text("issue/code", head)})
+    refused(fx.run("issue/code", head), fx, fx.origin_main(), "is a record")
+
+
+# ----------------------------------------------------------------------------- crafted names, modes
+
+
+@pytest.mark.parametrize("path,needle", [
+    ("CLAUDE~1/x.md", "governing"),
+    ("docs/CLAUDE~1", "governing"),
+    ("docs/café.md", "governing"),
+    ("docs/a:b.md", "governing"),
+    ("docs/trailing.", "governing"),
+    ("docs/.git/hooks/x", "governing"),
+    (".worktrees/x/docs/a.md", "governing"),
+    (".Claude/settings.json", "governing"),
+])
+def test_a_crafted_name_never_merges(fx, path, needle):
+    head = fx.branch("issue/odd", {})
+    git(fx.work, "checkout", "-q", "-B", "issue/odd", "origin/main")
+    blob = git(fx.work, "hash-object", "-w", "--stdin", input_text="x\n")
+    proc = subprocess.run(["git", "update-index", "--add", "--cacheinfo", "100644,%s,%s" % (blob, path)],
+                          cwd=str(fx.work), env=dict(os.environ, **IDENT), stderr=subprocess.PIPE, text=True)
+    if proc.returncode != 0:
+        pytest.skip("git itself refuses this name here: " + proc.stderr.strip())
+    git(fx.work, "commit", "-q", "-m", "crafted")
+    git(fx.work, "push", "-q", "-f", "origin", "HEAD:refs/heads/issue/odd")
+    head = git(fx.work, "rev-parse", "HEAD")
+    fx.records({"board/reviews/v.md": verdict_text("issue/odd", head)})
+    refused(fx.run("issue/odd", head), fx, fx.origin_main(), needle)
+
+
+def test_a_name_that_folds_into_docs_by_case_needs_review(fx):
+    git(fx.work, "fetch", "-q", "origin")
+    git(fx.work, "checkout", "-q", "-B", "issue/case", "origin/main")
+    head = fx.cacheinfo("100644", "DOCS/x.py", "X = 1\n")  # by index, so a case-folding disk cannot rename it
+    refused(fx.run("issue/case", head), fx, fx.origin_main(), "no verdict")
+
+
+@pytest.mark.parametrize("mode", ["120000", "160000"])
+def test_a_bad_file_mode_is_refused(fx, mode):
+    git(fx.work, "fetch", "-q", "origin")
+    git(fx.work, "checkout", "-q", "-B", "issue/mode", "origin/main")
+    head = fx.cacheinfo(mode, "docs/link", "a.md" if mode == "120000" else "x\n")
+    refused(fx.run("issue/mode", head), fx, fx.origin_main(), "mode " + mode)
+
+
+def test_an_executable_regular_file_is_allowed(fx):
+    git(fx.work, "fetch", "-q", "origin")
+    git(fx.work, "checkout", "-q", "-B", "issue/exec", "origin/main")
+    head = fx.cacheinfo("100755", "docs/run.md")
+    assert fx.run("issue/exec", head).returncode == 0
+
+
+def test_a_bad_mode_hidden_by_a_later_commit_is_still_refused(fx):
+    git(fx.work, "fetch", "-q", "origin")
+    git(fx.work, "checkout", "-q", "-B", "issue/mode", "origin/main")
+    fx.cacheinfo("120000", "docs/link", "a.md")
+    git(fx.work, "rm", "-q", "--cached", "docs/link")
+    git(fx.work, "commit", "-q", "-m", "remove it again")
+    git(fx.work, "push", "-q", "-f", "origin", "HEAD:refs/heads/issue/mode")
+    head = git(fx.work, "rev-parse", "HEAD")
+    refused(fx.run("issue/mode", head), fx, fx.origin_main(), "mode 120000")
+
+
+def test_an_ignored_name_is_refused(fx):
+    head = fx.branch("issue/ign", {"docs/x.local": "x\n"})
+    refused(fx.run("issue/ign", head), fx, fx.origin_main(), "ignore rules")
+
+
+def test_a_name_ignored_through_the_base_ignore_file_is_refused_even_if_the_branch_unignores_it(fx):
+    head = fx.branch("issue/ign", {".gitignore": "", "docs/x.local": "x\n"})
+    out = refused(fx.run("issue/ign", head), fx, fx.origin_main(), "docs/x.local")
+    assert "ignore rules" in out
+
+
+# ----------------------------------------------------------------------------------- other refusals
+
+
+def test_origin_branch_not_at_the_named_head(fx):
+    head = fx.branch("issue/docs", {"docs/new.md": "new\n"})
+    newer = fx.commit({"docs/newer.md": "newer\n"})
+    refused(fx.run("issue/docs", head), fx, fx.origin_main(), "not at the head you named")
+    assert fx.run("issue/docs", newer).returncode == 0
+
+
+@pytest.mark.parametrize("branch,head", [("main", "a" * 40), ("issue/x", "abc123"), ("issue/../x", "a" * 40),
+                                          ("issue/x", "A" * 40), ("-issue/x", "a" * 40), ("issue/x y", "a" * 40)])
+def test_malformed_arguments_are_refused(fx, branch, head):
+    before = fx.origin_main()
+    refused(fx.run(branch, head), fx, before)
+
+
+def test_a_missing_branch_is_refused(fx):
+    refused(fx.run("issue/none", "a" * 40), fx, fx.origin_main(), "cannot fetch")
+
+
+def test_a_failing_required_check_is_refused(fx):
+    head = fx.branch("issue/bad", {"docs/x.md": "x\n", "tools/test_failing_one.py": "def test_x():\n    assert 0\n"})
+    fx.records({"board/reviews/v.md": verdict_text("issue/bad", head)})
+    refused(fx.run("issue/bad", head), fx, fx.origin_main(), "required check failed")
+
+
+def test_a_conflicting_branch_is_refused(fx):
+    head = fx.branch("issue/c1", {"docs/a.md": "mine\n"})
+    fx.records({"docs/a.md": "theirs\n"})
+    refused(fx.run("issue/c1", head), fx, fx.origin_main(), "does not merge cleanly")
+
+
+def test_a_branch_that_merged_main_in_needs_a_fresh_review(fx):
+    c1 = fx.branch("issue/code", {"tools/thing.py": "X = 1\n"})
+    fx.records({"board/reviews/v.md": verdict_text("issue/code", c1), "tools/other.py": "Y = 1\n"})
+    git(fx.work, "fetch", "-q", "origin")
+    git(fx.work, "merge", "-q", "--no-edit", "origin/main")
+    git(fx.work, "push", "-q", "-f", "origin", "HEAD:refs/heads/issue/code")
+    head = git(fx.work, "rev-parse", "HEAD")
+    # main's records and files come in through the first-parent diff of the merge commit: refused either way
+    refused(fx.run("issue/code", head), fx, fx.origin_main())
+
+
+# ---------------------------------------------------------------------- push, re-runs, main checkout
+
+
+def test_a_rejected_push_reports_that_the_base_moved_and_a_rerun_merges(fx, tmp_path):
+    head = fx.branch("issue/docs", {"docs/new.md": "new\n"})
+    race = tmp_path / "racer"
+    git(tmp_path, "clone", "-q", str(fx.remote), str(race))
+    hook = fx.main / ".git" / "hooks" / "pre-push"
+    hook.write_text("#!/bin/sh\nunset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE\ncd '%s' && git commit -q --allow-empty -m race && git push -q origin HEAD:main\n"
+                    % race.as_posix(), encoding="utf-8", newline="\n")
+    hook.chmod(0o755)
+    proc = fx.run("issue/docs", head)
+    assert proc.returncode == mt.EXIT_PUSH_REJECTED, proc.stdout + proc.stderr
+    assert "base moved" in proc.stdout
+    raced = fx.origin_main()
+    assert git(fx.remote, "log", "-1", "--format=%s", raced) == "race"
+    assert fx.worktrees() == 1
+    hook.unlink()
+    proc = fx.run("issue/docs", head)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert git(fx.remote, "rev-list", "--parents", "-n1", fx.origin_main()).split()[1:] == [raced, head]
+
+
+def test_a_rerun_after_a_merge_reports_it_and_changes_nothing(fx):
+    head = fx.branch("issue/docs", {"docs/new.md": "new\n"})
+    assert fx.run("issue/docs", head).returncode == 0
+    merged = fx.origin_main()
+    proc = fx.run("issue/docs", head)
+    assert proc.returncode == 0 and "already merged" in proc.stdout
+    assert fx.origin_main() == merged
+
+
+def test_the_main_checkout_refusing_to_advance_is_reported_and_a_rerun_retries_only_that(fx):
+    head = fx.branch("issue/docs", {"docs/new.md": "new\n"})
+    fx.put(fx.main, "local.md", "local\n")
+    git(fx.main, "add", "-A")
+    git(fx.main, "commit", "-qm", "a local commit that diverges")
+    local = git(fx.main, "rev-parse", "HEAD")
+    proc = fx.run("issue/docs", head)
+    assert proc.returncode == mt.EXIT_NOT_ADVANCED, proc.stdout + proc.stderr
+    assert "merged on origin; main checkout not advanced" in proc.stdout
+    assert git(fx.main, "rev-parse", "HEAD") == local, "the tool moved the main checkout"
+    merged = fx.origin_main()
+    assert fx.worktrees() == 1
+    again = fx.run("issue/docs", head)
+    assert again.returncode == mt.EXIT_NOT_ADVANCED and "already merged" in again.stdout
+    git(fx.main, "reset", "-q", "--hard", "origin/main")
+    final = fx.run("issue/docs", head)
+    assert final.returncode == 0, final.stdout + final.stderr
+    assert fx.origin_main() == merged and git(fx.main, "rev-parse", "HEAD") == merged
+
+
+def test_the_main_checkout_keeps_a_local_ignored_file_the_merge_would_overwrite(fx):
+    head = fx.branch("issue/docs", {"docs/new.md": "from the branch\n"})
+    fx.put(fx.main, ".gitignore", "*.local\ndocs/new.md\n")  # ignored here only; the base does not ignore it
+    fx.put(fx.main, "docs/new.md", "local and ignored\n")
+    proc = fx.run("issue/docs", head)
+    assert proc.returncode == mt.EXIT_NOT_ADVANCED, proc.stdout + proc.stderr
+    assert (fx.main / "docs" / "new.md").read_text(encoding="utf-8") == "local and ignored\n"
+
+
+def test_the_main_checkout_off_main_is_not_advanced(fx):
+    head = fx.branch("issue/docs", {"docs/new.md": "new\n"})
+    git(fx.main, "checkout", "-q", "-b", "elsewhere")
+    proc = fx.run("issue/docs", head)
+    assert proc.returncode == mt.EXIT_NOT_ADVANCED and "elsewhere" in proc.stdout
+    assert git(fx.main, "branch", "--show-current") == "elsewhere"
