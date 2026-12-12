@@ -3,7 +3,7 @@ name: atrio
 description: >
   The CEO's own command for the trio. Type it yourself in a window of the project; it is set so the model does not
   start it (`disable-model-invocation`). It sets up a CTO, an Architect and a Team lead with their hand-over skills
-  (or audits an existing trio against the ATRIO standard), installs the guards where the project holds them, and
+  (or audits an existing trio against the ATRIO standard), reports which guards the project holds (it installs none yet), and
   ends with a report of what is installed and verified, installed but unverified, unavailable, or policy only. Close
   the window when it is done.
 disable-model-invocation: true
@@ -57,6 +57,8 @@ List, with paths:
      hygiene and size.
 3. **Plan renames** (a legacy name to `/<p>-<role>`) as a reference sweep: CLAUDE.md, the board, docs, scripts and
    gauge configs, the project's memory folder, hand-overs. The sweep is part of the fix.
+   A rename whose old name appears in any existing hook (in a settings file, or a skill's or an agent's frontmatter)
+   is listed for the CEO and never applied: the hook keeps the old name, and a hook is never rewritten (section 4).
 4. **Adopting an existing project,** the audit follows these points:
    1. keep the project's ids and id schemes, never renumber; map or alias them onto the board contract;
    2. a long-lived lane is a standing brief with its own lane file; a per-lane backlog is that lane's findings
@@ -74,7 +76,7 @@ List, with paths:
 6. **Show the CEO one page:** the counts per group, the five most important items, the imports, and the path to the
    full list. Wait for the go; the CEO may exclude items by number.
 7. **On go, this window applies, in this order:**
-   1. renames and their sweep;
+   1. renames and their sweep, except those step 3 holds back;
    2. sub-agent `model:` and `tools:` lines;
    3. `.claude/atrio.json`;
    4. each role skill rewritten small (§3 step 2), keeping every hook line it already holds, unchanged, and adding none;
