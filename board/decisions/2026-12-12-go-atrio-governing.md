@@ -4,7 +4,7 @@ kind: go
 brief: ceo-trio-20261211-4
 paths: [".claude/**"]
 branch: issue/ceo-trio-20261211-4-governing-3
-head: 9436e34a
+head: 9436e34a67ce45301a8b4cebf0eb0e1540a63d8e
 ---
 # The CEO's go on the governing patch (Go 2)
 
