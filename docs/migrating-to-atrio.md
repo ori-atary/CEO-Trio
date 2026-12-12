@@ -109,7 +109,9 @@ the name check; a rehearsal in a copy of the repository had passed three times o
    moved.
 7. **`/atrio` became available in the same window, by itself.** About a minute after the install the session did not
    know the skill; about two minutes after it, the session listed it and it loaded. Neither `/reload-skills` nor a
-   fresh window was needed. The window invoked it through its skill tool; typing the command was not tried.
+   fresh window was needed. The window invoked it through its skill tool; typing the command was not tried. So the
+   governing skill could be started by the model, not only by the CEO's typing: the guards do not depend on which
+   it was (`docs/atrio-guard.md`, "Named limits"), and brief `ceo-trio-20261211-2`'s lane T takes the point up.
 8. **That window applied one governing patch** (`393f487`): the 15 paths under `.claude/` and nothing else, with the
    new names and the guards, armed once. It then ran the lock-out live test and set the remote's new address.
 9. **Checks, with no role window open:** the tests (2351 passed, 3 skipped), the name check, the installer's dry

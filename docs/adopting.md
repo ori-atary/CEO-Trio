@@ -126,7 +126,8 @@ Nothing here is called built before it is merged and its tests pass.
 | `/compaction-roleopt` and the context gauge | Built and tested. The hand-over cycle ran end to end on 2026-12-10. Since 2026-12-11 the gauge reads each seat's capacity from the installation profile, says once in the window when it fails, and has a `status` command. See `docs/gauge-failures.md`. The cycle's end-to-end check on the current Claude Code version is in progress. |
 | Seat files, written by the gauge | Built and tested; merged on 2026-12-11. In use in this repository since 2026-12-12: each role window's command wrote its seat file at generation 1, and the armed role guard checks each write, shell command, spawn and message against it. See `docs/seat-files.md`. |
 | The path-class module (`tools/atrio_paths.py`) | Built and tested; merged on 2026-12-11. It decides whether a path is governing, CEO-gated, code or docs, for the guards and the merge tool. See `docs/path-classes.md`. |
-| The role guard and the sub-agent guard (`tools/atrio_guard.py`) | Built and tested; merged on 2026-12-11, with a live-test record from a fixture project. **Armed in this repository since 2026-12-12** (`393f487`), by the governing patch applied in the CEO's `/atrio` window at the cut-over to ATRIO. The evidence is `board/briefs/ceo-trio-20261211-4/cutover-record.md`: a worker's governing write refused, a broken guard blocking every call and repaired from one folder up, and a headless boot of each role refused its test write. Each of the three role windows then tested its own refusal at its boot. Armed in no other project yet: there the roles' limits stay policy until that project's own guard is installed and its live tests pass. See `docs/atrio-guard.md`. |
+| The role guard and the sub-agent guard (`tools/atrio_guard.py`) | Built and tested; merged on 2026-12-11, with a live-test record from a fixture project. **Armed in this repository since 2026-12-12** (`393f487`), by the governing patch applied in the CEO's `/atrio` window at the cut-over to ATRIO. The evidence is `board/briefs/ceo-trio-20261211-4/cutover-record.md`: a worker's governing write refused, a broken guard blocking every call and repaired from one folder up, and a headless boot of each role refused its test write. Each of the three role windows then tested its own refusal at its boot. What has been seen live and what rests on tests alone is under "Enforcement, said plainly" below. See `docs/atrio-guard.md`. |
+| The guards and the merge tool in another project | **Not available.** Nothing carries the scripts into a project other than this one: the hook names a script in the project's own tree, and the installer links only the two skills. Until that is decided and built (finding A12 in `docs/architect-findings.md`; backlog item 24), a project set up by `/atrio` gets the roles and the gauge, and every limit on its roles is policy. `/atrio` must not write the guard's hook there: a hook whose script is missing refuses every call. |
 | The installer (`install.py`, with `install.ps1` as a Windows wrapper) | Built and tested; merged on 2026-12-11. See "Install" above. |
 | The merge tool (`tools/merge.py`) | Built and tested; merged on 2026-12-11. It refuses to run until the project's config lists seven path patterns. This repository's config has them since 2026-12-12 (`393f487`, the governing change that armed the guards), so the tool is the merge road. **In use since 2026-12-12:** its first merge (`4fd5198`) carried the cut-over runbook and the rehearsal tool, under a review verdict, with the suite green on the merge result. The rename just before it was the last merge made by hand. Waivers, the CEO's go and its failure paths have run only in its tests. See `docs/merge-tool.md`. |
 | Measurement and the spend gate | Not built. |
@@ -143,11 +144,24 @@ window has claimed a seat there, and it has never run on macOS (`docs/seat-files
 Claude Code run has been made on Linux, and macOS stays documented as untested.
 
 **Enforcement, said plainly.** The standard's invariants I1 to I8 are meant to be held by the guards. In this
-repository the guards are armed since 2026-12-12, so I1 to I4, I6 and I8 hold at the strength the standard's table
-gives each: the file tools, the Agent tool and messages are enforced, and shell commands get a drift guard that
-reads the command's text. I5 rests on the merge tool, which has made one merge so far; the standard calls that a
-drift guard. I7 is policy only. In any other project none of them is enforced until that project's guards
-are installed and live-tested. And armed guards stop drift and accidents; they are not a security boundary
+repository the guards are armed since 2026-12-12. "Armed" means the hooks are in place and the script answers; how
+far each invariant has been seen to hold differs:
+- **Seen live in this repository's own windows:** a role's Write to a governing path refused, in each of the three
+  role windows at boot.
+- **Seen live in a clone or a fixture, headless:** a worker's Write and shell redirect into `.claude/` refused, and
+  its `git merge` and its push to `main`; a reviewer's write inside the repository and its commit refused; a role's write to code and to another role's state
+  file refused; a replaced holder's write and Agent spawn refused (`docs/atrio-guard.md`, "Live test record" and
+  "At the cut-over"). The fixture runs were on the names of before the rename.
+- **Resting on unit tests only:** a replaced holder's message refused; the role guard for `NotebookEdit` and
+  `MultiEdit`; every rule that reads a shell command's text beyond those above. Whether the role skill's hook
+  fires at all for the tool names the docs do not list is an open question (`docs/harness-facts.md`).
+- **Not judged by any guard:** a main window in which no role hook is active. That is where governing changes are
+  made, and the guards cannot tell the CEO's `/atrio` window from another such window
+  (`docs/atrio-guard.md`, "Named limits").
+
+Shell commands get a drift guard that reads the command's text, never more. I5 rests on the merge tool, which has
+made one merge so far; the standard calls that a drift guard. I7 is policy only. In any other project none of this
+is in place (the row above). And armed guards stop drift and accidents; they are not a security boundary
 (STANDARD §2).
 
 **The harness behaviours all of this rests on** are in `docs/harness-facts.md`, each with its source, and with a list

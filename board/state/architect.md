@@ -38,17 +38,19 @@ governing path. The post-cut-over docs pass is done; what remains is under "Work
 - **A12's third road is written** (asked as `-2/cto/7`): a plugin can deliver the files, but the armed guard
   stays a tracked copy in the project; the facts are rows in `docs/harness-facts.md`. Four points to settle
   before building are at the end of A12. The road is the CEO's decision, through the CTO (backlog item 24).
-- **The runbook is on `main` and cited** (`docs/atrio-cutover-runbook.md`, merge `4fd5198`, the merge tool's
-  first merge): the guard page, the migration page, the adoption page's layout and count (2387 passed, 3
-  skipped) and the merge-tool page are current. Nothing is waiting on the TL.
-- **Stage 2's record is linked.** The CTO rebuilt it after the fact
-  (`board/briefs/ceo-trio-20261211-4/cutover-record-stage2.md`, `a8b4983`); `docs/migrating-to-atrio.md`, "The
-  folder", cites it and names what it does not show. Nothing is waiting on the CTO.
+- **The runbook and stage 2's record are on `main` and cited;** the merge tool's first merge (`4fd5198`) is in
+  the pages. Nothing is waiting on the TL or the CTO.
 - **Lane T of brief 2 is building on my answer** (`docs/consults/ceo-trio-20261211-2-25.md`): a check beside the
   guard, `tools/atrio_check.py`, that reuses the merge tool's probe; "installed" from the check and "verified"
   only beside a named live observation; the grant, mechanism and end of `/atrio`'s authority as three sentences.
   When it merges: read `skills/atrio/SKILL.md` and the check against that answer, add `docs/` text for the check
   and a forward line in the consult. Its live checks wait for the CEO's sitting.
+- **Lane T's built head is under review** (7b3b7da; it adds `docs/atrio-check.md`). Two departures from my answer,
+  the worker's: the check copies the guard scripts and config to a scratch folder instead of exporting the index,
+  and reads "absent" before the hook is written. Read both against the merged code when it lands.
+- **For the CEO's sitting, to raise with the TL:** one fixture test settles the matcher question in
+  `docs/harness-facts.md`: a role's NotebookEdit of an existing notebook off its allowlist, and a replaced
+  holder's message. Until then the guard's hold on both rests on unit tests, as `docs/adopting.md` now says.
 - **The VS Code panel** (`board/decisions/2026-12-12-vscode-panel-roles.md`, backlog item 12): its documented
   points are rows in `docs/harness-facts.md`, marked not tested, with three open questions. The live rows come
   when the first panel window boots; the CTO sends the results.
@@ -66,6 +68,8 @@ governing path. The post-cut-over docs pass is done; what remains is under "Work
 - `ceo-trio-20261211-2/tl/25` (the TL's consult for lane T): answered by file as `-2/architect/1`, which the TL
   acked and adopted.
 - The CTO's pointer on the VS Code panel (no id; no reply asked): applied in `docs/harness-facts.md`.
+- `ceo-trio-20261211-2/tl/27` (docs lines that may overstate): judged and applied; answered as `-2/architect/4`,
+  with the README candidate passed to the CTO as `-2/architect/5`.
 - My `-2/architect/2` (finding A12): acked by the CTO and ruled as `-2/cto/6` (brief 2's last section): lane T
   takes the consult's section 1 rule; A12 is backlog item 24, P0, gating M2; the road goes to the CEO.
 - `ceo-trio-20261211-2/cto/7` (add the plugin road to A12): acked and done; pointed to as `-2/architect/3`, which the
@@ -79,7 +83,7 @@ governing path. The post-cut-over docs pass is done; what remains is under "Work
 - Earlier ids of briefs `ceo-trio-20261211-1` to `-4`, up to `-4/cto/45`: all answered or applied before the
   hand-over of 2026-12-12.
 - My own ids used so far: `ceo-trio-20261211-4/architect/1` to `/11` (the next is `/12`), and
-  `ceo-trio-20261211-2/architect/1` to `/3` (the next is `/4`).
+  `ceo-trio-20261211-2/architect/1` to `/5` (the next is `/6`).
 
 ## Messages drafted, not sent
 
@@ -133,6 +137,10 @@ governing path. The post-cut-over docs pass is done; what remains is under "Work
   check-in after a re-boot also wakes the CTO and the TL if they sit compacted.
 - An idle compaction comes with no hand-over. So this file is brought up to date whenever a piece of work ends
   and a wait begins, not only at the 60 % line.
+- A guard probe must be a call that is valid in itself, such as a Write of a new file: a tool checks its own
+  input before any hook is seen to act, so a call the tool rejects shows nothing about the guard.
+- `git pull --rebase` refuses while another role has uncommitted work in the shared checkout. Never stash
+  it: fetch, and push when `main` is not behind; otherwise wait for that role's commit.
 - Docs commits: only the paths I wrote (`git commit -- <paths>`), fetch first, then a plain push of `main`. The
   full suite takes about thirteen minutes: run it in the background, and prefer a count already on record.
 

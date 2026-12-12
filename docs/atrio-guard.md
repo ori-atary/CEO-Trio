@@ -69,6 +69,19 @@ config refuses; there is no default config.
 
 ## Named limits
 
+- **The guards do not know the CEO's window.** A refusal's reason says a governing path "changes only in an /atrio
+  window the CEO opens". That is the standard's rule (I6), told to the role that was refused; it is not something
+  the guard checks. The role guard runs only where a role skill's hook is active, and the settings hook lets every
+  main-window call through. So a main window with no active role hook is judged by neither guard, whoever opened
+  it: the CEO's `/atrio` window, but also a role window after `/clear` or `/resume` (the skill's hooks end there)
+  until it types its role command again, a headless run in which no role command was typed, and any plain window.
+  A session started one folder up runs no project hook at all. The grant of governing authority is the CEO's act
+  and is policy; what is mechanical is the refusal of roles and sub-agents
+  (`docs/consults/ceo-trio-20261211-2-25.md`, section 4).
+- **A probe must be a valid call.** A tool checks its own input before any hook runs: an Edit off a role's allowlist
+  whose text to replace was absent came back with the tool's own error and no refusal (seen on 2026-12-12). A call
+  that is not refused has therefore shown something only if it was valid in itself. The boot's test, a Write of a
+  new file, is.
 - Bash and PowerShell can do anything the OS user can. The command scanner reads text: it misses a git alias, a script
   that runs git, a variable, an encoded command and backticks; an escaped quote in a commit message can hide a later
   line from it. The shell-write scan skips here-document bodies; the merge and push scan does not.
