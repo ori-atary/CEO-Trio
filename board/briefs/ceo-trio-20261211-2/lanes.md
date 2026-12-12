@@ -135,3 +135,23 @@ sub-agent get approved. No review yet: the live phase is part of the Definition 
   (`-2/tl/` consult below); the reviewer produces independent evidence; the merge waits for the CEO's go on
   `skills/atrio/SKILL.md`, bound to the reviewed head.
 - **Estimate:** about $20 (the brief's), alarm at $30. One Sonnet worker, one Opus reviewer. No live run tonight.
+
+## Lane T: built (TL, 2026-12-12)
+- **Head** 7b3b7da on `issue/ceo-trio-20261211-2-atrio-skill` (51d9fa2 the check and the shared probe; 7b3b7da
+  `SKILL.md`). Worker's suite at the head: `2409 passed, 3 skipped`. A fresh Opus reviewer is on it, asked for
+  independent evidence (the merge tool unchanged by the refactor; the check never claiming more than it read).
+- **Departures from the consult** (the worker's): the check copies the guard scripts and config into a scratch folder
+  instead of probing an index export (an export holds tracked files only); before the hook is written its lines read
+  "absent", and the skill names "guard script: starts" as the line that matters then.
+- **Live checks, queued for the CEO's sitting** (none run; caps are the worker's proposal, the TL trims them at the
+  sitting):
+  1. the model cannot start `/atrio` through its skill tool in a main window on 2.1.346 (cap $1);
+  2. whether a sub-agent can invoke `/atrio`; either result is a finding (cap $1);
+  3. the probe flow end to end in a scratch project: arm in the skill's order, then a general-purpose sub-agent's
+     write to `.claude/` is refused with a reason, or the window deletes the file and reports "installed,
+     unverified" (cap $3);
+  4. after the interpreter variable is written, reopen and confirm `/atrio` runs the check (cap $1).
+- **Findings outside the lane, for the Architect (docs truth) and the CTO:** docs lines that may overstate
+  `/atrio`'s authority or a mechanism: `docs/atrio-guard.md:348`, `docs/migrating-to-atrio.md:111`, `README.md:114`,
+  `docs/adopting.md:129` and `:146` (the guards said to hold, on this repository's own live record only), and the
+  open matcher question at `docs/harness-facts.md:143`. Candidates, not yet judged.
