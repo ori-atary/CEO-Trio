@@ -1,4 +1,3 @@
-
 <p align="center">
     <img width="480" height="480" alt="atrio_logo" src="https://github.com/user-attachments/assets/a7e31696-a021-4807-8967-869e0b81fa05" />
 </p>
