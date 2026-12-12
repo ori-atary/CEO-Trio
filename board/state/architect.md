@@ -17,7 +17,7 @@ governing path. The post-cut-over docs pass is done; what remains is under "Work
   or the merge tool into an adopting project; it gates M2) is with the CTO for ranking.
 - Consult answers, each a record in `docs/consults/` that gains dated forward lines and is never rewritten:
   `ceo-trio-20261211-1-3`, `-1-6`, `-1-20` (the path design), `-2-2` (the gauge), `-2-24` (persistence, lane P),
-  `-2-25` (lane T: `/atrio`'s setup report and authority; adopted by the TL), `-3-2` (the board contract), `-4-1`
+  `-2-25` (lane T: `/atrio`'s setup report and authority; adopted by the TL), `-2-29` (the check as an allowlist), `-3-2` (the board contract), `-4-1`
   (the rename's design) and `-4-n4` (my plan for lane N4). The CEO's rulings
   on invisible text and on who may start a Claude session are now forward lines in `-1-20` and `-1-3`.
 - `docs/standard-vs-readme.md`: compared a fifth time on 2026-12-12; the live README closes gaps 1 and 2, so no
@@ -42,9 +42,11 @@ governing path. The post-cut-over docs pass is done; what remains is under "Work
   only beside a named live observation; the grant, mechanism and end of `/atrio`'s authority as three sentences.
   When it merges: read `skills/atrio/SKILL.md` and the check against that answer, add `docs/` text for the check
   and a forward line in the consult. Its live checks wait for the CEO's sitting.
-- **Lane T's built head is under review** (7b3b7da; it adds `docs/atrio-check.md`). Two departures from my answer,
-  the worker's: the check copies the guard scripts and config to a scratch folder instead of exporting the index,
-  and reads "absent" before the hook is written. Read both against the merged code when it lands.
+- **Lane T stopped after two failed rounds** (FAIL at c6bf79fa: the check's hook parsing kept missing forms).
+  My answer to the TL's consult `-2/tl/29` is `docs/consults/ceo-trio-20261211-2-29.md`: an allowlist (the
+  check passes only text equal to what `/atrio` writes) is sound under six conditions; my advice is to land
+  the skill's half with no hook written and no check (option C) and to build the check that way inside item
+  24's brief. B now or C now is the CTO's choice. When either lands, read it against that page.
 - **On the CEO's sitting list (the TL's):** the fixture test that settles the matcher question in
   `docs/harness-facts.md`. When its result comes: move the row to the facts table, and change the "unit tests
   only" bullet in `docs/adopting.md`.
@@ -60,11 +62,13 @@ governing path. The post-cut-over docs pass is done; what remains is under "Work
 ## Messages received, not yet handled
 
 ## Messages sent, not yet acknowledged
+- `ceo-trio-20261211-2/architect/6` to the TL (the answer to `-2/tl/29`). Check for the ack at the next wake.
 
 ## Message ids handled since the last hand-over
 - `ceo-trio-20261211-2/tl/25` (the TL's consult for lane T): answered by file as `-2/architect/1`, which the TL
   acked and adopted.
 - The CTO's pointer on the VS Code panel (no id; no reply asked): applied in `docs/harness-facts.md`.
+- `ceo-trio-20261211-2/tl/29` (consult after lane T's second FAIL): answered by file as `-2/architect/6`.
 - `ceo-trio-20261211-2/tl/27` (docs lines that may overstate): judged and applied; answered as `-2/architect/4`,
   which the TL acked. The README sentence that A12 makes too wide went to the CTO as `-2/architect/5`, acked: it
   goes to the CEO beside item 24's decision.
@@ -81,7 +85,7 @@ governing path. The post-cut-over docs pass is done; what remains is under "Work
 - Earlier ids of briefs `ceo-trio-20261211-1` to `-4`, up to `-4/cto/45`: all answered or applied before the
   hand-over of 2026-12-12.
 - My own ids used so far: `ceo-trio-20261211-4/architect/1` to `/11` (the next is `/12`), and
-  `ceo-trio-20261211-2/architect/1` to `/5` (the next is `/6`).
+  `ceo-trio-20261211-2/architect/1` to `/6` (the next is `/7`).
 
 ## Messages drafted, not sent
 
