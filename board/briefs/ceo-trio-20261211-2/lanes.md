@@ -107,3 +107,31 @@ sub-agent get approved. No review yet: the live phase is part of the Definition 
 - **Resumes** with its remaining live calls batched with the next prompt the CEO approves (N6's live check), so the
   CEO approves them in one sitting. It rebases onto N1 (1258d00) and N1-tail (5a0c1c3) before its review, since all
   three change `install.py`.
+
+## Lane T: plan (TL, 2026-12-12, on `-2/cto/5`)
+- **Challenge.** It serves the outcome: a new user's `/atrio` must not claim more than it installs. It must exist
+  now, since the cut-over showed the governing skill is model-invocable (step 8). Root problem: the skill's text
+  promises authority and mechanisms that only the guard and the config hold. Right module: `skills/atrio/SKILL.md`,
+  plus one small offline check that the report can rest on, if the Architect agrees (below). Simpler road: words
+  alone for §3.1 and §3.3; §3.6 needs a check, or the report is a claim. A wrong choice puts a false "enforced" in
+  every adopting project's setup report.
+- **What the guard shows today** (`docs/atrio-guard.md`, "The two entry points"): the role guard runs only in a
+  window that typed a role command; the settings hook acts only on sub-agents. So a plain main window passes the
+  guard, and that is where governing writes are possible. `/atrio` adds instructions, not a mechanism. Authority is
+  "a window with no role" and ends when that window closes or claims a role. Lane T writes that, and never calls the
+  invocation authentication.
+- **Scope** (the CEO's §3.1, §3.3, §3.6; scopes `-2/3`, `-2/4`):
+  1. §3.1: `disable-model-invocation: true` on the `/atrio` skill, with a description that still reads right when
+     the model does not see it. The docs state how authority is granted and relinquished, as above. Whether a
+     model or a sub-agent can still reach the skill is a live check, written, capped and queued for the CEO's
+     sitting (`docs/harness-facts.md` line 122 holds the open question).
+  2. §3.3: the discovery sub-agent writes nothing; it returns its findings, and the parent session writes
+     `PROFILE.md`.
+  3. §3.6: the setup report's four parts (installed and verified; installed, unverified; unavailable; policy only),
+     each line backed by a check run in that window, never by the config's existence.
+  4. `-2/3` (adopting an existing project's ids, lanes and governing files) and `-2/4` (list existing `@` imports
+     and the CEO's options before arming the merge tool) go into mode A.
+- **Class: high-assurance** (authority and governing-file protection). The Architect is consulted before building
+  (`-2/tl/` consult below); the reviewer produces independent evidence; the merge waits for the CEO's go on
+  `skills/atrio/SKILL.md`, bound to the reviewed head.
+- **Estimate:** about $20 (the brief's), alarm at $30. One Sonnet worker, one Opus reviewer. No live run tonight.
