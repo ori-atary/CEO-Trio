@@ -211,3 +211,10 @@ Then the cut-over: the freeze, the rename run, the delta review, the merge, and 
   - the reviewer's `cd` slip (its scratch folder was not made, so a staging step ran in the main checkout; undone,
     nothing committed). Same root as N6-fix Should 1 above: a failed `cd` lets the rest of a `;` line run where it
     stands. Every brief now says "`&&` after every `cd`".
+- 2026-12-12 04:14 (TL), cut-over step 13: the TL window booted as `/atrio-tl`. Its seat file names it at generation
+  1; a Write to `.claude/guard-probe.txt` was refused with "atrio guard: .claude/guard-probe.txt is a governing path:
+  it changes only in an /atrio window the CEO opens (I6)"; reconciled (only the checkout in `git worktree list`, no
+  sub-agent running); checked in with the CTO and the Architect (`seat/tl/1`).
+- 2026-12-12 (TL): N5 landed as the record through `tools/merge.py`, its first run outside its tests: merge commit
+  4fd5198 of `-rehearsal-7` at 0d4937d; its required check, `2387 passed, 3 skipped in 820.50s`; the main checkout
+  advanced by the tool. The worktree is removed.
