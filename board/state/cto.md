@@ -50,7 +50,13 @@ folder still holds one file recreated at 04:09 (a Git app's config), harmless; s
   handled. `/49` sent 04:41 (raise to $520 and the one-review stop rule), awaiting ack. Next CTO id: `-4/cto/50`.
 - Waiting on the TL: the runbook branch's delta review and merge, then the step 11 and 13 evidence pointer.
 - Brief 2: CTO ids `/1` to `/4` (old scheme), then `ceo-trio-20261211-2/cto/5` sent 04:57 (lane T starts, scope in the
-  brief's last section at ffa9641), awaiting ack. Next: `-2/cto/6`. Brief 2 measured at most about $62 of $200.
+  brief's last section at ffa9641), acked. `/6` (A12 ruling, 6c2bc59) acked by the TL; `/7` (the Architect: plugin
+  road in A12 by about 14:00) awaiting ack. The TL's `/tl/26` and the Architect's `/architect/2` handled. Next:
+  `-2/cto/8`. Brief 2 measured at most about $62 of $200.
+- **For the CEO's morning summary (keep to 3 decisions, merge the rest):** the M1 `/atrio` window, which also writes
+  the VS Code panel's machine settings (`2026-12-12-vscode-panel-roles.md`: bypass in the panel, the Architect
+  first); lane T's go on `skills/atrio/SKILL.md`; the live sitting for P and V; item 24's road (after the
+  Architect's plugin read).
 - 04:50: the Taffine and Maya CTOs told of the rename (FYI, no reply asked); both projects' hooks use none of the
   renamed paths (checked read-only).
 - **The CEO is away until about 15:00 (2026-12-12).** Overnight plan told to the CEO: land the runbook record; accept
