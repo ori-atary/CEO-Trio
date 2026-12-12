@@ -75,7 +75,10 @@ generation 1; guard refusal named the governing path), landed brief 4's record, 
 ## Checklist
 - [x] Boot at step 13; check in.
 - [x] Brief 4's record landed (4fd5198); evidence pointers to the CTO (`-4/tl/57`).
-- [ ] Lane T: STOPPED after round 2 (FAIL at 7b3b7da1, then c6bf79fa). Options A (round 3 by form), B (allowlist of canonical hook text, my lean), C (SKILL.md with no hook, check parked) out to the Architect (`-2/tl/29`), then to the CTO with its view. No round 3 without a ruling.
+- [ ] Lane T, option C (`-2/cto/9`): a fresh worker on `issue/ceo-trio-20261211-2-atrio-skill-c` from 1525074,
+  `SKILL.md` only, no hook anywhere → verify → one fresh review → record → tell the CTO the reviewed head → the CEO's
+  go → merge. The check and refactor stay parked at c6bf79fa (item 24 carries option B). Estimate $38, alarm $42.
+- [x] Lane T: STOPPED after round 2 (FAIL at 7b3b7da1, then c6bf79fa). Options A (round 3 by form), B (allowlist of canonical hook text, my lean), C (SKILL.md with no hook, check parked) out to the Architect (`-2/tl/29`), then to the CTO with its view. No round 3 without a ruling.
 - [ ] Queue lane T's live checks for the CEO's sitting (with P and V).
 - [ ] Lane P: rebase and ready offline, if the CTO wants it before the sitting.
 - [ ] **At this window's first in-place re-boot** (`-1/cto/11`): record in brief 1's lanes.md, last section, the
