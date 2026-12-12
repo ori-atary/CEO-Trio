@@ -60,15 +60,14 @@ governing path. The post-cut-over docs pass is done; what remains is under "Work
 ## Messages received, not yet handled
 
 ## Messages sent, not yet acknowledged
-- `ceo-trio-20261211-2/architect/5` to the CTO (the README sentence that A12 makes too wide). Check for the ack
-  at the next wake; resend once.
 
 ## Message ids handled since the last hand-over
 - `ceo-trio-20261211-2/tl/25` (the TL's consult for lane T): answered by file as `-2/architect/1`, which the TL
   acked and adopted.
 - The CTO's pointer on the VS Code panel (no id; no reply asked): applied in `docs/harness-facts.md`.
 - `ceo-trio-20261211-2/tl/27` (docs lines that may overstate): judged and applied; answered as `-2/architect/4`,
-  which the TL acked.
+  which the TL acked. The README sentence that A12 makes too wide went to the CTO as `-2/architect/5`, acked: it
+  goes to the CEO beside item 24's decision.
 - My `-2/architect/2` (finding A12): acked by the CTO and ruled as `-2/cto/6` (brief 2's last section): lane T
   takes the consult's section 1 rule; A12 is backlog item 24, P0, gating M2; the road goes to the CEO.
 - `ceo-trio-20261211-2/cto/7` (add the plugin road to A12): acked and done; pointed to as `-2/architect/3`, which the
