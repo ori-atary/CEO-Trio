@@ -24,8 +24,7 @@ governing path. The post-cut-over docs pass is done; what remains is under "Work
   gap is open.
 - Supported platforms: Windows 11, and Linux in WSL. The guard review bar
   (`board/decisions/2026-12-11-guard-review-bar.md`): a bypass that needs a crafted input is a named limit.
-- The casing rule (the CEO): "ATRIO" for the brand, the standard and all titles; "atrio" for every technical
-  name; environment variables keep upper case with the `ATRIO_` prefix.
+- The casing rule (the CEO): "ATRIO" for the brand and titles, "atrio" for technical names, `ATRIO_` variables.
 - `README.md` is the CEO's text: this seat never edits it. A wording change goes through the CTO to the CEO.
 - The docs freeze is lifted for `docs/**` (the CTO's ruling `ceo-trio-20261211-4/cto/46`, in the brief's last
   section). One exception: `docs/atrio-cutover-runbook.md` is the TL's to land; I do not write that path before.
@@ -35,8 +34,6 @@ governing path. The post-cut-over docs pass is done; what remains is under "Work
 - **The post-cut-over docs pass is done and pushed** (`db32447` to `bbdec94`); the commits say what changed.
   A12's three roads are written; the road is the CEO's decision through the CTO (backlog item 24), and four
   points to settle before building are at the end of A12.
-- **The runbook and stage 2's record are on `main` and cited;** the merge tool's first merge (`4fd5198`) is in
-  the pages. Nothing is waiting on the TL or the CTO.
 - **Lane T landed as option C** (`e9bb4ee`): `skills/atrio/SKILL.md` only, typed by the CEO, no guard hook
   written, a report in four parts. Read against consults `-2-25` and `-2-29`: it matches, and the pages are
   current. The check as an allowlist (`-2-29`) is the design for item 24's brief; its code is parked on the
@@ -46,9 +43,11 @@ governing path. The post-cut-over docs pass is done; what remains is under "Work
 - **On the CEO's sitting list (the TL's):** the fixture test that settles the matcher question in
   `docs/harness-facts.md`. When its result comes: move the row to the facts table, and change the "unit tests
   only" bullet in `docs/adopting.md`.
-- **The VS Code panel** (`board/decisions/2026-12-12-vscode-panel-roles.md`, backlog item 12): its documented
-  points are rows in `docs/harness-facts.md`, marked not tested, with three open questions. The live rows come
-  when the first panel window boots; the CTO sends the results.
+- **The VS Code panel** (backlog item 12): its docs rows are in `docs/harness-facts.md`, not tested. The live rows
+  come when the first panel window boots; the CTO sends the results.
+- **Two designs are coming to this seat as consults** (the CEO's directions of 2026-12-12, backlog items 30 and
+  31): several TL windows, and the Architect's knowledge home. Both end in a standard revision the CEO approves.
+  The CTO sends the ask. `docs/INDEX.md` is a first step inside this seat, not the design.
 - **Still expected from other lanes:** lane P's live results (persistence), for `docs/harness-facts.md`; lanes R
   and V of brief 2 (V carries the full rehearsal in WSL). After each
   merge: read the lane's doc against the merged code, keep `docs/adopting.md` true, add forward lines to the
@@ -115,6 +114,10 @@ governing path. The post-cut-over docs pass is done; what remains is under "Work
   "not armed", "not in use" and "today", not only for names.
 
 ## Local procedures
+- `docs/INDEX.md` is the map of my docs: read it at boot, add a line in the commit that adds a page, a finding or
+  a consult, and keep the "stands" columns current. The CTO and the TL are pointed to it.
+- Estimates are stated in tokens, a central and a buffered figure (the CEO's directive of 2026-12-12,
+  `board/decisions/2026-12-12-tokens-and-org-shape.md`).
 - STANDARD §13:
   - a finding of mine goes into `docs/architect-findings.md`, with a pointer to the CTO. I do not write
     `board/BACKLOG.md`;

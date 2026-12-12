@@ -193,6 +193,7 @@ tools/                       the repository's own tools
 install.py                   the installer: links the two skills, creates the profile, --uninstall
 install.ps1                  Windows wrapper: takes the interpreter, calls install.py
 docs/                        the architecture docs, kept by the Architect
+  INDEX.md                   where each kind of knowledge lives: start here
   adopting.md                this page
   harness-facts.md           the Claude Code behaviours the standard rests on, with sources
   seat-files.md              the seat file: format, claim, lock, limits
