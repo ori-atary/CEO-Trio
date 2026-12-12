@@ -48,7 +48,11 @@ folder still holds one file recreated at 04:09 (a Git app's config), harmless; s
   window had closed; `/48`, the stage 2 record at a8b4983, no reply asked); the TL's `-4/tl/1` to `/53` and the
   Architect's `/architect/11` and the TL's `/tl/56` (runbook review FAIL at b21c66a7, re-cut as `-rehearsal-7`)
   handled. `/49` sent 04:41 (raise to $520 and the one-review stop rule), awaiting ack. Next CTO id: `-4/cto/50`.
-- Waiting on the TL: the runbook branch's delta review and merge, then the step 11 and 13 evidence pointer.
+- **Brief 4 accepted** 05:20 (ee8e41c: "Accepted" section with close fields, `retro.md`); `-4/tl/57` handled. Its
+  findings are backlog items 25 to 27. One governing lesson goes to the CEO: a CEO-opened window writes its own
+  record before it closes.
+- **Brief 1 closes** on the TL's DoD 3 table (each live test of items 1 and 1b) in its `lanes.md`: asked as
+  `ceo-trio-20261211-1/cto/10` (sent first with a placeholder id, corrected), acked. Next brief 1 id: `/cto/11`.
 - Brief 2: CTO ids `/1` to `/4` (old scheme), then `ceo-trio-20261211-2/cto/5` sent 04:57 (lane T starts, scope in the
   brief's last section at ffa9641), acked. `/6` (A12 ruling, 6c2bc59) acked by the TL; `/7` (the Architect: plugin
   road in A12 by about 14:00) awaiting ack. The TL's `/tl/26` and the Architect's `/architect/2` handled. Next:
