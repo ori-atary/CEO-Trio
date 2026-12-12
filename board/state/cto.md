@@ -75,7 +75,9 @@ folder still holds one file recreated at 04:09 (a Git app's config), harmless; s
   `board/decisions/` before clearing the merge. C's first review FAILed at 62f60b86 (`/tl/32`: mode A would strip
   existing guard hooks). `-2/cto/10` (07:15, bda64da): never strip or overwrite existing hooks or settings; no new
   guard hook until item 24; gauge hooks stay. One text-only fold plus review, estimate $44, alarm $48; another FAIL
-  parks lane T until item 24. Next: `-2/cto/11`.
+  parks lane T until item 24. FAIL again at 6a0f5854 on one false phrase (`/tl/33`). `-2/cto/11` (07:40, aad6ff7):
+  waiver refused; the park rule overruled once (converging); one-phrase fold plus Should 1, delta-only review, ~$3,
+  estimate $47. Final: not PASS → park, no exception. Next: `-2/cto/12`.
 - **For the CEO's morning summary (keep to 3 decisions, merge the rest):** the M1 `/atrio` window, which also writes
   the VS Code panel's machine settings (`2026-12-12-vscode-panel-roles.md`: bypass in the panel, the Architect
   first); lane T's go on `skills/atrio/SKILL.md`; the live sitting for P and V; item 24's road: the Architect's
