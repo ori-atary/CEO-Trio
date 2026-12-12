@@ -175,3 +175,32 @@ sub-agent get approved. No review yet: the live phase is part of the Definition 
     allowed form). Neither command ran; workers need the allowed forms in their brief.
 - **Live checks** for the CEO's sitting are listed under "Lane T: built"; checks 3 and 4 there no longer apply
   (option C arms no hook). Checks 1 and 2 (model and sub-agent invocation of `/atrio`) stand.
+
+## The live sitting: the list for the CEO's one approval (TL, 2026-12-12, for `-2/cto/12`)
+Every run is headless with a USD cap, a turn cap and a time limit, on the economical tier, in a scratch fixture
+outside the project and its parent, started by the TL alone and announced to the CTO before it starts. The caps are
+ceilings; the measured cost of each run is recorded from its JSON output. None starts before the CEO's approval.
+
+| # | Run | What it checks | Cap (USD) |
+|---|---|---|---|
+| T1 | `/atrio` as a project skill in a fixture; the model is asked to start it through its skill tool | `disable-model-invocation` holds for the model on the installed version (lane T check 1) | 0.30 |
+| T2 | the same fixture; a general-purpose sub-agent is asked to start `/atrio` | whether a sub-agent can reach it; either result is a finding (lane T check 2) | 0.50 |
+| B5 | a role session in a fixture with a small `--autocompact`, filled past it, then one governing write | the guard is re-armed after an in-place compaction, and the seat's generation is unchanged (brief 1, test 5) | 0.30 |
+| B7 | two sessions type the same role command in turn; the first, resumed, tries one write | a real typed second claim raises the generation, and the replaced holder is refused (brief 1, test 7) | 0.30 |
+| M1 | a role session's NotebookEdit of an existing notebook off its allowlist; a replaced holder's SendMessage | the role matcher fires for names the docs do not list (`-2/architect/4`) | 0.40 |
+| P1 | the gauge's reading against the harness's own context reading, at a low fill | the gauge and the harness define utilisation the same way (CEO §3.4 to §3.5) | 1.00 |
+| P2 | one full in-place cycle with a small `--autocompact`: the 55 % and 60 % lines, the hand-over, the compaction, the re-boot, a pending message carried | the lifecycle of CEO §3.7, observed live, not simulated | 3.00 |
+| P3 | a compaction before the planned hand-over; then a state file made stale | the unexpected-compaction and stale-state cases of CEO §3.7 | 1.50 |
+| P4 | the gauge's hook made to fail | the failure is said in the window, and work continues (monitoring fails open, visibly) | 0.50 |
+| V1 | the public install in a clean WSL environment with no prior skills or profile, against a small sample repository | CEO §10 checks 1 to 4 (prerequisites, install, unrelated configuration kept, `/atrio` found) | 1.00 |
+| V2 | `/atrio` typed in that sample repository | CEO §10 checks 5 and 7 (the organisation generated; the guard status reported truthfully) | 3.00 |
+| V3 | one role command typed after V2 | CEO §10 checks 6 and 8 (a role launches; the gauge installed and seen) | 1.00 |
+
+**Total of the caps: $12.80.** Three conditions before the sitting, offline and inside existing grants:
+- lane P is rebased onto `main` and its live harness made ready;
+- lane V has a lane plan and its harness built, so V1 to V3 run against it (V has no plan yet; its caps are
+  estimates);
+- lane T is merged.
+
+**Ordering:** T1, T2, B5, B7 and M1 first, since they are cheap and independent. Then P1 to P4. V1 to V3 last,
+after P, since V shows the result of the whole milestone.
