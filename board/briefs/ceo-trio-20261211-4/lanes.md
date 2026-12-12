@@ -185,3 +185,8 @@ Then the cut-over: the freeze, the rename run, the delta review, the merge, and 
   - The CTO skill's live-run relay (N3+D round 3, Nice 2).
   - N2b-tail round 2 (`...-merge-checks-tail-94ad60cf.md`): Should 1 (probe the role entry with every tool), Should 2
     (a hook script with no `role`/`subagent` word is not probed), Nice 1-4.
+- 02:40 (TL), the rename branch's delta check: the first check at 12ad74f5 recorded FAIL, on an expectation the TL's
+  brief got wrong (that the script's `.claude` patch equals 9436e34a, which is the rename plus lane D's content plus the
+  arming, reviewed in N3+D). Every branch piece was equal. That record is kept as `...-rename-12ad74f5-check1.md`. Per
+  `/cto/41` a FAIL is not argued away: a fresh check with the corrected expectation is running, and its verdict
+  becomes `...-rename-12ad74f5.md`. The miss in the brief is the TL's.
