@@ -155,3 +155,23 @@ sub-agent get approved. No review yet: the live phase is part of the Definition 
   `/atrio`'s authority or a mechanism: `docs/atrio-guard.md:348`, `docs/migrating-to-atrio.md:111`, `README.md:114`,
   `docs/adopting.md:129` and `:146` (the guards said to hold, on this repository's own live record only), and the
   open matcher question at `docs/harness-facts.md:143`. Candidates, not yet judged.
+
+## Lane T: reviewed head for the CEO's go (TL, 2026-12-12)
+- **Option C** (`-2/cto/9` to `/11`): `issue/ceo-trio-20261211-2-atrio-skill-c` at
+  **bcd59de3f56f493e926341bd7bb80637a7c697fa**, PASS-WITH-MINORS
+  (`board/reviews/issue-ceo-trio-20261211-2-atrio-skill-c-bcd59de3.md`). It changes only `skills/atrio/SKILL.md`
+  (CEO-gated) against `main`. Earlier heads: 62f60b86 FAIL, 6a0f5854 FAIL (each recorded). The merge waits for the
+  CEO's go bound to that head; then the TL merges through `tools/merge.py`, whose required suite runs on the merge.
+- **Parked, off main:** the check (`tools/atrio_check.py`) and the `tools/merge.py` refactor on
+  `issue/ceo-trio-20261211-2-atrio-skill` at c6bf79fa (FAIL twice); item 24 carries the allowlist design (consult
+  `-2-29`).
+- **Findings left for the CTO to rank** (no fold: a new head would need another review):
+  - bcd59de3 Should 1: a held-back rename can still be applied by steps 7.3 to 7.5 (config keys, a skill's
+    `name:`, the `-oldtonew` skills); fails closed;
+  - bcd59de3 Nice 1 (a 125-character line) and Nice 2 (agent frontmatter hooks not inventoried);
+  - 6a0f5854 Nice 3 to 7 (the "present" test ignores role-skill hooks; "the merge tool" named where unavailable;
+    mode B may replace an existing agent file; long lines; a commit message broader than the file);
+  - the worker hit the guard twice on its git forms (a chained `git add && git commit`, a push not in the one
+    allowed form). Neither command ran; workers need the allowed forms in their brief.
+- **Live checks** for the CEO's sitting are listed under "Lane T: built"; checks 3 and 4 there no longer apply
+  (option C arms no hook). Checks 1 and 2 (model and sub-agent invocation of `/atrio`) stand.
