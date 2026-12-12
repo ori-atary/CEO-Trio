@@ -73,7 +73,7 @@ generation 1; guard refusal named the governing path), landed brief 4's record, 
 ## Checklist
 - [x] Boot at step 13; check in.
 - [x] Brief 4's record landed (4fd5198); evidence pointers to the CTO (`-4/tl/57`).
-- [ ] Lane T: worker → verify → fresh reviewer → record → CTO asks the CEO's go → merge.
+- [ ] Lane T: round 1 FAIL at 7b3b7da1; round 2 (`-2/cto/8`, the last without a ruling) folding by the resumed worker → verify → one fresh delta review → record → CTO asks the CEO's go → merge. Estimate $30, alarm $35.
 - [ ] Queue lane T's live checks for the CEO's sitting (with P and V).
 - [ ] Lane P: rebase and ready offline, if the CTO wants it before the sitting.
 - [ ] **At this window's first in-place re-boot** (`-1/cto/11`): record in brief 1's lanes.md, last section, the
