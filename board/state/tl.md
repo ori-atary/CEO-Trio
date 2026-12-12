@@ -65,7 +65,9 @@ generation 1; guard refusal named the governing path), landed brief 4's record, 
 
 ## Local procedures
 - **Merge road:** `tools/merge.py <branch> <full head> --brief <id> --repo <main checkout>`, run in the background
-  (the suite takes about 14 minutes); push the verdict record first, since the tool reads `origin/main`.
+  (the suite takes about 14 minutes); push the verdict record first, since the tool reads `origin/main`. Before
+  it, ask the CTO and the Architect to hold pushes AND commits on main until it lands: a push makes it exit 3, a
+  local commit on the checkout makes it exit 4. Check a go record's `paths` are bare (quotes never match).
 - **Live runs:** workers and reviewers never start claude. The TL runs each capped `claude -p` itself, in a scratch
   fixture outside the project and its parent, after the CEO approves it; none while the CEO is away.
 - **Every brief carries:** the desk rule (never `py`, `python` or `python3`; the full interpreter path;
@@ -79,14 +81,12 @@ generation 1; guard refusal named the governing path), landed brief 4's record, 
 ## Checklist
 - [x] Boot at step 13; check in.
 - [x] Brief 4's record landed (4fd5198); evidence pointers to the CTO (`-4/tl/57`).
-- [ ] **Lane T: waiting for the CEO's go** on `issue/ceo-trio-20261211-2-atrio-skill-c` at bcd59de3 (PASS-WITH-MINORS,
-  `-2/tl/34`; paths `[skills/atrio/SKILL.md]`). On the CTO's go record: `tools/merge.py` at that full head, in the
-  background; report the merge commit. Parked off main: the check and refactor at c6bf79fa (item 24).
+- [x] **Lane T landed:** e9bb4ee (bcd59de3, the CEO's go e18bf3d), reported `-2/tl/37`. Parked off main: the check
+  and refactor at c6bf79fa (item 24).
 - [x] Lane T history: round 1 and 2 FAIL (7b3b7da1, c6bf79fa); option C FAIL at 62f60b86 and 6a0f5854; rulings
   `-2/cto/6`, `/8` to `/11`.
 - [ ] Lane P: rebase and ready offline, if the CTO wants it before the sitting.
 - [ ] **At this window's first in-place re-boot** (`-1/cto/11`): record in brief 1's lanes.md, last section, the
   guard's refusal (its reason) and the seat file's generation, unchanged at 1. That meets brief 1's test 5.
-- [ ] The next live sitting's list: brief 1's test 5 (if not met above) and test 7 with a real typed second claim
-  (~$0.60, capped); lane T's live checks 1 and 2 (brief 2 lanes.md, "Lane T: built"; 3 and 4 no longer apply); lane P's calls; the Architect's
-  matcher test (`-2/architect/4`: a role's NotebookEdit off its allowlist, a replaced holder's SendMessage).
+- [ ] **The live sitting:** 12 runs, $12.80 in caps, listed in brief 2's lanes.md, last section (e8d13c6; `-2/tl/36`).
+  The CTO puts it to the CEO. Before it: lane P rebased and readied; lane V planned and its harness built.
