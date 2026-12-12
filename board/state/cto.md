@@ -3,10 +3,11 @@
 Written only by the CTO, rewritten in place at each hand-over (STANDARD §8); history is in git. This file is public:
 name a file outside the repository by a placeholder, never a machine path, and never another project's internals.
 
-Last event covered: 2026-12-12, about 03:30 local. The CTO handed over to a new window at runbook step 3 of the ATRIO
-cut-over (brief `ceo-trio-20261211-4`, runbook `docs/atrio-cutover-runbook.md` on `-rehearsal-6` at b21c66a). This
-file is written in the new names. The next CTO window is `/atrio-cto`, opened by the CEO at step 13. On boot,
-reconcile against the cut-over record: steps 4 to 13 ran after this hand-over.
+Last event covered: 2026-12-12, 04:13 local. The new CTO window booted as `/atrio-cto` at cut-over step 13: seat
+generation 1 names it, and the guard refused a `.claude/` write naming the governing path. Reconciled against
+`board/briefs/ceo-trio-20261211-4/cutover-record.md`: steps 5b to 11 passed, guards armed at 393f487, the checkout
+now lives in the new folder. The Architect and TL windows were not listed at 04:13, so no check-in went out. The old
+folder still holds one file recreated at 04:09 (a Git app's config), harmless; stage 2's to clear.
 
 ## Decisions and where each is recorded (`board/decisions/`)
 - Earlier ones stand: v2.1 publish, roadmap and vision, vision gaps, public adoption, the guard review bar, the board
@@ -71,7 +72,8 @@ reconcile against the cut-over record: steps 4 to 13 ran after this hand-over.
 - The gauge assumes 967k until lane P lands; this window is 650k. Hand over by about 390k tokens.
 
 ## Checklist
-- [ ] Boot as `/atrio-cto` at step 13: claim the seat, check the guard's refusal names the governing path, check in.
+- [x] Boot as `/atrio-cto` at step 13: seat claimed, guard refusal names the governing path (04:13).
+- [ ] Check in with the Architect and the TL once their windows are listed.
 - [ ] Accept brief 4 on the runbook's evidence; close briefs 1 and 4; write the retro.
 - [ ] Brief 2: T, R and V (with WSL), then its acceptance report and publication recommendation.
 - [ ] M1: a clean `/atrio` audit here; then the flagships, one at a time.
