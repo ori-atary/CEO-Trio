@@ -55,8 +55,10 @@ folder still holds one file recreated at 04:09 (a Git app's config), harmless; s
   `-2/cto/8`. Brief 2 measured at most about $62 of $200.
 - **For the CEO's morning summary (keep to 3 decisions, merge the rest):** the M1 `/atrio` window, which also writes
   the VS Code panel's machine settings (`2026-12-12-vscode-panel-roles.md`: bypass in the panel, the Architect
-  first); lane T's go on `skills/atrio/SKILL.md`; the live sitting for P and V; item 24's road (after the
-  Architect's plugin read).
+  first); lane T's go on `skills/atrio/SKILL.md`; the live sitting for P and V; item 24's road: the Architect's
+  three-road table in A12 (c0d683d), recommendation "the plugin is the carrier, not the home" (a tracked copy per
+  project, armed by `/atrio` in the CEO's window; the installer or a plugin delivers the files). `/architect/3`
+  handled and acked; `/7` acked.
 - 04:50: the Taffine and Maya CTOs told of the rename (FYI, no reply asked); both projects' hooks use none of the
   renamed paths (checked read-only).
 - **The CEO is away until about 15:00 (2026-12-12).** Overnight plan told to the CEO: land the runbook record; accept
