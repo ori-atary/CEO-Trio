@@ -120,6 +120,13 @@ price; what is missing is the road back.
   "Locked out" section, with the runs and what was not tested. The CTO's condition is in it: the local line
   switches every guard off, so it is for the CEO's repair only and no role writes it. Recommendation 1 is done;
   recommendation 2 (the merge tool's start-up check) is planned as lane N2b of brief `ceo-trio-20261211-4`.
+- **2026-12-12.** Both recommendations are done, and the guards are armed (`393f487`). Recommendation 2 is built:
+  the merge tool proves on each merge result that the guard starts and answers, before the suite
+  (`docs/merge-tool.md`, "The guard must start"). At the cut-over the lock-out drill ran again under the armed
+  ATRIO names and passed (`board/briefs/ceo-trio-20261211-4/cutover-record.md`, runs R1 to R3). What the probe does
+  not cover: a change made directly in the main checkout, and a missing interpreter variable on one machine; for
+  those the road back is the "Locked out" section. The files this finding names are today's `docs/atrio-guard.md`,
+  `tools/atrio_guard.py` and `tools/atrio_paths.py`.
 
 ## A10 (2026-12-11): the standard ties a project's role names to one machine's folder name
 
@@ -133,6 +140,9 @@ governing change. Nothing is broken today.
 name the project records once, in its config, and `/trio` proposes the folder's name only as the default.
 
 - **2026-12-11.** Ranked by the CTO as backlog item 19 (P2), for the standard's next revision.
+- **2026-12-12.** The cost was paid once: at the cut-over to ATRIO the folder had to be renamed as its own stage,
+  after the governing patch, with every role window closed. `/trio` above is today's `/atrio`. The recommendation
+  stands.
 
 ## A11 (2026-12-11): the full suite went from one minute to a quarter of an hour in a day, and every merge will run it
 
@@ -149,3 +159,7 @@ Nothing is wrong today: the tool's time limit is an hour, and the count is not t
 **Recommended, after the cut-over, as a small lane:** measure first (`pytest --durations`), then let the merge
 tool's tests share one prepared repository per test module instead of building one per test. No test is dropped.
 Until then, a lane's own checks run the tests of what it touched, and the full run stays with the merge.
+
+- **2026-12-12.** Measured again at the cut-over, on the same machine with no role window open: 2351 tests in 745 s
+  at `393f487`. The merge tool is the merge road from that commit on, so the "once the tool is in use" above is
+  now: each code merge costs at least those twelve and a half minutes.

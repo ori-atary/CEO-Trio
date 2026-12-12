@@ -11,7 +11,9 @@ governing: it needs a rename or the CEO's `/atrio` window. The guard behaves the
 name is refused. No name in this repository's history falls outside the set.
 
 **Git control files and case.** A name with a `.git` segment anywhere is governing. A name whose last segment is
-`.gitattributes`, `.gitignore` or `.gitmodules` is never docs; it classes code, so it needs a review. The docs class
+`.gitattributes`, `.gitignore` or `.gitmodules` is never docs; by the module's own rule it classes code, so it needs
+a review. A config can class it higher: this repository's lists `**/.gitattributes` as governing since 2026-12-12,
+so here `docs/.gitattributes` is governing and `docs/.gitignore` is code (tested that day). The docs class
 matches with exact case, because on a case-sensitive file system `DOCS/` is another folder: `DOCS/x.py` and
 `README.MD` class code. Governing and CEO-gated stay case-insensitive. Through the guard, a role's write to
 `README.MD` is therefore code, not docs.

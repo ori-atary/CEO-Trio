@@ -17,9 +17,15 @@ the README draft of brief `ceo-trio-20261211-2`.
 "Rulings" table holds the current state of each gap. The rewrite opened no new gap: its new sections on model
 tiers, the worker's order of preference, governance, coordination and the context lifecycle agree with the standard.
 
+**Compared a fifth time** on 2026-12-12, after the cut-over to ATRIO: the live README at `12ad74f` against the
+standard v2.3 (the rename; no rule changed). The README's new text closes gaps 1 and 2, so no gap is open; the
+"Rulings" table holds the detail. The file names quoted above are those of their day: `skills/trio/` is today's
+`skills/atrio/`, and `/trio` is `/atrio`.
+
 **The short answer.** The two agree on the purpose, the five principles, the roles, the two review stages, the
-execution classes, the three layers and the hand-over cycle. "Getting started" matches what `/trio` and
-`/compaction-roleopt` do. Five gaps need a decision. Three more are wording, where the standard is the stricter text.
+execution classes, the three layers and the hand-over cycle. "Getting started" matches what `/atrio` and
+`/compaction-roleopt` do. Five gaps needed a decision. Three more are wording, where the standard is the stricter
+text.
 
 | # | Gap | Weight | The Architect's recommendation |
 |---|---|---|---|
@@ -35,12 +41,12 @@ execution classes, the three layers and the hand-over cycle. "Getting started" m
 ## Rulings
 
 The CEO ruled on 2026-12-11 (`board/decisions/2026-12-11-vision-gaps-1-to-3.md`). A gap is closed here only once the
-text that settles it is on `main`. State as of the README at `bf8661f` and the standard at `bd057c9`:
+text that settles it is on `main`. State as of the README at `12ad74f` and the standard v2.3:
 
 | # | Ruling | State |
 |---|---|---|
-| 1 | "Direction stays mine": the standard stands | **open.** The README still gives the CTO direction, now in three places: the opening list ("Product direction, priorities and delegation"), the organisation diagram ("Strategy and product") and the role table. Its new governance table agrees with the standard. |
-| 2 | "I accept milestones": the standard stands | **open.** The flow diagram's last box still reads "CEO: Strategic visibility". |
+| 1 | "Direction stays mine": the standard stands | **closed by the README.** The three places that gave the CTO direction no longer do: the opening list reads "Roadmap, priorities and delegation", the role table's cell begins "Roadmap, priorities, scope", and the organisation diagram reads "Roadmap and product". The CEO's row holds "intent, vision, strategy and governing authority". The diagram's "product" is the CTO's product acceptance; it is the one loose word left, and it gives the CTO no direction. |
+| 2 | "I accept milestones": the standard stands | **closed by the README.** The flow diagram's last box reads "CEO: Strategic visibility", with "Acceptance at milestones" under it. |
 | 3 | "Big decisions get room": the standard gains one line | **closed.** The line merged at `bd057c9`. |
 | 4 | not ruled; no ruling is needed now | **closed by the README.** "What success looks like" now lists the standard's four starting measures, with lead time "from brief to accepted capability", and names the others as possible later. The Architect's advice to start the clock at the CEO's intent stands as advice only. |
 | 5 | the standard's text stands | closed; nothing changes |
@@ -48,8 +54,8 @@ text that settles it is on `main`. State as of the README at `bf8661f` and the s
 | 7 | the standard's text stands | **closed by the README.** It now says the Team lead "does not implement or independently approve the implementation". |
 | 8 | the standard's text stands | closed; nothing changes |
 
-Gaps 1 and 2 are the CEO's own text. The README is being redrafted for the CEO's approval in brief
-`ceo-trio-20261211-2`; the two ruled wordings belong in that draft.
+Gaps 1 and 2 were the CEO's own text, and the CEO's ATRIO README settled both. Sections 1 and 2 below keep the
+wording they quoted when the gaps were found.
 
 ## 1. Who owns product direction
 
@@ -185,6 +191,7 @@ the README covers them too: install steps, a repository structure, known limitat
 available. `docs/adopting.md` stays as the page with the detail, and its status table is the one kept true after
 each merge.
 
-Two things in the README to check when it is redrafted:
-- Its repository structure lists two of the files under `docs/`. There are more.
-- Its commands were not run in a clean environment yet. Brief `ceo-trio-20261211-2` requires that.
+Two things were noted for the README's redraft. As of `12ad74f`:
+- its repository structure now shows `docs/` as a folder and lists no file under it, so nothing there is incomplete;
+- its commands were not run in a clean environment yet. The README says so itself, under "Next"; brief
+  `ceo-trio-20261211-2` requires the run.
