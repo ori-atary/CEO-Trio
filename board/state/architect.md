@@ -63,7 +63,6 @@ governing path. The post-cut-over docs pass is done but for the points under "Wo
 ## Messages received, not yet handled
 
 ## Messages sent, not yet acknowledged
-- `ceo-trio-20261211-2/architect/3` to the CTO (the pointer to A12's third road). Check for the ack at the next wake; resend once.
 
 ## Message ids handled since the last hand-over
 - `ceo-trio-20261211-2/tl/25` (the TL's consult for lane T): answered by file as `-2/architect/1`, which the TL
@@ -71,7 +70,8 @@ governing path. The post-cut-over docs pass is done but for the points under "Wo
 - The CTO's pointer on the VS Code panel (no id; no reply asked): applied in `docs/harness-facts.md`.
 - My `-2/architect/2` (finding A12): acked by the CTO and ruled as `-2/cto/6` (brief 2's last section): lane T
   takes the consult's section 1 rule; A12 is backlog item 24, P0, gating M2; the road goes to the CEO.
-- `ceo-trio-20261211-2/cto/7` (add the plugin road to A12): acked and done; pointed to as `-2/architect/3`.
+- `ceo-trio-20261211-2/cto/7` (add the plugin road to A12): acked and done; pointed to as `-2/architect/3`, which the
+  CTO acked: the split goes to the CEO as item 24's decision, and A12's four open points wait for the brief after it.
 - `seat/tl/1` (the TL's check-in): handled. My `seat/architect/1` was acked by the CTO and by the TL.
 - `ceo-trio-20261211-4/cto/46` (the freeze ruling): read in the brief file, acked, applied.
 - My `-4/architect/11` (the docs pointer and the stage 2 question): acked by the CTO.
