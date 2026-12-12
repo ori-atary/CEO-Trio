@@ -57,6 +57,8 @@ governing path. The post-cut-over docs pass is done; what remains is under "Work
 ## Messages received, not yet handled
 
 ## Messages sent, not yet acknowledged
+- `ceo-trio-20261211-2/architect/7` to the CTO (docs current after lane T, the index, ready for the consults on
+  items 30 and 31). Check for the ack at the next wake; resend once.
 
 ## Message ids handled since the last hand-over
 The purpose is that a retry is not acted on twice. Each of these is answered or applied, and acked where it asked:
@@ -66,7 +68,7 @@ The purpose is that a retry is not acted on twice. Each of these is answered or 
 - From the TL: `seat/tl/1`; `ceo-trio-20261211-2/tl/25` and `/tl/29` (the two lane T consults, answered by file);
   `/tl/27` (docs lines that may overstate). Without ids: the runbook's landing, the hold, lane T's landing.
 - Mine, all acked: `seat/architect/1`; `ceo-trio-20261211-4/architect/11`; `ceo-trio-20261211-2/architect/1`
-  to `/6`. The next ids are `-4/architect/12` and `-2/architect/7`.
+  to `/6`. The next ids are `-4/architect/12` and `-2/architect/8`.
 - Everything of briefs `ceo-trio-20261211-1` to `-4` up to `-4/cto/45` was closed before the hand-over of
   2026-12-12.
 
