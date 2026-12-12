@@ -49,6 +49,8 @@ folder still holds one file recreated at 04:09 (a Git app's config), harmless; s
   Architect's `/architect/11` and the TL's `/tl/56` (runbook review FAIL at b21c66a7, re-cut as `-rehearsal-7`)
   handled. `/49` sent 04:41 (raise to $520 and the one-review stop rule), awaiting ack. Next CTO id: `-4/cto/50`.
 - Waiting on the TL: the runbook branch's delta review and merge, then the step 11 and 13 evidence pointer.
+- Brief 2: CTO ids `/1` to `/4` (old scheme), then `ceo-trio-20261211-2/cto/5` sent 04:57 (lane T starts, scope in the
+  brief's last section at ffa9641), awaiting ack. Next: `-2/cto/6`. Brief 2 measured at most about $62 of $200.
 - 04:50: the Taffine and Maya CTOs told of the rename (FYI, no reply asked); both projects' hooks use none of the
   renamed paths (checked read-only).
 - **The CEO is away until about 15:00 (2026-12-12).** Overnight plan told to the CEO: land the runbook record; accept
