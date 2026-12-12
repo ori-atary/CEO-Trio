@@ -7,8 +7,8 @@ Last event covered: 2026-12-12, about 02:55 local. EVERYTHING IS READY FOR THE C
 Frozen main is 57f7def. Go 1 binds to the rename branch at 12ad74f (delta check PASS,
 `board/reviews/issue-ceo-trio-20261211-4-rename-12ad74f5.md`). Go 2 binds to `-governing-3` at 9436e34a (PASS).
 The runbook is `-rehearsal-6` at b21c66a, and the final rehearsal passed. The review pack is current. Morning order:
-1. the live sitting (TL's 4 capped runs, about $1; the CEO approves in the TL's window);
-2. the CEO reads the pack and gives both gos; the CTO records them in board/decisions/ with branch and head;
+1. the live sitting: DONE 03:30, all four as expected ($1.00; P3 showed a mid-session env edit reaches hooks one call late);
+2. both gos: DONE 03:08, `2026-12-12-go-atrio-rename.md` (12ad74f) and `2026-12-12-go-atrio-governing.md` (9436e34a);
 3. the cut-over by the runbook, with stage 2 the same session.
 
 ## Decisions and where each is recorded (all in `board/decisions/`, 2026-12-11)
