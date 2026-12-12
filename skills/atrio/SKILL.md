@@ -22,12 +22,12 @@ called `<PY>` below), the model ids and the launch lines. Carry the machine rule
 - **The grant is policy.** The CEO grants governing authority by opening a window in the project and typing `/atrio`
   there, for what the CEO asks in that window (STANDARD §2 I6, §9). Nothing checks who typed it. It is not
   authentication and not a security boundary.
-- **The mechanism is narrower.** Where the guards are installed, they refuse a governing write by a role window and
-  by every sub-agent: enforced for the file tools, a drift guard for plain shell forms (STANDARD §2). They do not
+- **The mechanism is narrower.** Where the guards are installed and their live tests pass, they refuse a governing write by a role window
+  and by every sub-agent: enforced for the file tools, a drift guard for plain shell forms (STANDARD §2). They do not
   judge a main window with no role, so they cannot tell this window from any other.
 - **The authority ends when the window closes.** The last step tells the CEO to close it. A role command typed here
   ends it in mechanism, but `/clear` or `/resume` undoes that.
-- **Sub-agents read and draft; this window writes every governing file,** in both modes. A sub-agent's write is
+- **Sub-agents read and draft; this window writes every governing file,** in both modes. A sub-agent's governing write is
   refused where the guards are present.
 
 ## 1. Inventory, read-only
@@ -37,12 +37,12 @@ List, with paths:
   - any other skill whose description makes it a CTO, orchestrator, architect or team lead (read the frontmatter of
     every `.claude/skills/*/SKILL.md`).
 - **sub-agent definitions** in `.claude/agents/`, with their `model:` and `tools:` lines.
-- **guards and gauge:** `.claude/atrio.json`, `.claude/roleopt.json`, and the hooks in `.claude/settings*.json`.
+- **guards and gauge:** `.claude/atrio.json`, `.claude/roleopt.json`, and the hooks in both `.claude/settings.json` and
+  `.claude/settings.local.json`, each listed as found.
 - **seats and state** (`.claude/atrio/seats/`, `<board>/state/`, or the project's older board files), and
   whether `.claude/` is ignored by git.
-- **the guard's files:** whether `tools/atrio_guard.py`, `tools/atrio_paths.py`, `tools/merge.py` are in
-  the project. If not, section 4 lists the guards, the merge tool and seat fencing as
-  "unavailable".
+- **the guard's files:** whether `tools/atrio_guard.py`, `tools/atrio_paths.py` and `tools/merge.py` are in
+  the project, and whether `.claude/settings.json` holds the sub-agent hook. Section 4 decides from these.
 
 **No role skill at all:** mode B. **Otherwise:** mode A.
 
@@ -69,7 +69,7 @@ List, with paths:
    8. the line of authority beyond the standard's floor (who says merge, push, deploy) comes from the project
       profile.
 5. **List the `@` imports** in the instruction files (`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, nested ones),
-   with the CEO's options, before the merge tool is armed. The merge tool refuses a merge while an instruction file
+   with the CEO's options, where the merge tool is used. The merge tool refuses a merge while an instruction file
    holds one.
 6. **Show the CEO one page:** the counts per group, the five most important items, the imports, and the path to the
    full list. Wait for the go; the CEO may exclude items by number.
@@ -77,10 +77,10 @@ List, with paths:
    1. renames and their sweep;
    2. sub-agent `model:` and `tools:` lines;
    3. `.claude/atrio.json`;
-   4. each role skill rewritten small (§3 step 2), with no hook line;
+   4. each role skill rewritten small (§3 step 2), keeping every hook line it already holds, unchanged, and adding none;
    5. the `-oldtonew` skills;
    6. the state files and the seat files' ignore rule;
-   7. no hook: section 4 says what the report states about the guards.
+   7. nothing else: section 4 says what is written and what is reported about hooks.
 
    Repo-tracked files go through the project's own branch and PR road. Before editing ignored `.claude/` files in
    place, copy them to `.claude/atrio_backup_<date>/`.
@@ -105,40 +105,47 @@ List, with paths:
      2. one line on who the role serves, then "Your rules: STANDARD §0, §2, §3 <role>, and §n…": the sections it
         must read at boot, never copied;
      3. the launch line from LOCAL.md;
-     4. the boot (STANDARD §8): arm and test the guard, read the state section, reconcile, check in;
+     4. the boot (STANDARD §8): test the guard, read the state section, reconcile, check in. Where no guard is
+        recorded, it skips the test and says so in the check-in (STANDARD §8);
      5. the project profile the role needs: commands, paths, the merge tool, the project's hard rules.
    - **The worker and reviewer definitions** name `model:` and point to STANDARD §5.
    - **`.claude/atrio.json`** holds the write allowlists per role, the read-only agent types, the code, docs and
      governing paths, and the merge tool.
    - **`<board>/state/<role>.md`** is one empty state file per role, and `.claude/atrio/seats/` is in
      `.gitignore`.
-   - **No hook** in any role skill, in `.claude/settings.json` or in `.claude/settings.local.json`: section 4 writes
-     none.
+   - **No guard hook** in any role skill, and neither `.claude/settings.json` nor `.claude/settings.local.json` is
+     written here: an existing one stays as it is (section 4).
 
    Fit every command, path and convention to PROFILE.md, never to another project.
 3. **A fresh Opus reviewer** reads the files against STANDARD.md and PROFILE.md and returns findings. Fold them.
 4. **Show the CEO** the list of files and the three launch commands.
 
-## 4. The guards: this command writes no hook
-`/atrio` writes no hook in any project: not in `.claude/settings.json`, not in `.claude/settings.local.json`, and not
-in a role skill. It runs no check and starts no probe.
-- **Outside this repository** (a project that holds no `tools/atrio_guard.py`, `tools/atrio_paths.py` and
-  `tools/merge.py` with their hooks in `.claude/settings.json`): the report lists the guards, seat fencing and the
-  merge tool as "unavailable", in those words. They cannot be carried into a project yet. Say so plainly.
-- **In this repository,** where the guards were armed at the cut-over: the report lists them as "present", says no
-  check was run, and points to `docs/adopting.md` for what each rule rests on.
-- **A refused write:** if a write of this session is refused, quote the reason. Count the refusal as a live observation
-  only if it begins `atrio guard:`. Any other reason is reported with the guard as "installed, unverified".
+## 4. Hooks, and what the report says about them
+- **Existing hooks stay.** `/atrio` never removes, rewrites or weakens a hook a project already has, in a settings
+  file or a role skill, and never overwrites an existing settings file. It reports each hook as discovery found it.
+- **No guard hook is written** (none that runs `tools/atrio_guard.py`). No check runs and no probe starts. Role guard
+  hooks live in role skills, the sub-agent hook in `.claude/settings.json`.
+- **One test, by files, decides:** the guards are "present" where `tools/atrio_guard.py`, `tools/atrio_paths.py` and
+  `tools/merge.py` exist and `.claude/settings.json` holds the sub-agent hook. Otherwise they are "unavailable".
+  - **Unavailable:** the report lists the guards, seat fencing and the merge tool as "unavailable", in those words.
+    They cannot be carried into a project yet. Say so plainly.
+  - **Present:** the report says "present, no check run", and points to `docs/adopting.md` for what each rule rests on.
+- **The gauge's hooks** are the four that `/compaction-roleopt` writes to `.claude/settings.local.json`. They are not
+  guard hooks and they stay. The report lists them as "installed, unverified".
+- **A refused write:** if a write of this session is refused, quote the reason on its own line. Count it as a live
+  observation only if it begins `atrio guard:`. Any other reason changes no mechanism's state.
 
 ## 5. The report, then /compaction-roleopt
 Run `/compaction-roleopt` for the project's three roles first, so its result is in the report. Then tell the CEO, in
 these four parts:
 - **Installed and verified:** a mechanism appears here only beside a live observation you name, for example a
   refusal that begins `atrio guard:`.
-- **Installed, unverified:** what is present in the files and that no live observation has shown. Each line names
-  the event that will verify it: a role's first boot (its boot write is refused), the first merge through the merge
+- **Installed, unverified:** the gauge's hooks, and what else is present in the files that no live observation has
+  shown. Each line names
+  the event that will verify it: a role's first boot (its boot write is refused), a role's first prompt (the gauge: it writes the role's seat
+  file), the first merge through the merge
   tool, the first review that tries a reviewer's write, a seat changing hands.
-- **Unavailable:** the guards, the merge tool and seat fencing outside this repository; branch protection where
+- **Unavailable:** the guards, the merge tool and seat fencing where section 4's test fails; branch protection where
   there is no host for it.
 - **Policy only:** spend (I7), the permission-mode rule, and every rule a main window keeps by itself.
 
