@@ -89,6 +89,13 @@ name a file outside the repository by a placeholder, never a machine path.
      variable, lift "planned"; cite the runbook's drill from the guard doc's "Locked out";
   6. `docs/harness-facts.md`: the fixture run's results on the four open hook questions; which of `/atrio`,
      `/reload-skills` or a fresh window worked at the cut-over; lane P's live results.
+- The rename branch's 12 review lines (`issue/ceo-trio-20261211-4-rename`, read as `git diff -M 57f7def 4aa0fbb`;
+  the TL's read-only ask): all 12 are right, none names the old generation on purpose. Two in docs (an example
+  destination called `old`; a seat file's `generation` counter), one in the standard (the same counter), one
+  CEO-gated ("a project's CEO trio" becomes "a project's trio"; the next line still names the ATRIO
+  standard), eight in tests (the counter, a session called `old`, `...-old` destinations). Answered as
+  `/architect/10` to the TL and the CTO. After the cut-over, add this as a "What followed" entry to the N4
+  plan file.
 - Findings: A11 (the suite's run time) is ranked by the CTO (`aebdc29`). A8 has two dated blocks: every
   compaction of 2026-12-11 but one was idle, and the full in-place cycle ran once in the TL's window and held
   (`8de80de`; pointers `/architect/8` and `/9`). The CTO then handed over in place too: a second run, not read.
