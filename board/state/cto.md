@@ -49,6 +49,12 @@ folder still holds one file recreated at 04:09 (a Git app's config), harmless; s
   Architect's `/architect/11` and the TL's `/tl/56` (runbook review FAIL at b21c66a7, re-cut as `-rehearsal-7`)
   handled. `/49` sent 04:41 (raise to $520 and the one-review stop rule), awaiting ack. Next CTO id: `-4/cto/50`.
 - Waiting on the TL: the runbook branch's delta review and merge, then the step 11 and 13 evidence pointer.
+- 04:50: the Taffine and Maya CTOs told of the rename (FYI, no reply asked); both projects' hooks use none of the
+  renamed paths (checked read-only).
+- **The CEO is away until about 15:00 (2026-12-12).** Overnight plan told to the CEO: land the runbook record; accept
+  and close briefs 4 and 1, write the retro; brief 2 lane T built up to review (CEO-gated merge waits for the go); no
+  live runs (P and V wait for the CEO's approval); refresh the status page before morning. Morning asks: the M1
+  `/atrio` window, lane T's go, the live sitting for P and V.
 - Measuring the new TL window: `measure_session.py` in this window's scratchpad (key folder, session id); the old
   script covers the old TL window. Brief 4 at 04:40: about $484.
 - `seat/architect/1` and `seat/tl/1` (both booted at step 13, generation 1): handled 04:20.
