@@ -27,6 +27,8 @@ called `<PY>` below), the model ids and the launch lines. Carry the machine rule
   judge a main window with no role, so they cannot tell this window from any other.
 - **The authority ends when the window closes.** The last step tells the CEO to close it. A role command typed here
   ends it in mechanism, but `/clear` or `/resume` undoes that.
+- **The window writes its own record before it closes.** What the CEO said here and what this window did are gone
+  when it closes, and no role saw them. Section 5 says what the record holds and where it goes.
 - **Sub-agents read and draft; this window writes every governing file,** in both modes. A sub-agent's governing write is
   refused where the guards are present.
 
@@ -150,6 +152,18 @@ these four parts:
 - **Unavailable:** the guards, the merge tool and seat fencing where section 4's test fails; branch protection where
   there is no host for it.
 - **Policy only:** spend (I7), the permission-mode rule, and every rule a main window keeps by itself.
+
+**The record, before the window closes.** Write `.claude/atrio_record_<YYYY-MM-DD>.md` (a later window of the same
+day adds `-2`), in this window, and commit it where `.claude/` is tracked. It holds:
+- what the CEO asked for, in the CEO's words;
+- each file this window wrote or changed, with its commit, and each change outside the repository (machine settings,
+  the installation profile) with where its backup is;
+- the report's four parts;
+- what was left undone, and why;
+- what each role must do next, for example type its role command again.
+
+Mode A's audit file lists deviations; the record says what the window did. Where a CTO window is listed, send it one
+line that names the record's path (STANDARD §7): the file is the record, and the CEO relays nothing.
 
 Then name the launch commands and the one decision left, if any. A command rule is a drift guard, never "enforced".
 **End by telling the CEO to close this window:** its authority ends there.
