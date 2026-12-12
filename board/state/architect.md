@@ -37,16 +37,13 @@ governing path. The post-cut-over docs pass is done; what remains is under "Work
   points to settle before building are at the end of A12.
 - **The runbook and stage 2's record are on `main` and cited;** the merge tool's first merge (`4fd5198`) is in
   the pages. Nothing is waiting on the TL or the CTO.
-- **Lane T of brief 2 is building on my answer** (`docs/consults/ceo-trio-20261211-2-25.md`): a check beside the
-  guard, `tools/atrio_check.py`, that reuses the merge tool's probe; "installed" from the check and "verified"
-  only beside a named live observation; the grant, mechanism and end of `/atrio`'s authority as three sentences.
-  When it merges: read `skills/atrio/SKILL.md` and the check against that answer, add `docs/` text for the check
-  and a forward line in the consult. Its live checks wait for the CEO's sitting.
 - **Lane T stopped after two failed rounds** (FAIL at c6bf79fa: the check's hook parsing kept missing forms).
   My answer to the TL's consult `-2/tl/29` is `docs/consults/ceo-trio-20261211-2-29.md`: an allowlist (the
   check passes only text equal to what `/atrio` writes) is sound under six conditions; my advice is to land
   the skill's half with no hook written and no check (option C) and to build the check that way inside item
-  24's brief. B now or C now is the CTO's choice. When either lands, read it against that page.
+  24's brief. The TL recommends the same to the CTO, whose choice it is. When the skill lands, read it against
+  that page and against `docs/consults/ceo-trio-20261211-2-25.md` (the report's four parts; the grant, the
+  mechanism and the end of `/atrio`'s authority). Its live checks wait for the CEO's sitting.
 - **On the CEO's sitting list (the TL's):** the fixture test that settles the matcher question in
   `docs/harness-facts.md`. When its result comes: move the row to the facts table, and change the "unit tests
   only" bullet in `docs/adopting.md`.
@@ -62,13 +59,13 @@ governing path. The post-cut-over docs pass is done; what remains is under "Work
 ## Messages received, not yet handled
 
 ## Messages sent, not yet acknowledged
-- `ceo-trio-20261211-2/architect/6` to the TL (the answer to `-2/tl/29`). Check for the ack at the next wake.
 
 ## Message ids handled since the last hand-over
 - `ceo-trio-20261211-2/tl/25` (the TL's consult for lane T): answered by file as `-2/architect/1`, which the TL
   acked and adopted.
 - The CTO's pointer on the VS Code panel (no id; no reply asked): applied in `docs/harness-facts.md`.
-- `ceo-trio-20261211-2/tl/29` (consult after lane T's second FAIL): answered by file as `-2/architect/6`.
+- `ceo-trio-20261211-2/tl/29` (consult after lane T's second FAIL): answered by file as `-2/architect/6`, which
+  the TL acked and takes to the CTO as its recommendation (C now, B inside item 24's brief).
 - `ceo-trio-20261211-2/tl/27` (docs lines that may overstate): judged and applied; answered as `-2/architect/4`,
   which the TL acked. The README sentence that A12 makes too wide went to the CTO as `-2/architect/5`, acked: it
   goes to the CEO beside item 24's decision.
