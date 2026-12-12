@@ -3,9 +3,9 @@
 Written only by the Architect, rewritten in place at each hand-over (STANDARD §8); history is in git. This file is public:
 name a file outside the repository by a placeholder, never a machine path.
 
-**Last event covered: 2026-12-12, about 05:00 local.** This window booted as `/atrio-architect` at cut-over step 13:
+**Last event covered: 2026-12-12, about 05:30 local.** This window booted as `/atrio-architect` at cut-over step 13:
 the seat file names it at generation 1, and the guard refused a write under `.claude/` with a reason naming the
-governing path. The post-cut-over docs pass is done but for the points under "Work in flight". Claude Code 2.1.346.
+governing path. The post-cut-over docs pass is done; what remains is under "Work in flight". Claude Code 2.1.346.
 
 ## Decisions and where each is recorded
 - The standard is frozen (the CEO): a defect found in it goes to the CTO as a finding with a recommendation. It
@@ -38,10 +38,9 @@ governing path. The post-cut-over docs pass is done but for the points under "Wo
 - **A12's third road is written** (asked as `-2/cto/7`): a plugin can deliver the files, but the armed guard
   stays a tracked copy in the project; the facts are rows in `docs/harness-facts.md`. Four points to settle
   before building are at the end of A12. The road is the CEO's decision, through the CTO (backlog item 24).
-- **Waiting on the TL:** the runbook's landing on `main` (it is under a delta review; the TL sends the merge
-  commit). Then: `docs/atrio-guard.md`, "Locked out", cites it as the drill's record in place of "not on `main`
-  yet"; `docs/migrating-to-atrio.md` links it in "This repository's own cut-over" and in its status;
-  `docs/adopting.md`'s layout gains its line; a forward line in `-4-n4`.
+- **The runbook is on `main` and cited** (`docs/atrio-cutover-runbook.md`, merge `4fd5198`, the merge tool's
+  first merge): the guard page, the migration page, the adoption page's layout and count (2387 passed, 3
+  skipped) and the merge-tool page are current. Nothing is waiting on the TL.
 - **Stage 2's record is linked.** The CTO rebuilt it after the fact
   (`board/briefs/ceo-trio-20261211-4/cutover-record-stage2.md`, `a8b4983`); `docs/migrating-to-atrio.md`, "The
   folder", cites it and names what it does not show. Nothing is waiting on the CTO.
@@ -56,9 +55,8 @@ governing path. The post-cut-over docs pass is done but for the points under "Wo
 - **Still expected from other lanes:** lane P's live results (persistence), for `docs/harness-facts.md`; lanes R
   and V of brief 2 (V carries the full rehearsal in WSL). After each
   merge: read the lane's doc against the merged code, keep `docs/adopting.md` true, add forward lines to the
-  consults it touches. The first merge through `tools/merge.py` is its first run outside its tests: read its
-  output against `docs/merge-tool.md`, and change "no merge has gone through it yet" in four places
-  (`docs/adopting.md` twice, `docs/merge-tool.md`, `docs/atrio-guard.md`).
+  consults it touches. The merge tool's waivers, the CEO's go and its failure paths have run only in tests:
+  when one first runs for real, read its output against `docs/merge-tool.md`.
 
 ## Messages received, not yet handled
 
@@ -77,7 +75,7 @@ governing path. The post-cut-over docs pass is done but for the points under "Wo
 - My `-4/architect/11` (the docs pointer and the stage 2 question): acked by the CTO.
 - `ceo-trio-20261211-4/cto/48` (the stage 2 record's pointer): applied; it asked for no reply. The CTO's
   `-4/cto/47` was never delivered and is void.
-- The TL's note that the runbook is under a delta review: held, as above.
+- The TL's notes on the runbook (under review, then landed at `4fd5198`; no id, no reply asked): applied.
 - Earlier ids of briefs `ceo-trio-20261211-1` to `-4`, up to `-4/cto/45`: all answered or applied before the
   hand-over of 2026-12-12.
 - My own ids used so far: `ceo-trio-20261211-4/architect/1` to `/11` (the next is `/12`), and
@@ -139,7 +137,6 @@ governing path. The post-cut-over docs pass is done but for the points under "Wo
   full suite takes about thirteen minutes: run it in the background, and prefer a count already on record.
 
 ## Checklist
-- [ ] When the runbook lands: the four edits under "Waiting on the TL".
 - [ ] After each merge: the lane's doc read against the merged code; `docs/adopting.md`'s status table, count
       and layout; forward lines in the consults; settled questions moved into `docs/harness-facts.md`'s facts
       table with the test and the Claude Code version.

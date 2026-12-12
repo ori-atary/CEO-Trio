@@ -270,7 +270,8 @@ call.
 | D4 | inside, after the repair | the same two writes as D1 | written and refused, as in D1 |
 
 So the first road works from a locked project back to working guards. The second road was not needed in the drill;
-its one test is run 3. The drill's own record is the cut-over runbook of the rename, which is not on `main` yet.
+its one test is run 3. The drill's own record, with each run's cost, is `docs/atrio-cutover-runbook.md`, "The
+lock-out drill".
 
 **Again at the cut-over,** on 2026-12-12 with Claude Code 2.1.346, under the armed ATRIO names: steps D1 to D3 were
 repeated as runs R1 to R3, headless, in a throwaway clone of `main` at `393f487`. The worker's governing write was
@@ -290,7 +291,7 @@ session one folder up repaired it with no hook running. The record is
 
 **What keeps it from happening.** The merge tool proves, on each merge result and before the suite, that the guard's
 script starts and answers (`docs/merge-tool.md`, "The guard must start"; backlog item 18). It is built and
-unit-tested; no merge has gone through the tool yet. It covers a change that arrives by a merge. A change made
+unit-tested, and the tool's first merge passed it (`4fd5198`, 2026-12-12). It covers a change that arrives by a merge. A change made
 directly in the main checkout, or a missing interpreter variable, is not covered by it.
 
 ## Live test record

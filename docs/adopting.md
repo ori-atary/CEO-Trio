@@ -128,14 +128,14 @@ Nothing here is called built before it is merged and its tests pass.
 | The path-class module (`tools/atrio_paths.py`) | Built and tested; merged on 2026-12-11. It decides whether a path is governing, CEO-gated, code or docs, for the guards and the merge tool. See `docs/path-classes.md`. |
 | The role guard and the sub-agent guard (`tools/atrio_guard.py`) | Built and tested; merged on 2026-12-11, with a live-test record from a fixture project. **Armed in this repository since 2026-12-12** (`393f487`), by the governing patch applied in the CEO's `/atrio` window at the cut-over to ATRIO. The evidence is `board/briefs/ceo-trio-20261211-4/cutover-record.md`: a worker's governing write refused, a broken guard blocking every call and repaired from one folder up, and a headless boot of each role refused its test write. Each of the three role windows then tested its own refusal at its boot. Armed in no other project yet: there the roles' limits stay policy until that project's own guard is installed and its live tests pass. See `docs/atrio-guard.md`. |
 | The installer (`install.py`, with `install.ps1` as a Windows wrapper) | Built and tested; merged on 2026-12-11. See "Install" above. |
-| The merge tool (`tools/merge.py`) | Built and tested; merged on 2026-12-11. It refuses to run until the project's config lists seven path patterns. This repository's config has them since 2026-12-12 (`393f487`, the governing change that armed the guards), so the tool is the merge road from the next code merge on. **No merge has gone through it yet:** the last one, the rename, was made by hand on the standard's conditions before the patterns arrived. See `docs/merge-tool.md`. |
+| The merge tool (`tools/merge.py`) | Built and tested; merged on 2026-12-11. It refuses to run until the project's config lists seven path patterns. This repository's config has them since 2026-12-12 (`393f487`, the governing change that armed the guards), so the tool is the merge road. **In use since 2026-12-12:** its first merge (`4fd5198`) carried the cut-over runbook and the rehearsal tool, under a review verdict, with the suite green on the merge result. The rename just before it was the last merge made by hand. Waivers, the CEO's go and its failure paths have run only in its tests. See `docs/merge-tool.md`. |
 | Measurement and the spend gate | Not built. |
 | A guide for a project with an older trio | Not written. |
 
 **Tests:** run `<python> -m pytest skills tools`; `tools/` holds the tools' and the installer's tests. There is no
-CI. The count on `main` changes with every merge; the Architect records it after each: 2351 passed and 3 skipped at
-`393f487`, on the reference machine, on 2026-12-12 (the cut-over record; the 3 are file names Windows refuses). The
-run took twelve and a half minutes there. The merge tool's tests alone take about seven minutes: each builds its own
+CI. The count on `main` changes with every merge; the Architect records it after each: 2387 passed and 3 skipped at
+`4fd5198`, on the reference machine, on 2026-12-12 (the merge tool's own required check, in that commit's message;
+the 3 are file names Windows refuses). The run took thirteen minutes and forty seconds there. The merge tool's tests alone take about seven minutes: each builds its own
 small repository.
 
 **Platforms:** Windows 11 only today. The seat lock's macOS and Linux branch has run only in its tests, in WSL; no
@@ -145,7 +145,7 @@ Claude Code run has been made on Linux, and macOS stays documented as untested.
 **Enforcement, said plainly.** The standard's invariants I1 to I8 are meant to be held by the guards. In this
 repository the guards are armed since 2026-12-12, so I1 to I4, I6 and I8 hold at the strength the standard's table
 gives each: the file tools, the Agent tool and messages are enforced, and shell commands get a drift guard that
-reads the command's text. I5 rests on the merge tool, which has not run a merge yet; the standard calls that a
+reads the command's text. I5 rests on the merge tool, which has made one merge so far; the standard calls that a
 drift guard. I7 is policy only. In any other project none of them is enforced until that project's guards
 are installed and live-tested. And armed guards stop drift and accidents; they are not a security boundary
 (STANDARD §2).
@@ -173,6 +173,8 @@ tools/                       the repository's own tools
   test_atrio_*.py            their tests
   test_merge.py              the merge tool's tests
   rename/                    the one-time rename to ATRIO: the name map, the script, the name check, their tests
+  rehearsal.py               rehearses the cut-over's mechanical steps in a fixture, and undoes them
+  test_rehearsal.py          its tests
   test_install.py            the installer's tests
 install.py                   the installer: links the two skills, creates the profile, --uninstall
 install.ps1                  Windows wrapper: takes the interpreter, calls install.py
@@ -187,6 +189,7 @@ docs/                        the architecture docs, kept by the Architect
   standard-vs-readme.md      where the standard and the README disagree, for the CEO to decide
   architect-findings.md      the Architect's findings, for the CTO to rank
   migrating-to-atrio.md      the rename to ATRIO: what changed, how to move over and how to go back
+  atrio-cutover-runbook.md   the runbook this repository's cut-over followed, kept as a record
   consults/                  the Architect's recorded advice, one file per consult
 board/                       the working record of this repository's own trio
   BACKLOG.md                 the one backlog, ranked by the CTO

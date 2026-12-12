@@ -84,8 +84,9 @@ Your role commands are named after your project's folder, not after this product
 ## This repository's own cut-over
 
 It ran on 2026-12-12, on Claude Code 2.1.346 and Windows 11, and every check passed. The governance window's own
-record is `board/briefs/ceo-trio-20261211-4/cutover-record.md`. The runbook it followed is not on `main` yet; the
-record numbers its steps by that runbook, and the steps below are this page's own.
+record is `board/briefs/ceo-trio-20261211-4/cutover-record.md`. The runbook it followed is
+`docs/atrio-cutover-runbook.md`, kept as a record: it has each step's check and undo, and it uses the names of
+before the rename. The record numbers its steps by that runbook (1 to 13); the steps below are this page's own.
 
 The rename landed before the guards were switched on
 (`board/decisions/2026-12-11-rename-before-arming.md`), so nothing was armed while names moved.

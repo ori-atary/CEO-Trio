@@ -4,13 +4,14 @@
 exact head. It is the standard-library implementation of §6's "merge tool", for a repository with no pull-request
 host and no CI.
 
-**Status: merged on 2026-12-11 (`009c578`); the merge road of this repository since 2026-12-12; no merge has gone
-through it yet.** The tool refuses to run unless the config on `origin/main` lists the patterns below (one constant,
-`REQUIRED_PATTERNS` in `tools/merge.py`). The governing patch applied at the cut-over to ATRIO (`393f487`,
-`board/briefs/ceo-trio-20261211-4/cutover-record.md`) added them to `.claude/atrio.json`, and the tool's own gate
+**Status: merged on 2026-12-11 (`009c578`); the merge road of this repository since 2026-12-12; its first merge
+went through that day (`4fd5198`).** The tool refuses to run unless the config on `origin/main` lists the patterns
+below (one constant, `REQUIRED_PATTERNS` in `tools/merge.py`). The governing patch applied at the cut-over to
+ATRIO (`393f487`, `board/briefs/ceo-trio-20261211-4/cutover-record.md`) added them to `.claude/atrio.json`,
+and the tool's own gate
 finds none missing on `main` (checked on 2026-12-12 by calling its functions on the config). The last merge before
 that, the rename, went by the interim road that `.claude/atrio/PROFILE.md` still describes for a config without the
-patterns. The first merge through the tool will be its first run outside its tests.
+patterns.
 
 - governing: `**/.claude/**`, `**/.mcp.json`, `**/.worktreeinclude`, `**/.gitattributes`;
 - CEO-gated: `**/CLAUDE.md`, `**/CLAUDE.local.md`, `**/AGENTS.md`.
@@ -21,6 +22,12 @@ under a config with the patterns and show a nested `CLAUDE.md`, `CLAUDE.local.md
 `AGENTS.md` refused without a go, and a nested `.claude/` file, `.mcp.json`, `.worktreeinclude` or `.gitattributes`
 always refused. The CEO has ruled on the list (`board/decisions/2026-12-11-instruction-files.md`, and
 `2026-12-11-gitattributes-governing.md` for `**/.gitattributes`); the tool requires all seven patterns.
+
+**The first merge, `4fd5198`,** was the tool's first run outside its tests: a branch of code and docs paths under
+a stage-2 verdict of PASS-WITH-MINORS at its head. Its commit has the two parents and the message this page
+describes: the brief, the branch, the head, the verdict file and the suite's line, `2387 passed, 3 skipped in
+820.50s`. The tool advanced the main checkout itself (the TL's lane file). That run did not exercise a waiver, the
+CEO's go, a docs-only branch, a rejected push or a checkout that could not be advanced; those rest on the tests.
 
 ## Use
 
