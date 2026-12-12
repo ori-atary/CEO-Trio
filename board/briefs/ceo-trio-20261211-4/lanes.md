@@ -190,3 +190,12 @@ Then the cut-over: the freeze, the rename run, the delta review, the merge, and 
   arming, reviewed in N3+D). Every branch piece was equal. That record is kept as `...-rename-12ad74f5-check1.md`. Per
   `/cto/41` a FAIL is not argued away: a fresh check with the corrected expectation is running, and its verdict
   becomes `...-rename-12ad74f5.md`. The miss in the brief is the TL's.
+- 03:00 (TL), the live sitting (`/cto/43`), Claude Code 2.1.346, Sonnet, scratch fixtures, $1.00 in caps:
+  - P1 PASS: a skill frontmatter hook with the patch's alternation matcher fires on Bash and Write, not on Read.
+  - P2 PASS: a hook that cannot start, with `onFailure: block`, blocks the Write.
+  - P3, an observation: a mid-session env edit reaches Bash at once, but hooks one call late. This bears out the
+    always-reopen at step 5c.
+  - N6 PASS: the guard at 1af90b95, armed on every call, allows a worker's docs write and a commit with a
+    "Co-Authored-By: Claude" trailer, and refuses `.claude/probe.txt` and `echo x > .claude/x`.
+  - Lane P's live calls stay parked. The cut-over is in the morning, from runbook step 1 (Go 1 at 12ad74f5, Go 2 at
+    9436e34a).
