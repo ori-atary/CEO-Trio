@@ -46,8 +46,11 @@ folder still holds one file recreated at 04:09 (a Git app's config), harmless; s
 ## Message ids handled since the last hand-over
 - Brief 4: `-4/cto/1` to `/48` sent (`/46`, the docs freeze lifted, acked; `/47` never delivered, void: the stage 2
   window had closed; `/48`, the stage 2 record at a8b4983, no reply asked); the TL's `-4/tl/1` to `/53` and the
-  Architect's `/architect/11` handled. Next CTO id: `-4/cto/49`.
+  Architect's `/architect/11` and the TL's `/tl/56` (runbook review FAIL at b21c66a7, re-cut as `-rehearsal-7`)
+  handled. `/49` sent 04:41 (raise to $520 and the one-review stop rule), awaiting ack. Next CTO id: `-4/cto/50`.
 - Waiting on the TL: the runbook branch's delta review and merge, then the step 11 and 13 evidence pointer.
+- Measuring the new TL window: `measure_session.py` in this window's scratchpad (key folder, session id); the old
+  script covers the old TL window. Brief 4 at 04:40: about $484.
 - `seat/architect/1` and `seat/tl/1` (both booted at step 13, generation 1): handled 04:20.
 
 ## Messages drafted, not sent
