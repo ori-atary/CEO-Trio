@@ -46,6 +46,10 @@ generation 1; guard refusal named the governing path), landed brief 4's record, 
 - 2026-12-12: my spend figure ($469) counted only this window's calls by hand; the CTO's measure was $484. Quote the
   CTO's measure, or say mine is partial.
 
+- 2026-12-12: lane T option C's worker brief said "the hook-arming steps go" without "keep every hook a project
+  already has"; the skill then stripped armed role hooks (FAIL at 62f60b86). A removal in a brief names what must
+  stay.
+
 ## Lessons
 - The main checkout is shared: a `git pull` can race another role's commit. Check `git status` before acting on a
   pull error, and never `reset --hard` there.
@@ -75,7 +79,7 @@ generation 1; guard refusal named the governing path), landed brief 4's record, 
 ## Checklist
 - [x] Boot at step 13; check in.
 - [x] Brief 4's record landed (4fd5198); evidence pointers to the CTO (`-4/tl/57`).
-- [ ] Lane T, option C (`-2/cto/9`): a fresh worker on `issue/ceo-trio-20261211-2-atrio-skill-c` from 1525074,
+- [ ] Lane T, option C: FAIL at 62f60b86; asked the CTO for one text-only fold plus the M3 scope ruling (`-2/tl/32`). Was: a fresh worker on `issue/ceo-trio-20261211-2-atrio-skill-c` from 1525074,
   `SKILL.md` only, no hook anywhere → verify → one fresh review → record → tell the CTO the reviewed head → the CEO's
   go → merge. The check and refactor stay parked at c6bf79fa (item 24 carries option B). Estimate $38, alarm $42.
 - [x] Lane T: STOPPED after round 2 (FAIL at 7b3b7da1, then c6bf79fa). Options A (round 3 by form), B (allowlist of canonical hook text, my lean), C (SKILL.md with no hook, check parked) out to the Architect (`-2/tl/29`), then to the CTO with its view. No round 3 without a ruling.
