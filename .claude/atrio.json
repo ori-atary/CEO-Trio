@@ -1,5 +1,4 @@
 {
-  "status": "config only; the guard that reads it is backlog item 1, not built yet",
   "integration_branch": "main",
   "paths": {
     "code": [
@@ -14,30 +13,45 @@
       "board/**"
     ],
     "ceo_gated": [
-      "skills/trio/STANDARD.md",
+      "skills/atrio/STANDARD.md",
       "skills/*/SKILL.md",
       "CLAUDE.md",
-      "LICENSE"
+      "LICENSE",
+      "**/CLAUDE.md",
+      "**/CLAUDE.local.md",
+      "**/AGENTS.md"
     ],
     "governing": [
-      ".claude/**"
+      ".claude/**",
+      "**/.claude/**",
+      "**/.mcp.json",
+      "**/.worktreeinclude",
+      "**/.gitattributes",
+      ".git/**",
+      ".worktrees/**"
     ]
   },
+  "main_only": [
+    "board/**"
+  ],
+  "allowed_text": {
+    "ranges": [["0020", "007E"]],
+    "chars": ["0009", "000A", "00A7", "2026", "2260", "2192"],
+    "cr_before_lf": true
+  },
   "write_allowlist": {
-    "ceo-trio-cto": [
+    "atrio-cto": [
       "board/BACKLOG.md",
       "board/briefs/**",
       "board/decisions/**",
       "board/state/cto.md",
       "docs/**"
     ],
-    "ceo-trio-architect": [
-      "board/BACKLOG.md",
+    "atrio-architect": [
       "board/state/architect.md",
       "docs/**"
     ],
-    "ceo-trio-tl": [
-      "board/BACKLOG.md",
+    "atrio-tl": [
       "board/briefs/**",
       "board/reviews/**",
       "board/state/tl.md",
@@ -51,17 +65,18 @@
     "web-fetch"
   ],
   "sub_agents": {
-    "ceo-trio-worker": {
+    "atrio-worker": {
       "no_merge": true,
       "no_push_to": [
         "main"
       ],
       "no_write": "governing"
     },
-    "ceo-trio-reviewer": {
+    "atrio-reviewer": {
+      "no_merge": true,
       "write_only_outside_repo": true,
       "no_commit_or_push": true
     }
   },
-  "merge_road": "STANDARD section 6 acceptance conditions; interim road in .claude/trio/PROFILE.md until the merge tool (backlog item 2)."
+  "merge_road": "STANDARD section 6 acceptance conditions, applied by tools/merge.py (docs/merge-tool.md)."
 }
