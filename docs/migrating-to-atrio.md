@@ -1,13 +1,15 @@
 # Moving from CEO Trio to ATRIO: migration and recovery
 
-CEO Trio is being renamed ATRIO. This page says what changes, how a machine and a project move over, how to go
-back, and what to do when a step goes wrong. It is kept by the Architect.
+CEO Trio was renamed ATRIO on 2026-12-12. This page says what changed, how a machine and a project move over, how
+to go back, and what to do when a step goes wrong. It is kept by the Architect.
 
-**Status, 2026-12-11: planned.** Two steps are done: the repository is renamed on GitHub, and the installer's
-migration is merged and tested on Windows and in WSL (`1258d00`). It is dormant: on today's names it finds nothing
-to move. The rename itself, the cut-over and the folder's move are not done, and those sections describe the plan.
-Each is checked against the rehearsal and the merged code as it lands, and this line changes then. The design and
-its evidence are in `docs/consults/ceo-trio-20261211-4-1.md`.
+**Status, 2026-12-12: done in this repository.** The repository is renamed on GitHub; the installer's migration is
+merged and tested on Windows and in WSL (`1258d00`); the rename is merged (`493cc59`); the guards are armed under the
+new names (`393f487`); the folder on the reference machine is renamed; and the three role windows run under the new
+commands. The record of the cut-over as run is `board/briefs/ceo-trio-20261211-4/cutover-record.md`. The design and
+its evidence are in `docs/consults/ceo-trio-20261211-4-1.md`. Still open: the full rehearsal ran on Windows only. In
+WSL only the installer's tests and probes ran, which the CTO waived for this cut-over alone (the brief's "Gate G6"
+section); the full rehearsal there comes before any Linux claim.
 
 ## What changes and what stays
 
@@ -81,40 +83,55 @@ Your role commands are named after your project's folder, not after this product
 
 ## This repository's own cut-over
 
-The rename lands before the guards are switched on
-(`board/decisions/2026-12-11-rename-before-arming.md`), so nothing is armed while names move.
+It ran on 2026-12-12, on Claude Code 2.1.346 and Windows 11, and every check passed. The governance window's own
+record is `board/briefs/ceo-trio-20261211-4/cutover-record.md`. The runbook it followed is not on `main` yet; the
+record numbers its steps by that runbook, and the steps below are this page's own.
 
-Before it: the installer change is merged; the rename is a branch made by a script, and it passes the tests and the
-name check; a rehearsal in a copy of the repository has passed.
+The rename landed before the guards were switched on
+(`board/decisions/2026-12-11-rename-before-arming.md`), so nothing was armed while names moved.
 
-1. **The repository is renamed on GitHub.** Done.
+Before it: the installer change was merged; the rename was a branch made by a script, and it passed the tests and
+the name check; a rehearsal in a copy of the repository had passed three times on Windows.
+
+1. **The repository was renamed on GitHub.**
 2. **Quiet point.** No lane in flight, no sub-agent running, every branch pushed, the open worktrees removed.
-3. **The CTO and the Architect hand over to a new window,** and their windows close.
-4. **The TL freezes `main`,** runs the rename script on that head and has the result reviewed.
-5. **The CEO opens the governance window,** with `/trio`, while that command still exists. Then **the TL merges
-   the rename,** with the CEO's go on the CEO-gated files, hands over, and its window closes.
-6. **The governance window runs the installer,** so that `/atrio` exists on the machine. A project that has a
-   seat folder moves it to its new place first (`.claude/trio/seats` to `.claude/atrio/seats`); this repository
-   has none until the guards are armed.
-7. **`/atrio` is made available.** It is typed in the governance window. If Claude Code does not find it there,
-   `/reload-skills` is typed and then `/atrio` again; failing that, the CEO opens one fresh window for it. Which
-   of the three was needed is recorded at the cut-over, with the Claude Code version.
-8. **That window applies one governing patch:** the names under `.claude/`, the interpreter variable, and the
-   guards, armed once under the new names. It then runs the guard's live test and sets the remote's new address.
-9. **Checks, with no role window open:** the tests, the name check, the installer's dry run reporting no change,
-   and one headless boot of each role command in the rehearsal copy.
-10. **The folder on this machine** is renamed (below).
-11. **The CEO opens three windows** and types `/atrio-cto`, `/atrio-architect` and `/atrio-tl`.
+3. **The CTO and the Architect handed over to a new window,** and their windows closed.
+4. **The TL froze `main`,** ran the rename script on that head and had the result reviewed.
+5. **The CEO opened the governance window** before the rename merged. It wrote the interpreter variable, under its
+   new name, into the untracked local settings, and the CEO then closed and reopened it: a hook sees a mid-session
+   edit of that file's `env` block one call later than the shell does (`docs/harness-facts.md`), and a guard whose
+   interpreter is missing refuses every call. Then **the TL merged the rename** (`493cc59`), with the CEO's go on the
+   CEO-gated files, handed over, and its window closed.
+6. **The governance window ran the installer,** after its dry run. It renamed the profile folder, removed the old
+   skill link and linked `skills/atrio`; a second dry run reported no change. A project that has a seat folder moves
+   it to its new place first (`.claude/trio/seats` to `.claude/atrio/seats`); this repository had none, so none
+   moved.
+7. **`/atrio` became available in the same window, by itself.** About a minute after the install the session did not
+   know the skill; about two minutes after it, the session listed it and it loaded. Neither `/reload-skills` nor a
+   fresh window was needed. The window invoked it through its skill tool; typing the command was not tried.
+8. **That window applied one governing patch** (`393f487`): the 15 paths under `.claude/` and nothing else, with the
+   new names and the guards, armed once. It then ran the lock-out live test and set the remote's new address.
+9. **Checks, with no role window open:** the tests (2351 passed, 3 skipped), the name check, the installer's dry
+   run reporting no change, and one headless boot of each role command. The live runs were made in a throwaway clone
+   of `main` outside the project, not in the rehearsal copy and not in the real checkout, and the boots were
+   narrowed to the refused write, the state file and the seat file.
+10. **The folder on this machine** was renamed (below).
+11. **The CEO opened three windows** and typed `/atrio-cto`, `/atrio-architect` and `/atrio-tl`. Each boot's test
+    write under `.claude/` was refused with a reason naming the governing path, and each seat file named its window
+    at generation 1.
 
-**Why every role window closes first.** A window keeps the role name it booted with. After the rename the gauge and
+**Why every role window closed first.** A window keeps the role name it booted with. After the rename the gauge and
 the guard no longer know that name: the gauge goes silent in that window, and an armed guard refuses it everything.
 
-**The guards are armed only after** the guard doc had its "Locked out" section and the live test behind it. Both
-exist since 2026-12-11 (`docs/trio-guard.md`; finding A9 in `docs/architect-findings.md`).
+**The guards were armed only after** the guard doc had its "Locked out" section and the live test behind it. Both
+exist since 2026-12-11 (`docs/atrio-guard.md`; finding A9 in `docs/architect-findings.md`).
 
 ### The folder
 
-The standard takes a project's name from its folder, so the folder follows the rename.
+The standard takes a project's name from its folder, so the folder follows the rename. Here it was renamed on
+2026-12-12, after the checks of step 9. On record: the checkout lives in the new folder (the CTO's state file), and
+the three role windows booted there with both skills listed; the Architect's window found the project's memory
+under the new name. No step-by-step record of the move is on `main` at this writing.
 1. It is renamed from a window opened one folder up. Windows refuses to rename a folder that a running program
    works in (tested).
 2. `git worktree repair` mends any worktree left (tested: without it, git no longer finds the worktree).
@@ -154,6 +171,6 @@ Without that option the installer sees two broken links it does not know and ref
 | the installer stops because the old skill link belongs to another checkout | two installs share one profile folder, and moving it would break the other | remove the other install from its own checkout (`--uninstall`), then run this one again |
 | the installer stops because a real folder sits at the old skill's place | it is not a link, so not something the installer made, and `--replace` does not apply to it | move that folder away by hand, then run the installer again |
 | the gauge says nothing in a role window | the window was not booted with the new role command | type the role command; the gauge's `status` command shows what it sees |
-| every tool call in the project is refused | the guard's script cannot start | `docs/trio-guard.md`, "Locked out": the repair is made from a window one folder up |
+| every tool call in the project is refused | the guard's script cannot start | `docs/atrio-guard.md`, "Locked out": the repair is made from a window one folder up |
 | git does not find a worktree after the folder's rename | the worktree still points at the old path | `git worktree repair <worktree>` |
 | the project's memory is missing after the folder's rename | Claude Code looks under the new path's name | copy the per-project folder as in "The folder", step 4 |

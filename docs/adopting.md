@@ -4,12 +4,12 @@ The README says why ATRIO exists and how to start ("Getting started"). This page
 needs around that: how to install it, what is built today and what is not, and where things live. It is kept by the
 Architect and changes with every merge.
 
-**As of 2026-12-11.**
+**As of 2026-12-12.**
 
 ## Install
 
 **What you need:**
-- Claude Code. The reference runs were on versions 2.1.340 to 2.1.345.
+- Claude Code. The reference runs were on versions 2.1.340 to 2.1.346.
 - Git, and on Windows Git Bash: the hooks are registered to run in `bash`.
 - Python 3.13 or later, for the context gauge, the tools and the installer. They use the standard library only
   and are tested on Python 3.14.
@@ -120,30 +120,35 @@ Nothing here is called built before it is merged and its tests pass.
 
 | Part | State |
 |---|---|
-| The standard, v2.3 (`skills/atrio/STANDARD.md`) | Published. v2.2 added the board contract, §13, on 2026-12-11. |
-| The board contract in practice (STANDARD §13) | Not adopted yet, here or by `/atrio`. This repository's board still has three roles writing the backlog, no page for the CEO and no cap check. |
+| The standard, v2.3 (`skills/atrio/STANDARD.md`) | Published. v2.2 added the board contract, §13, on 2026-12-11. v2.3, in force since 2026-12-12, is the rename to ATRIO; no rule changed. |
+| The board contract in practice (STANDARD §13) | Partly adopted here, not yet by `/atrio`. Since the guards are armed, only the CTO's window can write the backlog (`write_allowlist` in `.claude/atrio.json`). This repository's board has no page for the CEO and no cap check yet. |
 | `/atrio`: set up or audit a project's trio | Published. Its audit of an older trio has not been run in an adopting project yet. |
 | `/compaction-roleopt` and the context gauge | Built and tested. The hand-over cycle ran end to end on 2026-12-10. Since 2026-12-11 the gauge reads each seat's capacity from the installation profile, says once in the window when it fails, and has a `status` command. See `docs/gauge-failures.md`. The cycle's end-to-end check on the current Claude Code version is in progress. |
 | Seat files, written by the gauge | Built and tested; merged on 2026-12-11. See `docs/seat-files.md`. |
 | The path-class module (`tools/atrio_paths.py`) | Built and tested; merged on 2026-12-11. It decides whether a path is governing, CEO-gated, code or docs, for the guards and the merge tool. See `docs/path-classes.md`. |
-| The role guard and the sub-agent guard (`tools/atrio_guard.py`) | Built and tested; merged on 2026-12-11, with a live-test record from a fixture project. **Not armed** in this repository or anywhere else: arming changes governing files, which waits for the CEO's `/atrio` window. Until then the roles' limits are policy the roles keep themselves. See `docs/atrio-guard.md`. |
+| The role guard and the sub-agent guard (`tools/atrio_guard.py`) | Built and tested; merged on 2026-12-11, with a live-test record from a fixture project. **Armed in this repository since 2026-12-12** (`393f487`), by the governing patch applied in the CEO's `/atrio` window at the cut-over to ATRIO. The evidence is `board/briefs/ceo-trio-20261211-4/cutover-record.md`: a worker's governing write refused, a broken guard blocking every call and repaired from one folder up, and a headless boot of each role refused its test write. Each of the three role windows then tested its own refusal at its boot. Armed in no other project yet: there the roles' limits stay policy until that project's own guard is installed and its live tests pass. See `docs/atrio-guard.md`. |
 | The installer (`install.py`, with `install.ps1` as a Windows wrapper) | Built and tested; merged on 2026-12-11. See "Install" above. |
-| The merge tool (`tools/merge.py`) | Built and tested; merged on 2026-12-11. **Not in use:** it refuses to run until the project's config lists seven path patterns, which arrive with the same governing change that arms the guards. Until then merges follow the standard's conditions by hand, as the project profile describes. See `docs/merge-tool.md`. |
+| The merge tool (`tools/merge.py`) | Built and tested; merged on 2026-12-11. It refuses to run until the project's config lists seven path patterns. This repository's config has them since 2026-12-12 (`393f487`, the governing change that armed the guards), so the tool is the merge road from the next code merge on. **No merge has gone through it yet:** the last one, the rename, was made by hand on the standard's conditions before the patterns arrived. See `docs/merge-tool.md`. |
 | Measurement and the spend gate | Not built. |
 | A guide for a project with an older trio | Not written. |
 
 **Tests:** run `<python> -m pytest skills tools`; `tools/` holds the tools' and the installer's tests. There is no
-CI. The count on `main` changes with every merge; the Architect records it after each: 1507 passed and 4 skipped at
-`d73fab2`, on the reference machine, on 2026-12-11. The run took sixteen minutes there, with other work running on
-the machine. The merge tool's tests alone take seven minutes: each builds its own small repository.
+CI. The count on `main` changes with every merge; the Architect records it after each: 2351 passed and 3 skipped at
+`393f487`, on the reference machine, on 2026-12-12 (the cut-over record; the 3 are file names Windows refuses). The
+run took twelve and a half minutes there. The merge tool's tests alone take about seven minutes: each builds its own
+small repository.
 
 **Platforms:** Windows 11 only today. The seat lock's macOS and Linux branch has never run (`docs/seat-files.md`,
 "Limits"). The installer (`install.py`) is built and tested on Windows, and its tests pass in WSL (Ubuntu 26.04); no
 Claude Code run has been made on Linux, and macOS stays documented as untested.
 
-**Enforcement, said plainly.** The standard's invariants I1 to I8 are meant to be held by the guards. The guards
-exist and are armed nowhere yet, so none of them is enforced today. And once the guards are live, they stop drift
-and accidents; they are not a security boundary (STANDARD §2).
+**Enforcement, said plainly.** The standard's invariants I1 to I8 are meant to be held by the guards. In this
+repository the guards are armed since 2026-12-12, so I1 to I4, I6 and I8 hold at the strength the standard's table
+gives each: the file tools, the Agent tool and messages are enforced, and shell commands get a drift guard that
+reads the command's text. I5 rests on the merge tool, which has not run a merge yet; the standard calls that a
+drift guard. I7 is policy only. In any other project none of them is enforced until that project's guards
+are installed and live-tested. And armed guards stop drift and accidents; they are not a security boundary
+(STANDARD §2).
 
 **The harness behaviours all of this rests on** are in `docs/harness-facts.md`, each with its source, and with a list
 of the questions still open.
@@ -181,7 +186,7 @@ docs/                        the architecture docs, kept by the Architect
   merge-tool.md              the merge tool: its conditions, every refusal, the record formats
   standard-vs-readme.md      where the standard and the README disagree, for the CEO to decide
   architect-findings.md      the Architect's findings, for the CTO to rank
-  migrating-to-atrio.md      the rename to ATRIO: what changes, how to move over and how to go back (planned)
+  migrating-to-atrio.md      the rename to ATRIO: what changed, how to move over and how to go back
   consults/                  the Architect's recorded advice, one file per consult
 board/                       the working record of this repository's own trio
   BACKLOG.md                 the one backlog, ranked by the CTO
@@ -192,7 +197,8 @@ board/                       the working record of this repository's own trio
 .claude/                     this repository's own trio, in the shape of STANDARD §12
   skills/                    the three role skills and their hand-over skills
   agents/                    the worker and reviewer definitions
-  atrio.json                 path classes and write allowlists, for the guards
+  atrio.json                 path classes and write allowlists, for the guards and the merge tool
+  settings.json              the hook that runs the sub-agent guard on every tool call
   roleopt.json               the roles the gauge watches
   atrio/PROFILE.md           the project profile: stack, commands, merge road, hard rules
 CLAUDE.md                    what every session in this repository reads first

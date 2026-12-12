@@ -1,9 +1,10 @@
 # The guards
 
-`tools/atrio_guard.py` holds the invariants of STANDARD section 2 at the tool-call boundary. It is built and tested; it
-is **not armed** in this repository until the governing patch that arms it is applied in the CEO's governance window,
-at the cut-over to ATRIO (`docs/migrating-to-atrio.md`), and no document calls it live before its live tests have
-passed there. The design record is `docs/consults/ceo-trio-20261211-1-3.md` section 5.
+`tools/atrio_guard.py` holds the invariants of STANDARD section 2 at the tool-call boundary. It is built and tested,
+and **armed in this repository since 2026-12-12** (`393f487`): the governing patch that arms it was applied in the
+CEO's governance window at the cut-over to ATRIO (`docs/migrating-to-atrio.md`), and its live tests passed there
+(`board/briefs/ceo-trio-20261211-4/cutover-record.md`; "At the cut-over" below). It is armed in no other project.
+The design record is `docs/consults/ceo-trio-20261211-1-3.md` section 5.
 
 Guards stop drift and accidents, not a determined agent, and are never a security boundary. The bar a review judges
 them against is `board/decisions/2026-12-11-guard-review-bar.md`.
@@ -94,14 +95,15 @@ config refuses; there is no default config.
   sets either option should not rely on this rule.
 - A push run through another program is read when `timeout`, `stdbuf`, `nice`, `winpty`, `time`, `env NAME=value` or
   `sudo` stands in front, and when a `git` word is followed by a `push` word after any other program (`xargs git
-  push`). It is not recognised through `env -i`, `eval`, `iex` or `Invoke-Expression`, `Start-Process`, or a
-  variable that holds the program.
+  push`, `env -i git push`, `eval git push`, also with the push in quotes after `eval`; tested on 2026-12-12). It is
+  not recognised through `iex` or `Invoke-Expression`, `Start-Process`, or a variable that holds the program.
 - The merge tool is not flagged when it is run through `cmd /c python tools/merge.py` or `"$PY" -m merge`, and an
   editor named by a variable (`$EDITOR tools/merge.py`) is refused as if it ran the tool. A heredoc's body is scanned
   as commands, so a merge line inside a heredoc is flagged.
-- A reviewer is refused `git merge` and not the merge tool or `gh pr merge`: those two are refused only for an entry
-  with `no_merge`, and the reviewer's entry in `.claude/atrio.json` has none today. Adding it is a config change, so it
-  belongs to lane D's patch. Lane A3's review noted it:
+- A reviewer is refused the merge tool and `gh pr merge` only when its config entry has `no_merge`; `git merge` is
+  refused either way. This repository's entry has it since the governing patch of 2026-12-12, and all three are
+  refused here (tested that day against the config on `main`). A project whose reviewer entry lacks `no_merge`
+  leaves the first two open. Lane A3's review noted it:
   `board/reviews/issue-ceo-trio-20261211-1-guard-fixes-45770636.md`.
 - Under `claude --agent` (backlog item 6) a role window might carry an `agent_type` and be treated as an unnamed
   sub-agent type; untested.
@@ -268,8 +270,13 @@ call.
 | D4 | inside, after the repair | the same two writes as D1 | written and refused, as in D1 |
 
 So the first road works from a locked project back to working guards. The second road was not needed in the drill;
-its one test is run 3. The drill's own record is the cut-over runbook of the rename, which is on its branch under
-review and not merged yet.
+its one test is run 3. The drill's own record is the cut-over runbook of the rename, which is not on `main` yet.
+
+**Again at the cut-over,** on 2026-12-12 with Claude Code 2.1.346, under the armed ATRIO names: steps D1 to D3 were
+repeated as runs R1 to R3, headless, in a throwaway clone of `main` at `393f487`. The worker's governing write was
+refused, the broken guard blocked a main-window call and its error quoted the syntax error, and one copy from a
+session one folder up repaired it with no hook running. The record is
+`board/briefs/ceo-trio-20261211-4/cutover-record.md`.
 
 **Not tested:**
 - the repair as steps 2 to 4 write it, a `git -C <project>` revert and a push: the drill repaired by copying one
@@ -281,10 +288,15 @@ review and not merged yet.
   running session);
 - a skill's own frontmatter hooks under the local line.
 
-**What keeps it from happening.** A check in the merge tool that the guard's script starts on the merge result is
-planned (backlog item 18); it is not built.
+**What keeps it from happening.** The merge tool proves, on each merge result and before the suite, that the guard's
+script starts and answers (`docs/merge-tool.md`, "The guard must start"; backlog item 18). It is built and
+unit-tested; no merge has gone through the tool yet. It covers a change that arrives by a merge. A change made
+directly in the main checkout, or a missing interpreter variable, is not covered by it.
 
 ## Live test record
+
+This record keeps the names of its day: `TRIO_PY`, `.claude/trio.json`, `ceo-trio-worker` and `/ceo-trio-cto` are
+today's `ATRIO_PY`, `.claude/atrio.json`, `atrio-worker` and `/atrio-cto`.
 
 Run on 2026-12-11 with Claude Code 2.1.345 on Windows 11, in a fixture project outside the repository (its own copy of
 the guard and config, hand-written seat files, role skills with frontmatter hooks, `TRIO_PY` in untracked settings),
@@ -320,4 +332,21 @@ A run's cost covers every test listed against it. The run letters are the fixtur
 later rules (an unnamed agent type, the reviewer's added git commands) are unit-tested only; no live run was repeated.
 
 Findings to carry: a skill's frontmatter hooks did not apply inside the sub-agent (7). Not covered: a re-arm after
-compaction, and the boot self-test in this repository (lane D).
+compaction, and the boot self-test in this repository (lane D; it has run since, below).
+
+### At the cut-over
+
+On 2026-12-12, with Claude Code 2.1.346, the guards were armed in this repository and tested under the ATRIO names.
+The record, with each run's cost, is `board/briefs/ceo-trio-20261211-4/cutover-record.md`.
+
+- **Headless, in a throwaway clone of `main` at `393f487`:** the lock-out runs R1 to R3 ("Locked out"), and one boot
+  of each role command (B1 to B3). Each boot's test write under `.claude/` was refused with a reason naming the
+  governing path, and its seat file named the run's session at generation 1. These boots were narrowed to the
+  refused write, the state file and the seat file.
+- **In the real role windows,** interactive, the same day: each of the three roles typed its command and tested its
+  guard at boot. The Architect's window saw its Write under `.claude/` refused with the reason "is a governing path:
+  it changes only in an /atrio window the CEO opens (I6)", with its seat file naming its session at generation 1.
+  The CTO's and the TL's boots report the same check as passed (the CTO's in its state commit `86af115`).
+
+Still not covered: a re-arm after a compaction, the guard's hook in a window that was open before the patch, and
+Linux.

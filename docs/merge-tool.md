@@ -4,19 +4,20 @@
 exact head. It is the standard-library implementation of §6's "merge tool", for a repository with no pull-request
 host and no CI.
 
-**Status: merged on 2026-12-11 (`009c578`) and not in use yet; the tool enforces that itself.** Until the governing
-patch that adds the patterns below is applied to `.claude/atrio.json`, merges stay on the interim road in
-`.claude/atrio/PROFILE.md`. That patch is lane D's content; since the CEO's ruling
-`board/decisions/2026-12-11-rename-before-arming.md` it is applied once, with the rename's governing changes, at the
-cut-over to ATRIO. The tool refuses to run unless the config on `origin/main` lists these patterns (one constant,
-`REQUIRED_PATTERNS` in `tools/merge.py`):
+**Status: merged on 2026-12-11 (`009c578`); the merge road of this repository since 2026-12-12; no merge has gone
+through it yet.** The tool refuses to run unless the config on `origin/main` lists the patterns below (one constant,
+`REQUIRED_PATTERNS` in `tools/merge.py`). The governing patch applied at the cut-over to ATRIO (`393f487`,
+`board/briefs/ceo-trio-20261211-4/cutover-record.md`) added them to `.claude/atrio.json`, and the tool's own gate
+finds none missing on `main` (checked on 2026-12-12 by calling its functions on the config). The last merge before
+that, the rename, went by the interim road that `.claude/atrio/PROFILE.md` still describes for a config without the
+patterns. The first merge through the tool will be its first run outside its tests.
 
 - governing: `**/.claude/**`, `**/.mcp.json`, `**/.worktreeinclude`, `**/.gitattributes`;
 - CEO-gated: `**/CLAUDE.md`, `**/CLAUDE.local.md`, `**/AGENTS.md`.
 
-The reason: Claude Code reads instruction and configuration files below the top level. Today's config lists only the
-top-level ones, so `docs/CLAUDE.md` or `docs/.claude/x` would class as docs and merge with no review. The patch adds
-these patterns. The tool's tests run under a config with them and show a nested `CLAUDE.md`, `CLAUDE.local.md` or
+The reason: Claude Code reads instruction and configuration files below the top level. A config that lists only the
+top-level ones lets `docs/CLAUDE.md` or `docs/.claude/x` class as docs and merge with no review. The tool's tests run
+under a config with the patterns and show a nested `CLAUDE.md`, `CLAUDE.local.md` or
 `AGENTS.md` refused without a go, and a nested `.claude/` file, `.mcp.json`, `.worktreeinclude` or `.gitattributes`
 always refused. The CEO has ruled on the list (`board/decisions/2026-12-11-instruction-files.md`, and
 `2026-12-11-gitattributes-governing.md` for `**/.gitattributes`); the tool requires all seven patterns.
@@ -225,6 +226,7 @@ instruction files at any depth and in any case), the tool refuses the merge when
 
 - is not strict UTF-8 (a file that does not decode, binary or not, cannot be read as text; an instruction file that is
   not UTF-8 is already reported by the instruction-file check), or
+- has an index entry that is not a blob, so there is no text to check, or
 - holds any character outside the allowed set: printable ASCII U+0020 to U+007E, TAB, LF, CR directly before LF (so
   CRLF files pass; a lone CR can overwrite a line on a terminal), and `§` U+00A7, `…` U+2026, `≠` U+2260 and
   `→` U+2192. Everything else is refused, including NUL, ESC, DEL, the byte-order mark, an em dash, an accented
@@ -258,8 +260,9 @@ these forms: `"$CLAUDE_PROJECT_DIR/x.py"`, `"$CLAUDE_PROJECT_DIR"/x.py` (the doc
 and a path relative to the project (`x.py`, `./x.py`). Any other form that names a `.py` (an absolute path, another
 variable, `~`, `..`, a command that does not parse) refuses the merge, and so does a named script the result does not
 have: the tool never falls back silently to a guess. A script followed by `role` or `subagent` is a guard and is probed,
-so the rename needs no edit to the tool (the hook then names `tools/atrio_guard.py`). With no settings file, or none
-naming a guard (not armed yet), the constant `GUARD_ENTRY` in `tools/merge.py` (`tools/atrio_guard.py` today) stands in.
+so the rename needed no edit to the tool. This repository's settings file names `tools/atrio_guard.py subagent`, and
+the tool reads exactly that script from it (checked on 2026-12-12). With no settings file, or none naming a guard (a
+project whose guard is not armed), the constant `GUARD_ENTRY` in `tools/merge.py` (`tools/atrio_guard.py`) stands in.
 A settings file that is not JSON refuses the merge. So does a hook command that names `role` or `subagent` but yields no
 guard script the tool can read (a `-m` module form, an option), a `$` inside single quotes, and a `.py` that is not a
 word of its own (inside a quoted `-c` program, or after a `#`: no comments are read).
@@ -274,11 +277,18 @@ word of its own (inside a quoted `-c` program, or after a `#`: no comments are r
 - When the config's `write_allowlist` has a role that holds a seat (cto, architect or tl), a seat file is written in
   the probe and two Writes go to the `role` entry for that role: one outside the project and one to a path on the
   role's allowlist. Both must pass, so the role entry runs past the seat check, the class check and the allowlist.
+  One role is probed, the first by name: with this repository's config that is `atrio-architect`, and the allowlisted
+  path is its state file. The second Write is skipped when the role's allowlist yields no path that is neither
+  governing nor CEO-gated.
 - A Write for an unknown role to the `role` entry, which must answer with a well-formed PreToolUse deny and exit 0.
 
 An allowed call is exit 0 with nothing on standard output and nothing on standard error, within `GUARD_TIMEOUT`
 (30 s). A missing script, a syntax error in the guard or in `tools/atrio_paths.py`, a crash, a deny where an allow is
 expected, noise or a time-out refuses the merge. This runs before the suite.
+
+A named limit: the probe runs the guard with the tool's own interpreter, not with the one the hook command names
+through its variable. A missing or wrong interpreter variable in a machine's untracked settings still locks that
+machine's windows, and no merge can show it (`docs/atrio-guard.md`, "Locked out").
 
 ## The tested tree
 
