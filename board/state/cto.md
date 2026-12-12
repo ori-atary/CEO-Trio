@@ -69,8 +69,10 @@ folder still holds one file recreated at 04:09 (a Git app's config), harmless; s
   `-2/cto/9`.
 - **Lane T stopped** (`/tl/30`): round 2 FAIL at c6bf79fa, two lock-out Must-fixes left. The TL is challenging options
   A (round 3), B (allowlist of canonical hook text, its lean), C (SKILL.md with no hook, check parked) with the
-  Architect (`/tl/29`); options and the Architect's view come to me before any work. My lean: B (close the class,
-  not the form), decided on their page.
+  Architect (`/tl/29`). **Ruled C** (`-2/cto/9`, 06:45, d2ae2b0; both recommended it, consult `-2-29`): SKILL.md
+  lands without hooks, the check parked at c6bf79fa, B goes into item 24's brief. Estimate $38, alarm $42. When the
+  TL names the reviewed head: ask the CEO for the go on `skills/atrio/SKILL.md` bound to it, and record it in
+  `board/decisions/` before clearing the merge. Next: `-2/cto/10`.
 - **For the CEO's morning summary (keep to 3 decisions, merge the rest):** the M1 `/atrio` window, which also writes
   the VS Code panel's machine settings (`2026-12-12-vscode-panel-roles.md`: bypass in the panel, the Architect
   first); lane T's go on `skills/atrio/SKILL.md`; the live sitting for P and V; item 24's road: the Architect's
