@@ -12,6 +12,8 @@ relying on one.
 - **Rows marked "read 2026-12-12 by the CTO"** are about the VS Code extension's panel. The CTO read them through
   the docs search for `board/decisions/2026-12-12-vscode-panel-roles.md`, so they are paraphrases too, and none is
   tested: no role window has run in the panel yet.
+- **Rows marked "plugin docs, read 2026-12-12"** were read through the docs agent for finding A12
+  (`docs/architect-findings.md`): paraphrases again, none tested, and the hooks page was cut short in that read.
 - **"docs" rows** name the page and section of the Claude Code documentation. Rows marked "read 2026-12-11" were read
   that day through a fetch that extracts page text, so their wording here is a paraphrase, not a quotation.
 
@@ -117,6 +119,12 @@ relying on one.
 | A settings file's `env` block reaches the VS Code extension | docs (VS Code, "Use third-party providers"), read 2026-12-12 by the CTO; not tested |
 | In the VS Code panel, running without permission prompts needs the VS Code setting `allowDangerouslySkipPermissions`, and the panel's first permission mode comes from `claudeCode.initialPermissionMode`. The docs describe the first for sandboxes | docs (VS Code settings; permission modes), read 2026-12-12 by the CTO; not tested |
 | Hooks run in "IDE extensions"; the docs do not name the panel. Some commands work only in the terminal | docs (hooks; VS Code settings, "VS Code extension vs. Claude Code CLI"), read 2026-12-12 by the CTO; not tested |
+| A plugin can ship hooks, in `hooks/hooks.json` at its root and in the format of settings hooks, with the scripts they run. `${CLAUDE_PLUGIN_ROOT}` names the installed version's folder and changes on an update. A plugin's hook command also gets `CLAUDE_PROJECT_DIR` | plugin docs, read 2026-12-12 (manifest reference, "Standard layout" and "Environment variables"; components, "Hooks"); not tested |
+| A plugin's hooks run inside sub-agents, with `agent_id` and `agent_type` in the input, and take `matcher`, `shell`, `timeout` and `onFailure` like settings hooks | plugin docs, read 2026-12-12 (hooks, "Hook locations" and "Command hook fields"); not tested |
+| A project's committed settings can enable a plugin for that project (`enabledPlugins`), but each person still installs it. Enabled and not installed, it does not load: its hooks are absent, with a line in the `/plugin` error list and no prompt. A user's local settings can switch it off, and only managed settings force it on. A project-scope plugin loads only after the workspace trust check, which a `-p` run does not pass by itself | plugin docs, read 2026-12-12 (loading, "Find where a plugin is enabled", "Enabled in project settings but not installed", "Trust check and component limits for repository plugins"; organisation controls, "Control matrix"); not tested |
+| A marketplace plugin is copied into a versioned cache folder under the config folder. A `version` in its manifest keeps users on the cached copy until the author changes it; without one, each commit is a new version. Auto-update is on by default for official marketplaces and off for others; a new version loads at the next launch or on `/reload-plugins` | plugin docs, read 2026-12-12 (loading, "Find plugins on disk", "Versions and updates", "When auto-update runs"); not tested. Pinning a plugin to a commit is on the marketplace reference page, which was not read |
+| A plugin's `bin/` folder is on the Bash tool's path while the plugin is enabled. The plugin's variables are not in the environment of commands run through the Bash tool | plugin docs, read 2026-12-12 (manifest reference, "Standard layout" and "Environment variables"; components, "Executables"); not tested |
+| A plugin's skill is invoked as `/<plugin>:<skill>`; the short name also works unless another command has it. A plugin's skill takes every frontmatter field, `hooks` and `disable-model-invocation` included | plugin docs, read 2026-12-12 (skills, "How a skill gets its command name" and "Frontmatter reference"); not tested |
 
 ## Not documented, so not relied on until tested
 

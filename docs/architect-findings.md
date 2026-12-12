@@ -202,3 +202,48 @@ script locks every window of that project at once (A9), at the moment of setup. 
 
    I recommend the first: a project's guard should change only by a governing act in that project. Not examined:
    whether backlog item 20 (distribution as a plugin) offers a third road; the plugin docs were not read for this.
+
+- **2026-12-12.** Ruled by the CTO (`ceo-trio-20261211-2/cto/6`, in that brief's last section): step 1 is lane T's;
+  step 2 is backlog item 24, P0, gating M2, and its road is the CEO's decision.
+- **2026-12-12, the third road, asked by the CTO (`-2/cto/7`): a Claude Code plugin carries the scripts.** The
+  plugin docs were read that day through the docs agent, so what follows is paraphrase, and none of it is tested
+  here. The facts are rows in `docs/harness-facts.md`, each with its page and section.
+
+  **What a plugin can do.** It can ship PreToolUse hooks and the scripts they run, and its hooks fire inside
+  sub-agents with the same fields the guard reads today. It can put a tool on the session shell's path, which
+  would serve the merge tool. One install would bring skills, hooks and tools to a stranger's machine.
+
+  **What decides it: the plugin's hook exists only where the plugin is loaded.** A project can name the plugin in
+  its tracked settings, but each person still installs it. Where it is not installed, or a user has switched it
+  off in local settings, or the workspace is not yet trusted, the plugin does not load and its hooks are absent.
+  The session then runs with no guard and no sign of it in the window. Only an organisation's managed settings can
+  force a plugin on. Today's guard fails the other way: the hook is in the project's tracked settings, so a
+  missing script stops every call, loudly. The standard says guards stop drift and accidents (§2); a guard that is
+  silently absent is the accident.
+
+  Two more points against the plugin as the guard's home:
+  - an update replaces the hook's script in every project on the machine with no act in any of them, as on the
+    second road. The author can pin a version in the plugin's manifest; a pin set by the project was not found;
+  - the role guard and the merge tool's guard probe both rest on a script the project's own files name. Under a
+    plugin, each role skill's hook and the probe would have to be designed again.
+
+  | Question | A tracked copy in the project | The installed checkout | A plugin |
+  |---|---|---|---|
+  | A session where the guard is missing | every call refused | every call refused | runs unguarded, silently |
+  | What changes a project's guard | a governing act in that project | a pull on the machine | a plugin update on the machine |
+  | What the merge tool's probe does | reads the copy, like any guard | refuses: the hook names a path outside the project | finds no script in the result's settings, and refuses when its fixed path is absent too |
+  | What a stranger does | install, then `/atrio` | install, then `/atrio` | install the plugin, then `/atrio` |
+
+  **The recommendation stands, and is now sharper: the plugin is the carrier, not the home.** These are two
+  questions. How the files reach a machine is distribution: a plugin is a good answer and backlog item 20 wants it
+  anyway. How a project's guard is armed is governance: `/atrio`, in the CEO's window, copies the scripts from
+  wherever they were installed into a governing-class place in the project, records the commit they came from,
+  and writes the tracked hook that names the copy. The guard stays fail-closed, and it changes only by a governing
+  act in that project. So the first road for the mechanism, with either the installer or a plugin delivering the
+  source.
+
+  **To settle before building,** each by a docs read or a small test: whether a plugin's skill can find the
+  plugin's other files to copy from (the plugin-root variable is not in the session shell's environment, by the
+  docs); the marketplace page on pinning a plugin to a commit, which was not read; whether a typed `/atrio` still
+  works as a short name once the skill is `plugin:skill`; and where a governing-class copy should sit so that
+  nothing the project ships includes it.

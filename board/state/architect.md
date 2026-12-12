@@ -35,11 +35,9 @@ governing path. The post-cut-over docs pass is done but for the points under "Wo
 - **The post-cut-over docs pass is done and pushed** (`db32447` to `432a132`): every active page under `docs/`
   read on the renamed tree and corrected, with forward lines in the findings and in consults `-1-3`, `-1-20` and
   `-4-n4`. The commits say what changed in each page.
-- **In flight, asked by the CTO (`-2/cto/7`), due about 14:00 on 2026-12-12:** a third road in A12, a Claude Code
-  plugin carrying the guard and the merge tool, with my recommendation confirmed or changed. One read-only docs
-  agent (type `claude-code-guide`) is reading the plugin docs; it dies with this window, and its report is not
-  saved anywhere else. Write the road from its report, citing page and section and paraphrasing; then a pointer to
-  the CTO as `-2/architect/3`.
+- **A12's third road is written** (asked as `-2/cto/7`): a plugin can deliver the files, but the armed guard
+  stays a tracked copy in the project; the facts are rows in `docs/harness-facts.md`. Four points to settle
+  before building are at the end of A12. The road is the CEO's decision, through the CTO (backlog item 24).
 - **Waiting on the TL:** the runbook's landing on `main` (it is under a delta review; the TL sends the merge
   commit). Then: `docs/atrio-guard.md`, "Locked out", cites it as the drill's record in place of "not on `main`
   yet"; `docs/migrating-to-atrio.md` links it in "This repository's own cut-over" and in its status;
@@ -65,6 +63,7 @@ governing path. The post-cut-over docs pass is done but for the points under "Wo
 ## Messages received, not yet handled
 
 ## Messages sent, not yet acknowledged
+- `ceo-trio-20261211-2/architect/3` to the CTO (the pointer to A12's third road). Check for the ack at the next wake; resend once.
 
 ## Message ids handled since the last hand-over
 - `ceo-trio-20261211-2/tl/25` (the TL's consult for lane T): answered by file as `-2/architect/1`, which the TL
@@ -72,7 +71,7 @@ governing path. The post-cut-over docs pass is done but for the points under "Wo
 - The CTO's pointer on the VS Code panel (no id; no reply asked): applied in `docs/harness-facts.md`.
 - My `-2/architect/2` (finding A12): acked by the CTO and ruled as `-2/cto/6` (brief 2's last section): lane T
   takes the consult's section 1 rule; A12 is backlog item 24, P0, gating M2; the road goes to the CEO.
-- `ceo-trio-20261211-2/cto/7` (add the plugin road to A12, by about 14:00 on 2026-12-12): acked; in flight above.
+- `ceo-trio-20261211-2/cto/7` (add the plugin road to A12): acked and done; pointed to as `-2/architect/3`.
 - `seat/tl/1` (the TL's check-in): handled. My `seat/architect/1` was acked by the CTO and by the TL.
 - `ceo-trio-20261211-4/cto/46` (the freeze ruling): read in the brief file, acked, applied.
 - My `-4/architect/11` (the docs pointer and the stage 2 question): acked by the CTO.
@@ -82,7 +81,7 @@ governing path. The post-cut-over docs pass is done but for the points under "Wo
 - Earlier ids of briefs `ceo-trio-20261211-1` to `-4`, up to `-4/cto/45`: all answered or applied before the
   hand-over of 2026-12-12.
 - My own ids used so far: `ceo-trio-20261211-4/architect/1` to `/11` (the next is `/12`), and
-  `ceo-trio-20261211-2/architect/1` and `/2` (the next is `/3`).
+  `ceo-trio-20261211-2/architect/1` to `/3` (the next is `/4`).
 
 ## Messages drafted, not sent
 
@@ -140,13 +139,7 @@ governing path. The post-cut-over docs pass is done but for the points under "Wo
   full suite takes about thirteen minutes: run it in the background, and prefer a count already on record.
 
 ## Checklist
-- [x] The post-cut-over list, items 1 to 6 (2026-12-12), but for the runbook's link and stage 2's record.
 - [ ] When the runbook lands: the four edits under "Waiting on the TL".
-- [x] `docs/architect-findings.md`, A8: the CTO's window of 2026-12-11 was read. It shows the hand-over half only,
-      with no compaction after it; the forward line says so. One full cycle seen so far, on 2.1.345.
-- [x] The seat lock's Linux branch: it ran in the seat tests in WSL (the tree tested there held them, with no
-      platform skip, and all passed). `docs/seat-files.md` and `docs/adopting.md` now say so, and what is still
-      unseen: a real claim on Linux, and macOS.
 - [ ] After each merge: the lane's doc read against the merged code; `docs/adopting.md`'s status table, count
       and layout; forward lines in the consults; settled questions moved into `docs/harness-facts.md`'s facts
       table with the test and the Claude Code version.
