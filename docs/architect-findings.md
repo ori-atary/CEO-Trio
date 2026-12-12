@@ -85,6 +85,14 @@ standard says. Two things to keep in mind:
   ends a piece of work in that stretch should still write it to its state file.
 - **It is one run, in one window.** The count for the day is eight compactions: seven idle ones and this one.
 
+**2026-12-12: read for a second full run; there is none yet.** The three role windows of 2026-12-11 were read again
+from their transcripts, to the moment each retired at the cut-over. A second window did reach the line that
+evening: it invoked its old-to-new skill and marked itself handed over 34 seconds later. No compaction followed in
+the four and a half hours before it retired, so that run shows the hand-over half only. The count stands: the whole
+cycle has been seen once in this repository's own windows, on Claude Code 2.1.345, and not yet on 2.1.346. Two
+fixture runs of the persistence lane show the same order of steps; they are that lane's to record when its live
+results come.
+
 ## A9 (2026-12-11): an armed guard can lock the whole project, and no page says how to get back in
 
 **Found while answering consult `ceo-trio-20261211-4/cto/1`; it is not about the rename only.**

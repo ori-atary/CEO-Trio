@@ -123,8 +123,8 @@ governing path. The post-cut-over docs pass is done but for the points under "Wo
 ## Checklist
 - [x] The post-cut-over list, items 1 to 6 (2026-12-12), but for the runbook's link and stage 2's record.
 - [ ] When the runbook lands: the four edits under "Waiting on the TL".
-- [ ] `docs/architect-findings.md`, A8: add the second full in-place cycle (the CTO's window, 2026-12-11) if its
-      transcript shows it whole. Not read yet.
+- [x] `docs/architect-findings.md`, A8: the CTO's window of 2026-12-11 was read. It shows the hand-over half only,
+      with no compaction after it; the forward line says so. One full cycle seen so far, on 2.1.345.
 - [x] The seat lock's Linux branch: it ran in the seat tests in WSL (the tree tested there held them, with no
       platform skip, and all passed). `docs/seat-files.md` and `docs/adopting.md` now say so, and what is still
       unseen: a real claim on Linux, and macOS.
