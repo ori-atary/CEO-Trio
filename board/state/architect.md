@@ -87,8 +87,20 @@ name a file outside the repository by a placeholder, never a machine path.
   5. `docs/migrating-to-atrio.md`: read against the runbook once it is on `main` (it is not under `docs/` at
      the frozen head), link it, say that the governance window is reopened after it writes the interpreter
      variable, lift "planned"; cite the runbook's drill from the guard doc's "Locked out";
-  6. `docs/harness-facts.md`: the fixture run's results on the four open hook questions; which of `/atrio`,
-     `/reload-skills` or a fresh window worked at the cut-over; lane P's live results.
+  6. `docs/harness-facts.md`: which of `/atrio`, `/reload-skills` or a fresh window worked at the cut-over; lane
+     P's live results; and the TL's fixture run, **received 2026-12-12, to be written as rows** (live test on
+     Claude Code 2.1.346, Sonnet, headless, scratch fixtures; the fixtures are in the TL's scratch, not public):
+     a. a skill's frontmatter hook with the matcher
+        `Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell|Agent|Task|SendMessage` fires on Bash and Write and
+        not on Read, for a skill invoked through the Skill tool (settles open question 1 for those two names;
+        the undocumented names themselves and case were not tried);
+     b. a frontmatter hook whose command cannot start, with `onFailure: block`, blocks the call; the error says
+        "failed; blocking because onFailure is block" (settles `onFailure` in frontmatter; not `shell`, `timeout`);
+     c. a mid-session `env` edit in the local settings file reaches the Bash tool on its next call, but hooks
+        (settings and skill hooks alike) one call later: the next hook still saw the old value. This is why the
+        runbook reopens the governance window after it writes the interpreter variable;
+     d. the guard at `1af90b95`, armed through the settings file with matcher `*`, refused a worker's Write and
+        its Bash redirect into `.claude/`, and allowed a commit carrying the "Co-Authored-By: Claude" trailer.
 - The rename branch's 12 review lines (`issue/ceo-trio-20261211-4-rename`, read as `git diff -M 57f7def 4aa0fbb`;
   the TL's read-only ask): all 12 are right, none names the old generation on purpose. Two in docs (an example
   destination called `old`; a seat file's `generation` counter), one in the standard (the same counter), one
@@ -125,6 +137,7 @@ name a file outside the repository by a placeholder, never a machine path.
   `/7` (the hook rows and a test before arming): all acked by the TL.
 - The TL's note that lane N6-fix closes the rename limit: answered (the branch must be rebased over `cdbc365`).
 - The freeze notices from the TL (`-4/tl/43`) and the CTO: applied; neither asked for a reply.
+- The TL's ask on the 12 review lines: answered as `/architect/10`. The TL's fixture-run facts: held above.
 - The CTO's check-in and its rulings on A1 to A3 (no ids; not consequential messages).
 
 ## Messages drafted, not sent
