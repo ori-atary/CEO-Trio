@@ -130,12 +130,12 @@ def test_config_present_and_absent(project, capsys):
 
 
 def test_the_settings_hook_present_and_absent(project, capsys):
-    assert line(run(project, capsys)[1], "hook naming the sub-agent guard").endswith("present")
+    assert line(run(project, capsys)[1], "hook (matcher *) naming the sub-agent guard").endswith("present")
     (project / ".claude" / "settings.json").write_text("{}", encoding="utf-8")
     code, out = run(project, capsys)
-    assert code == 1 and line(out, "hook naming the sub-agent guard").startswith("FAIL")
+    assert code == 1 and line(out, "hook (matcher *) naming the sub-agent guard").startswith("FAIL")
     (project / ".claude" / "settings.json").write_text("not json", encoding="utf-8")
-    assert line(run(project, capsys)[1], "hook naming the sub-agent guard").endswith("absent")
+    assert line(run(project, capsys)[1], "hook (matcher *) naming the sub-agent guard").startswith("FAIL")
 
 
 def test_the_guard_script_present_and_absent(project, capsys):
@@ -200,17 +200,17 @@ def test_a_config_without_the_reviewer_or_worker_entry_fails_those_lines(project
     put(project, ".claude/atrio.json", json.dumps(config))
     code, out = run(project, capsys)
     assert code == 1
-    assert line(out, "atrio-worker: a governing write").startswith("FAIL")
-    assert line(out, "atrio-reviewer: a write inside").startswith("FAIL")
-    assert line(out, "atrio-reviewer entry with its three fields").endswith("absent")
+    assert line(out, "sub-agent of the named type: a governing write").startswith("FAIL")
+    assert line(out, "sub-agent of the named type: a write inside").startswith("FAIL")
+    assert line(out, "the reviewer's entry with its three fields").endswith("absent")
 
 
 def test_the_reviewer_entry_needs_all_three_fields(project, capsys):
-    assert line(run(project, capsys)[1], "atrio-reviewer entry").endswith("present")
+    assert line(run(project, capsys)[1], "the reviewer's entry").endswith("present")
     config = json.loads(json.dumps(CONFIG))
     del config["sub_agents"]["atrio-reviewer"]["no_merge"]
     put(project, ".claude/atrio.json", json.dumps(config))
-    assert line(run(project, capsys)[1], "atrio-reviewer entry").startswith("FAIL")
+    assert line(run(project, capsys)[1], "the reviewer's entry").startswith("FAIL")
 
 
 def test_a_role_skill_hook_present_and_absent(project, capsys):
@@ -281,14 +281,14 @@ def test_no_banned_word_can_be_printed(project, capsys, monkeypatch):
     for out in outputs:
         assert not banned.search(out), out
     # and the Report refuses a line that would carry one
-    with pytest.raises(AssertionError):
+    with pytest.raises(ValueError):
         ck.Report().add("the hook is active", ck.PRESENT, True)
 
 
 def test_the_words_are_the_fixed_vocabulary():
     assert set(ck.WORDS) == {"present", "absent", "starts", "does not start", "answers as configured",
                              "did not answer as configured", "refused the probe", "did not refuse the probe"}
-    with pytest.raises(AssertionError):
+    with pytest.raises(ValueError):
         ck.Report().add("x", "verified", True)
 
 
@@ -301,6 +301,121 @@ def test_it_never_starts_claude_and_never_uses_the_network():
             first = node.args[0] if node.args else None
             if isinstance(first, ast.List) and first.elts and isinstance(first.elts[0], ast.Constant):
                 assert first.elts[0].value == "git"  # the only program it names; the guard goes through merge.run_guard_call
+
+
+# ------------------------------------------------------------------------ the second round: review of 7b3b7da
+
+def rename_guard(project, new_rel):
+    """Move the guard script to `new_rel` and point every hook at it."""
+    old = project / "tools" / "atrio_guard.py"
+    put(project, new_rel, old.read_text(encoding="utf-8"))
+    old.unlink()
+    for path in [project / ".claude" / "settings.json"] + list((project / ".claude" / "skills").glob("*/SKILL.md")):
+        path.write_text(path.read_text(encoding="utf-8").replace("tools/atrio_guard.py", new_rel), encoding="utf-8")
+
+
+def test_a_role_skill_hook_naming_a_missing_or_another_script_fails(project, capsys):
+    text = (project / ".claude" / "skills" / "atrio-tl" / "SKILL.md").read_text(encoding="utf-8")
+    put(project, ".claude/skills/atrio-tl/SKILL.md", text.replace("tools/atrio_guard.py", "tools/gone.py"))
+    code, out = run(project, capsys)
+    assert code == 1 and line(out, "skills/atrio-tl/SKILL.md").startswith("FAIL")
+    assert line(out, "skills/atrio-cto/SKILL.md").startswith("ok")
+    put(project, "tools/other.py", "print(1)\n")  # a script that exists but is not the probed guard
+    put(project, ".claude/skills/atrio-tl/SKILL.md", text.replace("tools/atrio_guard.py", "tools/other.py"))
+    assert line(run(project, capsys)[1], "skills/atrio-tl/SKILL.md").startswith("FAIL")
+
+
+def settings_with(project, hooks):
+    put(project, ".claude/settings.json", json.dumps({"hooks": hooks}))
+
+
+def entry(matcher="*", command=HOOK % "subagent"):
+    return {"matcher": matcher, "hooks": [{"type": "command", "command": command, "shell": "bash",
+                                           "onFailure": "block"}]}
+
+
+def test_the_settings_hook_must_be_pretooluse_with_a_matcher_that_fires(project, capsys):
+    settings_with(project, {"PostToolUse": [entry()]})
+    code, out = run(project, capsys)
+    assert code == 1 and line(out, "hook (matcher *) naming the sub-agent guard").startswith("FAIL")
+    settings_with(project, {"PreToolUse": [entry(matcher="Nothing")]})
+    assert line(run(project, capsys)[1], "hook (matcher *) naming the sub-agent guard").startswith("FAIL")
+    settings_with(project, {"PreToolUse": [entry()]})
+    assert line(run(project, capsys)[1], "hook (matcher *) naming the sub-agent guard").startswith("ok")
+
+
+def test_a_second_settings_hook_naming_a_missing_script_fails_the_line(project, capsys):
+    settings_with(project, {"PreToolUse": [entry(), entry(command='"$ATRIO_PY" -I "$CLAUDE_PROJECT_DIR/tools/gone.py" x')]})
+    code, out = run(project, capsys)
+    assert code == 1
+    assert line(out, "hook (matcher *) naming the sub-agent guard").startswith("FAIL")
+
+
+def test_project_names_are_never_tested_for_banned_words(project, capsys):
+    rename_guard(project, "tools/secure.py")
+    code, out = run(project, capsys)
+    assert code == 0, out
+    assert "guard script tools/secure.py: present" in out
+    # a role whose key holds a banned word
+    config = json.loads(json.dumps(CONFIG))
+    config["write_allowlist"]["active-tl"] = config["write_allowlist"].pop("atrio-tl")
+    put(project, ".claude/atrio.json", json.dumps(config))
+    put(project, ".claude/skills/active-tl/SKILL.md", skill("active-tl").replace("tools/atrio_guard.py", "tools/secure.py"))
+    put(project, ".claude/roleopt.json", json.dumps({"roles": {"atrio-cto": {}, "atrio-architect": {}, "active-tl": {}}}))
+    code, out = run(project, capsys)
+    assert "role active-tl: a governing write: refused the probe" in out, out
+    assert "Traceback" not in out
+
+
+def test_the_worker_and_reviewer_are_found_by_their_fields_not_their_names(project, capsys):
+    config = json.loads(json.dumps(CONFIG))
+    config["sub_agents"] = {"acme-worker": config["sub_agents"]["atrio-worker"],
+                            "acme-reviewer": config["sub_agents"]["atrio-reviewer"]}
+    put(project, ".claude/atrio.json", json.dumps(config))
+    code, out = run(project, capsys)
+    assert code == 0, out
+    assert "sub-agent acme-worker: a governing write: refused the probe" in out
+    assert "sub-agent acme-reviewer: a write inside the repository: refused the probe" in out
+
+
+def test_a_refusal_counts_only_when_the_reason_is_the_guards_own(project, capsys):
+    deny = {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                   "permissionDecisionReason": "some other tool refused"}}
+    real = (project / "tools" / "atrio_guard.py").read_text(encoding="utf-8")
+    # the real guard, with its reason prefix changed: every refusal now has a reason that is not its own
+    (project / "tools" / "atrio_guard.py").write_text(real.replace('"atrio guard: "', '"other tool: "'), encoding="utf-8")
+    assert '"other tool: "' in (project / "tools" / "atrio_guard.py").read_text(encoding="utf-8")
+    code, out = run(project, capsys)
+    assert code == 1
+    for needle in ("a governing write", "a write inside the repository", "a CEO-gated write", "seat: a call"):
+        assert any(l.startswith("FAIL") and needle in l and l.endswith("did not refuse the probe")
+                   for l in out.splitlines()), needle
+    assert deny  # the shape the guard prints, for the reader of this test
+
+
+def test_without_the_merge_tool_the_check_prints_a_line_and_exits_1(tmp_path):
+    lone = tmp_path / "lone"
+    lone.mkdir()
+    for name in ("atrio_check.py", "atrio_paths.py"):
+        (lone / name).write_text((TOOLS / name).read_text(encoding="utf-8"), encoding="utf-8")
+    proc = subprocess.run([sys.executable, "-I", str(lone / "atrio_check.py"), "--project", str(tmp_path)],
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
+    out = proc.stdout.decode("utf-8")
+    assert proc.returncode == 1 and "FAIL  merge tool tools/merge.py: absent" in out and "Traceback" not in proc.stderr.decode()
+    assert out.rstrip().splitlines()[-1].startswith("Not checked:")
+
+
+def test_a_git_check_that_times_out_is_an_absent_ignore_rule(project, capsys, monkeypatch):
+    real = subprocess.run
+
+    def slow(args, *a, **kw):
+        if args[:2] == ["git", "check-ignore"]:
+            raise subprocess.TimeoutExpired(args, 1)
+        return real(args, *a, **kw)
+
+    monkeypatch.setattr(ck.subprocess, "run", slow)
+    code, out = run(project, capsys)
+    assert code == 1 and line(out, "ignore rule for").endswith("absent")
 
 
 def test_the_merge_tools_probe_is_the_one_the_check_uses():

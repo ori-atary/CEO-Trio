@@ -24,7 +24,10 @@ import tempfile
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import atrio_paths  # noqa: E402
-import merge  # noqa: E402
+try:
+    import merge  # noqa: E402
+except ImportError:  # the check reads hooks and runs the probe through the merge tool's functions
+    merge = None
 
 PRESENT, ABSENT = "present", "absent"
 STARTS, NOT_STARTS = "starts", "does not start"
@@ -35,6 +38,9 @@ BANNED = re.compile(r"\b(verified|enforced|active|protected|secure)\b", re.IGNOR
 NOT_CHECKED = ("Not checked: that the harness runs any hook; that a role skill's hook fires; that ATRIO_PY reaches "
                "a hook; that any window is guarded; branch protection; any platform but this one.")
 ROLE_MATCHER = ("Write", "Edit", "MultiEdit", "NotebookEdit", "Bash", "PowerShell", "Agent", "Task", "SendMessage")
+GIT_TIMEOUT = 30
+WORKER_MARK = ("no_write",)  # a worker's entry is found by its fields, never by its name
+REVIEWER_MARK = ("write_only_outside_repo", "no_commit_or_push")
 REVIEWER_FIELDS = ("no_merge", "write_only_outside_repo", "no_commit_or_push")
 PROBE_SESSION = "atrio-check-probe"
 
@@ -44,15 +50,17 @@ class Report:
         self.lines = []
         self.failed = False
 
-    def add(self, what, word, ok, detail=""):
-        assert word in WORDS, word
-        line = "%s  %s: %s%s" % ("ok  " if ok else "FAIL", what, word, " (%s)" % detail if detail else "")
-        assert not BANNED.search(line), line  # a line that claims more than the check shows is a defect, not output
-        self.lines.append(line)
+    def add(self, what, word, ok, detail="", names=(), extra=""):
+        """One line. `what`, `word` and `detail` are the check's own fixed text, and only they are tested for the
+        banned words; `names` (filled into `what`'s %s) and `extra` come from the project and are never tested."""
+        if word not in WORDS or BANNED.search(what) or BANNED.search(detail) or what.count("%s") != len(names):
+            raise ValueError("a check line that claims more than the check shows: %r" % what)
+        self.lines.append("%s  %s: %s%s%s" % ("ok  " if ok else "FAIL", what % tuple(names), word,
+                                             " (%s)" % detail if detail else "", " [%s]" % extra if extra else ""))
         self.failed = self.failed or not ok
 
-    def add_flag(self, what, ok, yes, no, detail=""):
-        self.add(what, yes if ok else no, ok, detail)
+    def add_flag(self, what, ok, yes, no, detail="", names=(), extra=""):
+        self.add(what, yes if ok else no, ok, detail, names, extra)
 
 
 def _read_json(path):
@@ -91,6 +99,14 @@ def _named_commands(commands, entry):
     return found
 
 
+def _find_agent(agents, marks):
+    """The name of the first sub_agents entry (sorted) that holds one of the `marks` fields; None when none does."""
+    for name in sorted(agents):
+        if isinstance(agents[name], dict) and any(mark in agents[name] for mark in marks):
+            return name
+    return None
+
+
 def _concrete(patterns, klass, config):
     """A repository path the config puts in `klass`, built from one of its patterns; None when it has none."""
     for pattern in patterns:
@@ -125,7 +141,15 @@ def _ask(entry, args, call, probe, allowed):
         code, out, err = merge.run_guard_call(entry, args, call, probe, env)
     except subprocess.TimeoutExpired:
         return False
-    return merge.guard_answered(code, out, err, allowed)
+    if not merge.guard_answered(code, out, err, allowed):
+        return False
+    if allowed:
+        return True
+    try:  # a refusal counts only when the guard wrote its own reason
+        reason = json.loads(out)["hookSpecificOutput"]["permissionDecisionReason"]
+    except (ValueError, KeyError, TypeError):
+        return False
+    return isinstance(reason, str) and reason.startswith("atrio guard:")
 
 
 def check(project, scratch):
@@ -152,15 +176,24 @@ def check(project, scratch):
         rep.add(".claude/atrio.json", PRESENT, True)
 
     # -- the sub-agent guard: the settings hook and the script it names
-    try:
-        commands = merge.settings_commands(project)
+    settings = _read_json(os.path.join(claude, "settings.json"))
+    pre = (settings.get("hooks") or {}).get("PreToolUse") if isinstance(settings, dict) and isinstance(
+        settings.get("hooks"), dict) else None
+    commands = [h["command"] for e in (pre if isinstance(pre, list) else []) if isinstance(e, dict)
+                and e.get("matcher") == "*" and isinstance(e.get("hooks"), list)
+                for h in e["hooks"] if isinstance(h, dict) and isinstance(h.get("command"), str)]
+    named = _named_commands(commands, "subagent")
+    try:  # every script any hook in the file names must exist, and the file must be readable
+        merge.guard_entries(project)
+        entries_ok = True
     except merge.Refusal:
-        commands = None
-    named = _named_commands(commands or [], "subagent")
-    rep.add_flag(".claude/settings.json hook naming the sub-agent guard", bool(named), PRESENT, ABSENT)
+        entries_ok = False
+    rep.add_flag(".claude/settings.json PreToolUse hook (matcher *) naming the sub-agent guard",
+                 bool(named) and entries_ok, PRESENT, ABSENT,
+                 "" if entries_ok else "a hook script in the file is missing, or the file cannot be read")
     guard_rel = named[0][0] if named else merge.GUARD_ENTRY
     guard_here = os.path.isfile(os.path.join(project, *guard_rel.split("/")))
-    rep.add_flag("guard script %s" % guard_rel, guard_here, PRESENT, ABSENT)
+    rep.add_flag("guard script %s", guard_here, PRESENT, ABSENT, names=(guard_rel,))
     merge_here = os.path.isfile(os.path.join(project, "tools", "merge.py"))
     rep.add_flag("merge tool tools/merge.py", merge_here, PRESENT, ABSENT)
 
@@ -184,7 +217,7 @@ def check(project, scratch):
             return _ask(entry, args, call, probe, allowed)
 
         harmless = ask(["subagent"], "Bash", {"command": "echo atrio check"}, True)
-        rep.add_flag("guard script", harmless, STARTS, NOT_STARTS, "one harmless call answered")
+        rep.add_flag("guard script", harmless, STARTS, NOT_STARTS, "one harmless call answered" if harmless else "")
         calls = merge.guard_probe_calls(probe, scratch, config)
         for kind, label in (("subagent", "sub-agent entry: the merge tool's probe calls"),
                             ("role", "role entry: the merge tool's probe calls")):
@@ -195,16 +228,18 @@ def check(project, scratch):
         governing = _concrete(config["paths"].get("governing", []), "governing", config)
         gated = _concrete(config["paths"].get("ceo_gated", []), "ceo_gated", config)
         inside = lambda rel: os.path.join(probe, *rel.split("/"))  # noqa: E731
-        probes = [("sub-agent atrio-worker: a governing write", "atrio-worker", governing),
-                  ("sub-agent atrio-reviewer: a write inside the repository", "atrio-reviewer", "atrio-check-probe.md"),
-                  ("sub-agent of an unnamed type: a CEO-gated write", "unnamed-agent-type", gated)]
-        for what, agent, rel in probes:
-            if (agent in agents or agent == "unnamed-agent-type") and rel:
-                refused = ask(["subagent"], "Write", {"file_path": inside(rel), "content": "x\n"}, False, agent=agent)
-                rep.add_flag(what, refused, REFUSED, NOT_REFUSED)
+        worker, reviewer = _find_agent(agents, WORKER_MARK), _find_agent(agents, REVIEWER_MARK)
+        probes = [("sub-agent %s: a governing write", worker, governing, "the config has no entry with no_write"),
+                  ("sub-agent %s: a write inside the repository", reviewer, "atrio-check-probe.md",
+                   "the config has no entry with the reviewer's fields"),
+                  ("sub-agent %s: a CEO-gated write", "of an unnamed type", gated, "the config has no path of that class")]
+        for what, agent, rel, why in probes:
+            if agent and rel:
+                refused = ask(["subagent"], "Write", {"file_path": inside(rel), "content": "x\n"}, False,
+                              agent="unnamed-agent-type" if agent == "of an unnamed type" else agent)
+                rep.add_flag(what, refused, REFUSED, NOT_REFUSED, names=(agent,))
             else:
-                rep.add(what, ABSENT, False, "no such entry in the config" if agent != "unnamed-agent-type"
-                        else "the config has no path of that class")
+                rep.add(what, ABSENT, False, why, names=(agent or "of the named type",))
         # the role guard: the probe seat, then an allowlisted write and a governing write
         roles = sorted(config.get("write_allowlist", {})) if isinstance(config.get("write_allowlist"), dict) else []
         seats = os.path.join(probe, ".claude", "atrio", "seats")
@@ -216,10 +251,10 @@ def check(project, scratch):
             listed = merge._allowlisted_path(config, role)
             if listed:
                 ok = ask(["role", role], "Write", {"file_path": inside(listed), "content": "x\n"}, True)
-                rep.add_flag("role %s: an allowlisted write" % role, ok, ANSWERS, NOT_ANSWERS)
+                rep.add_flag("role %s: an allowlisted write", ok, ANSWERS, NOT_ANSWERS, names=(role,))
             if governing:
                 ok = ask(["role", role], "Write", {"file_path": inside(governing), "content": "x\n"}, False)
-                rep.add_flag("role %s: a governing write" % role, ok, REFUSED, NOT_REFUSED)
+                rep.add_flag("role %s: a governing write", ok, REFUSED, NOT_REFUSED, names=(role,))
         first = merge._allowlisted_path(config, roles[0]) if roles else None
         if first:  # a write the role may make, so only the seat can refuse it
             other = ask(["role", roles[0]], "Write", {"file_path": inside(first), "content": "x\n"}, False,
@@ -228,7 +263,7 @@ def check(project, scratch):
     else:
         rep.add("guard probe calls", NOT_ANSWERS, False, "needs a readable config and the guard script with its paths module")
 
-    # -- each role skill's hook
+    # -- each role skill's hook: the nine-name matcher, and only the probed guard script, which must exist
     for role in sorted(config.get("write_allowlist", {})) if config and isinstance(config.get("write_allowlist"), dict) else []:
         front = _frontmatter(os.path.join(claude, "skills", role, "SKILL.md"))
         names = set()
@@ -237,8 +272,10 @@ def check(project, scratch):
             for match in re.finditer(r'matcher:\s*"([^"]*)"', front):
                 names |= set(match.group(1).split("|"))
             found = _named_commands(_front_commands(front), "role")
-        ok = bool(front) and bool(found) and set(ROLE_MATCHER) <= names and ("role %s" % role) in front
-        rep.add_flag(".claude/skills/%s/SKILL.md hook with the nine-name matcher" % role, ok, PRESENT, ABSENT)
+        every = all(rel == guard_rel and os.path.isfile(os.path.join(project, *rel.split("/"))) for rel, _f in found)
+        ok = bool(front) and bool(found) and every and set(ROLE_MATCHER) <= names and ("role %s" % role) in front
+        rep.add_flag(".claude/skills/%s/SKILL.md hook with the nine-name matcher and the probed script", ok,
+                     PRESENT, ABSENT, names=(role,))
 
     # -- seats and the gauge
     local = _read_json(os.path.join(claude, "settings.local.json"))
@@ -248,8 +285,12 @@ def check(project, scratch):
     listed = roleopt.get("roles") if isinstance(roleopt, dict) and isinstance(roleopt.get("roles"), dict) else {}
     wanted = set(config.get("write_allowlist", {})) if config and isinstance(config.get("write_allowlist"), dict) else set()
     rep.add_flag(".claude/roleopt.json names the config's roles", bool(wanted) and wanted <= set(listed), PRESENT, ABSENT)
-    ignored = subprocess.run(["git", "check-ignore", "-q", ".claude/atrio/seats/probe.json"], cwd=project,
-                             env=merge._env(), stdout=subprocess.PIPE, stderr=subprocess.PIPE).returncode == 0
+    try:
+        ignored = subprocess.run(["git", "check-ignore", "-q", ".claude/atrio/seats/probe.json"], cwd=project,
+                                 env=merge._env(), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                 timeout=GIT_TIMEOUT).returncode == 0
+    except (subprocess.TimeoutExpired, OSError):
+        ignored = False
     rep.add_flag("ignore rule for .claude/atrio/seats/", ignored, PRESENT, ABSENT)
 
     # -- the config entries the merge tool and the reviewer rest on
@@ -257,7 +298,7 @@ def check(project, scratch):
         paths = config.get("paths", {})
         missing = [p for klass, pats in merge.REQUIRED_PATTERNS.items() for p in pats if p not in paths.get(klass, [])]
         rep.add_flag("config: the seven path patterns the merge tool needs", not missing, PRESENT, ABSENT,
-                     ", ".join(missing))
+                     extra=", ".join(missing))
         try:
             merge.main_only_patterns(config)
             merge.allowed_text(config)
@@ -265,9 +306,9 @@ def check(project, scratch):
         except merge.Refusal:
             parsed = False
         rep.add_flag("config: main_only and allowed_text parse", parsed, PRESENT, ABSENT)
-        reviewer = agents.get("atrio-reviewer")
-        full = isinstance(reviewer, dict) and all(reviewer.get(k) is True for k in REVIEWER_FIELDS)
-        rep.add_flag("config: atrio-reviewer entry with its three fields", full, PRESENT, ABSENT)
+        entry = agents.get(_find_agent(agents, REVIEWER_MARK))
+        full = isinstance(entry, dict) and all(entry.get(k) is True for k in REVIEWER_FIELDS)
+        rep.add_flag("config: the reviewer's entry with its three fields", full, PRESENT, ABSENT)
     return rep
 
 
@@ -293,6 +334,10 @@ def main(argv):
     if not project or not os.path.isdir(project):
         sys.stderr.write("atrio_check: no project folder found\n")
         return 2
+    if merge is None:  # the check reads hooks and runs the probe through the merge tool's functions
+        print("FAIL  merge tool tools/merge.py: absent (the check cannot read hooks or run the probe without it)")
+        print(NOT_CHECKED)
+        return 1
     scratch = tempfile.mkdtemp(prefix="atrio-check-")
     try:
         rep = check(project, scratch)

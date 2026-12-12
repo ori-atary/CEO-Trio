@@ -1,10 +1,11 @@
 ---
 name: atrio
 description: >
-  The CEO's own command for the trio. Type it yourself in a window of the project: the model cannot start it. It
-  sets up a CTO, an Architect and a Team lead with their hand-over skills (or audits an existing trio against the
-  ATRIO standard), installs the guards where the project holds them, and ends with a report of what is installed and
-  verified, installed but unverified, unavailable, or policy only. Close the window when it is done.
+  The CEO's own command for the trio. Type it yourself in a window of the project; it is set so the model does not
+  start it (`disable-model-invocation`). It sets up a CTO, an Architect and a Team lead with their hand-over skills
+  (or audits an existing trio against the ATRIO standard), installs the guards where the project holds them, and
+  ends with a report of what is installed and verified, installed but unverified, unavailable, or policy only. Close
+  the window when it is done.
 disable-model-invocation: true
 ---
 
@@ -21,8 +22,9 @@ called `<PY>` below), the model ids and the launch lines. Carry the machine rule
 - **The grant is policy.** The CEO grants governing authority by opening a window in the project and typing `/atrio`
   there, for what the CEO asks in that window (STANDARD §2 I6, §9). Nothing checks who typed it. It is not
   authentication and not a security boundary.
-- **The mechanism is narrower.** The guards refuse a governing write by a role window and by every sub-agent. They
-  do not judge a main window with no role, so they cannot tell this window from any other.
+- **The mechanism is narrower.** Where the guards are installed, they refuse a governing write by a role window and
+  by every sub-agent: enforced for the file tools, a drift guard for plain shell forms (STANDARD §2). They do not
+  judge a main window with no role, so they cannot tell this window from any other.
 - **The authority ends when the window closes.** The last step tells the CEO to close it. A role command typed here
   ends it in mechanism, but `/clear` or `/resume` undoes that.
 - **Sub-agents read and draft; this window writes every governing file,** in both modes. A sub-agent's write is
@@ -110,7 +112,8 @@ List, with paths:
      governing paths, and the merge tool.
    - **`<board>/state/<role>.md`** is one empty state file per role, and `.claude/atrio/seats/` is in
      `.gitignore`.
-   - **No hook line** in any role skill: section 4 adds it, or does not.
+   - **No hook** in any role skill, in `.claude/settings.json` or in `.claude/settings.local.json`: section 4 writes
+     them, or does not.
 
    Fit every command, path and convention to PROFILE.md, never to another project.
 3. **A fresh Opus reviewer** reads the files against STANDARD.md and PROFILE.md and returns findings. Fold them.
@@ -120,17 +123,20 @@ List, with paths:
 A hook that names a script that does not start refuses every tool call in the project. So:
 1. **The interpreter variable.** `ATRIO_PY` goes into the `env` block of `.claude/settings.local.json` (untracked:
    confirm it is ignored). If it was not in this window's environment, tell the CEO to reopen the window and type
-   `/atrio` again, and stop.
+   `/atrio` again, and stop. In the reopened window, resume at this section.
 2. **The check.** Where the project holds `tools/atrio_guard.py` and `tools/atrio_check.py`, run
    `"$ATRIO_PY" -I tools/atrio_check.py` and quote its output. The hook lines read "absent" until step 4. The line
    that matters now is "guard script: starts".
-3. **Where the script is absent, or does not start,** write no hook, in the settings file or in a role skill. Report
-   the guards, the merge tool and seat fencing as "unavailable", in those words.
+3. **Write no hook** in either settings file or in a role skill where the check did not run (the project holds no
+   guard script or no `tools/atrio_check.py`) or where its "guard script: starts" line is not ok. Report the guards,
+   the merge tool and seat fencing as "unavailable", in those words. The hook you write names the script the check
+   started.
 4. **Before the hook is written,** tell the CEO about `docs/atrio-guard.md`, "Locked out": the road back if every call
    is refused. Then write the settings hook and each role skill's hook (STANDARD §12), the settings hook last. The
    next tool call is the first test.
 5. **One live probe.** Have one sub-agent of this window try to write `.claude/atrio_probe.txt`. If it is refused,
-   quote the reason. If the file is written, delete it and report the sub-agent guard as "installed, unverified".
+   quote the reason, and count it only if it begins `atrio guard:`. If the file is written, delete it and report the
+   sub-agent guard as "installed, unverified".
 6. **Run the check again** and quote it.
 
 ## 5. The report, then /compaction-roleopt
