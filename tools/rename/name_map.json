@@ -24,6 +24,10 @@
     {
       "glob": "docs/architect-findings.md",
       "reason": "a record: dated findings and their forward lines; new findings use the new names"
+    },
+    {
+      "glob": "docs/atrio-cutover-runbook.md",
+      "reason": "the record of the cut-over as planned and run: it names the old generation on purpose"
     }
   ],
   "pending_governing": {
@@ -268,6 +272,14 @@
     {
       "glob": "docs/migrating-to-atrio.md",
       "reason": "the migration page names old and new on purpose"
+    },
+    {
+      "glob": "tools/rehearsal.py",
+      "reason": "the harness simulates the old generation as data"
+    },
+    {
+      "glob": "tools/test_rehearsal.py",
+      "reason": "the harness simulates the old generation as data"
     },
     {
       "glob": "board/**",

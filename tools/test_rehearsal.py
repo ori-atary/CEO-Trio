@@ -420,8 +420,23 @@ def test_a_test_that_must_be_live_fails_when_it_skips(tmp_path, src, files):
 
 
 def test_boot_role_needs_boot_expect_too(tmp_path, src, files):
-    code, _ = go(tmp_path, src, files, '--boot-role', '/r', '--max-budget-usd', '0.2', '--boot-timeout', '60')
+    # the program path points at a missing file, so a regression can never start a real session
+    code, _ = go(tmp_path, src, files, '--boot-role', '/r', '--max-budget-usd', '0.2', '--boot-timeout', '60',
+                 '--claude', str(tmp_path / 'no-such-program'))
     assert code == 2
+
+
+def test_the_undo_stops_when_the_tree_differs_from_the_base(tmp_path, src, files, monkeypatch):
+    real = rehearsal.Target.git
+
+    def git(self, *args, **kw):
+        if args[:2] == ('diff', '--quiet'):
+            return 1, 'differs'
+        return real(self, *args, **kw)
+
+    monkeypatch.setattr(rehearsal.Target, 'git', git)
+    code, log = go(tmp_path, src, files)
+    assert code == 1 and 'FAIL local:undo-revert' in log and 'undo-install' not in log
 
 
 def test_the_undo_asserts_the_tree_equals_the_base(tmp_path, src, files):
