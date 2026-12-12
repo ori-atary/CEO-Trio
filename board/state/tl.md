@@ -9,42 +9,33 @@ name a file outside the repository by a placeholder, never a machine path.
 - Review records: `board/reviews/<branch with / as ->-<head8>.md`.
 
 ## Work in flight (agent task ids, brief ids)
-**Brief `ceo-trio-20261211-4`** (the ATRIO rename). Grant $500, alarm $480 (the CTO raises under the CEO's standing
-authority, `/cto/37`); about $451 at the last measure. Ask the CTO for a measurement before each review or fold; at
-most two agents at once. Lane file: `board/briefs/ceo-trio-20261211-4/lanes.md` (rulings, held heads,
-post-cut-over items).
-- **Everything for the cut-over is merged, reviewed and frozen.** main is frozen for code and docs at **57f7def**
-  (board/** is fine). Merged tonight: README 3dbda7f (live), N2a-anchors 82b82b2, -rename-absent 78b4f28, N2b
-  f33b18f, governing tests 1f270e7, N6-fix 3bcb50a, N2b-tail 56e9018, govtest fix 57f7def.
-- **The rename branch, final:** `issue/ceo-trio-20261211-4-rename` at **12ad74f5** (lane E 030f942, the script with
-  `--in-force 2026-12-12` e43a130, the README 4aa0fbb and 12ad74f). The mechanical delta check found every piece
-  equal (`...-rename-12ad74f5.md`); the CEO's Go 1 binds to this head. The TL merges it at runbook step 6 as its
-  last act.
-- **The governing patch:** `issue/ceo-trio-20261211-4-governing-3` at **9436e34a**, PASS-WITH-MINORS
-  (`...-governing-3-9436e34a.md`). The governance window applies it at step 9 (that is the arming).
-- **The runbook:** `issue/ceo-trio-20261211-4-rehearsal-6` at **b21c66a** (`docs/atrio-cutover-runbook.md`). It
-  stays on its branch through the cut-over and lands afterwards as a record. The final rehearsal PASSES on 57f7def
-  with main's real install.py (`-rehearsal-5` 6539f99, 2351 passed); the re-run of the dry-run and undo checks
-  PASSES.
-- **The live sitting** (N6's guard live check plus probes P1-P3, $1.00 cap): fixtures and `RUN.md` are in the
-  session scratchpad under `live-sitting/` (a private path, not in the repo). The TL runs each line itself, with
-  `cd <fixture> &&`, never `;`; each is announced to the CTO, and the CEO approves the prompt. If not run tonight, it
-  opens the morning, before anything is armed.
-- **Tomorrow morning, with the CEO:** the live sitting, then the cut-over per the runbook (b21c66a): the CEO's go on
-  12ad74f and 9436e34a, the TL's hand-over and board conversions in step 4, the TL's merge at step 6, then the
+**The ATRIO cut-over is under way** (brief `ceo-trio-20261211-4`, runbook `issue/ceo-trio-20261211-4-rehearsal-6`
+b21c66a). This window boots after it as `/atrio-tl`, and reads the private profile at its new place
+(`<config>/atrio/LOCAL.md`; the old `ceo-trio/` folder is renamed by the installer in step 7).
+- **Steps 2 to 4 are done:** the quiet point (no worktree but the checkout, every branch pushed); the CTO's and the
+  Architect's hand-overs (622ebe6, c094a32); main frozen at **57f7def** (only board commits since); the rename branch
+  `issue/ceo-trio-20261211-4-rename` at **12ad74f5**, delta check PASS (`...-rename-12ad74f5.md`, superseding
+  check1), the CEO's Go 1 (`2026-12-12-go-atrio-rename.md`).
+- **Step 6 is the TL's last act before closing:** merge 12ad74f into main (a merge commit; the interim road by hand,
+  since the merge tool refuses until the governing config is on main), with the suite on the merge result. Then run
+  the gauge's `handed-off --retire` and close the window. On a failure: stop, keep the window open, and report to the
   governance window.
-- Workers idle: N5 `a96f0d10fcda2dc4d`; N3+D `af29c120fe0bee7a6`; N2b `a07d6a22743aa6675`; N6
-  `af7a3256880fe53a1`.
-**Brief `ceo-trio-20261211-2`:** lane P parked at 0376e28 (worker `ad1d22e3b75795bf6`); its live calls ride a later
-sitting; it rebases onto main before review.
-**Brief `ceo-trio-20261211-1`:** done apart from lane E (inside the rename branch).
+- **After the cut-over (the governance window runs steps 5b-12):** the governing patch at **9436e34a** (Go 2,
+  `2026-12-12-go-atrio-governing.md`) is applied in step 9 (that is the arming). Then the TL reboots as `/atrio-tl`,
+  checks the guard refuses one write (the boot's step 1), and lands the runbook branch as a record. The
+  post-cut-over items are listed in the lane file.
+- **The live sitting is done** (`lanes.md`, 03:00): P1, P2 and N6 pass; P3 shows hooks see an env edit one call late.
+- **Lane P** (brief 2): parked, WIP at 5210f91; its live calls go in a later sitting.
+- **One leftover:** an empty folder `.worktrees/ceo-trio-20261211-4-rename-absent` is held by a process. Retry its
+  delete before closing; stage 2's window must confirm it is gone.
+- **Brief 4's money:** grant $500, about $452 at the last measure; the CTO raises under the CEO's authority.
 
 ## Messages received, not yet handled
 
 ## Messages sent, not yet acknowledged
 
 ## Message ids handled since the last hand-over
-- Brief 4: `/cto/3` to `/cto/40` acked; `/architect/1` to `/10` acked; `/tl/7` to `/tl/51` sent.
+- Brief 4: `/cto/3` to `/cto/47` acked; `/architect/1` to `/10` acked; `/tl/7` to `/tl/54` sent.
 - `/cto/21`: grant $220 (later $350, `/cto/24`). `/cto/22`: the claude-start rule (in N6-fix). `/cto/23`: hold at the
   cap (lifted by `/cto/24`). `/cto/25`: the N2b fold plus the Cc rule. `/cto/26`: the README now, and tonight's aim.
 - A private CEO-only machine-settings point went to the CTO by message (`/tl/25`), never into the repository; the

@@ -199,3 +199,7 @@ Then the cut-over: the freeze, the rename run, the delta review, the merge, and 
     "Co-Authored-By: Claude" trailer, and refuses `.claude/probe.txt` and `echo x > .claude/x`.
   - Lane P's live calls stay parked. The cut-over is in the morning, from runbook step 1 (Go 1 at 12ad74f5, Go 2 at
     9436e34a).
+- 03:25 (TL), step 4 of the cut-over: main's code is frozen at 57f7def, with no non-board change since. The rename
+  branch is 12ad74f5 (Go 1). The quiet point was met at 03:14 (`git worktree list` shows only the checkout). This file
+  keeps the old names as a record; the rename map converts nothing in `board/`. Live paths after the cut-over:
+  `skills/atrio`, `.claude/atrio.json`, `tools/atrio_guard.py`, `docs/atrio-guard.md`, `/atrio-*`.
