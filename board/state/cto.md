@@ -44,7 +44,9 @@ folder still holds one file recreated at 04:09 (a Git app's config), harmless; s
 ## Messages sent, not yet acknowledged
 
 ## Message ids handled since the last hand-over
-- Brief 4: `-4/cto/1` to `/45` sent; the TL's `-4/tl/1` to `/53` handled. Next CTO id: `-4/cto/46`.
+- Brief 4: `-4/cto/1` to `/46` sent (`/46`, the docs freeze lifted, acked by the Architect); the TL's `-4/tl/1` to
+  `/53` handled. Next CTO id: `-4/cto/47`.
+- `seat/architect/1` and `seat/tl/1` (both booted at step 13, generation 1): handled 04:20.
 
 ## Messages drafted, not sent
 
@@ -55,6 +57,9 @@ folder still holds one file recreated at 04:09 (a Git app's config), harmless; s
   per-call price and apportions the TL window by sub-agent share. Approximate.
 
 ## Honest misses
+- 2026-12-12, 04:15: I ran a placeholder command that passed `-` to the interpreter with a heredoc, the TL's recorded
+  miss repeated. It fell into an interactive loop and wrote about 353 MB in two minutes; stopped, output deleted, no
+  process left. Never pass `-` to the interpreter; never run a placeholder command.
 - I set the review bar for the one-time rename script to security level: about $63 of reviews for little value.
   Review depth now matches risk.
 - I accepted the TL's self-reported spend; it ran about 40% low. I now measure before every review or fold.
