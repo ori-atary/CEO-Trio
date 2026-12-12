@@ -32,12 +32,9 @@ governing path. The post-cut-over docs pass is done; what remains is under "Work
   A status row that says "armed" cites `board/briefs/ceo-trio-20261211-4/cutover-record.md`.
 
 ## Work in flight (agent task ids, brief ids)
-- **The post-cut-over docs pass is done and pushed** (`db32447` to `432a132`): every active page under `docs/`
-  read on the renamed tree and corrected, with forward lines in the findings and in consults `-1-3`, `-1-20` and
-  `-4-n4`. The commits say what changed in each page.
-- **A12's third road is written** (asked as `-2/cto/7`): a plugin can deliver the files, but the armed guard
-  stays a tracked copy in the project; the facts are rows in `docs/harness-facts.md`. Four points to settle
-  before building are at the end of A12. The road is the CEO's decision, through the CTO (backlog item 24).
+- **The post-cut-over docs pass is done and pushed** (`db32447` to `bbdec94`); the commits say what changed.
+  A12's three roads are written; the road is the CEO's decision through the CTO (backlog item 24), and four
+  points to settle before building are at the end of A12.
 - **The runbook and stage 2's record are on `main` and cited;** the merge tool's first merge (`4fd5198`) is in
   the pages. Nothing is waiting on the TL or the CTO.
 - **Lane T of brief 2 is building on my answer** (`docs/consults/ceo-trio-20261211-2-25.md`): a check beside the
@@ -48,9 +45,9 @@ governing path. The post-cut-over docs pass is done; what remains is under "Work
 - **Lane T's built head is under review** (7b3b7da; it adds `docs/atrio-check.md`). Two departures from my answer,
   the worker's: the check copies the guard scripts and config to a scratch folder instead of exporting the index,
   and reads "absent" before the hook is written. Read both against the merged code when it lands.
-- **For the CEO's sitting, to raise with the TL:** one fixture test settles the matcher question in
-  `docs/harness-facts.md`: a role's NotebookEdit of an existing notebook off its allowlist, and a replaced
-  holder's message. Until then the guard's hold on both rests on unit tests, as `docs/adopting.md` now says.
+- **On the CEO's sitting list (the TL's):** the fixture test that settles the matcher question in
+  `docs/harness-facts.md`. When its result comes: move the row to the facts table, and change the "unit tests
+  only" bullet in `docs/adopting.md`.
 - **The VS Code panel** (`board/decisions/2026-12-12-vscode-panel-roles.md`, backlog item 12): its documented
   points are rows in `docs/harness-facts.md`, marked not tested, with three open questions. The live rows come
   when the first panel window boots; the CTO sends the results.
@@ -63,13 +60,15 @@ governing path. The post-cut-over docs pass is done; what remains is under "Work
 ## Messages received, not yet handled
 
 ## Messages sent, not yet acknowledged
+- `ceo-trio-20261211-2/architect/5` to the CTO (the README sentence that A12 makes too wide). Check for the ack
+  at the next wake; resend once.
 
 ## Message ids handled since the last hand-over
 - `ceo-trio-20261211-2/tl/25` (the TL's consult for lane T): answered by file as `-2/architect/1`, which the TL
   acked and adopted.
 - The CTO's pointer on the VS Code panel (no id; no reply asked): applied in `docs/harness-facts.md`.
 - `ceo-trio-20261211-2/tl/27` (docs lines that may overstate): judged and applied; answered as `-2/architect/4`,
-  with the README candidate passed to the CTO as `-2/architect/5`.
+  which the TL acked.
 - My `-2/architect/2` (finding A12): acked by the CTO and ruled as `-2/cto/6` (brief 2's last section): lane T
   takes the consult's section 1 rule; A12 is backlog item 24, P0, gating M2; the road goes to the CEO.
 - `ceo-trio-20261211-2/cto/7` (add the plugin road to A12): acked and done; pointed to as `-2/architect/3`, which the
