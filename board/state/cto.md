@@ -64,6 +64,9 @@ folder still holds one file recreated at 04:09 (a Git app's config), harmless; s
   brief's last section at ffa9641), acked. `/6` (A12 ruling, 6c2bc59) acked by the TL; `/7` (the Architect: plugin
   road in A12 by about 14:00) awaiting ack. The TL's `/tl/26` and the Architect's `/architect/2` handled. Next:
   `-2/cto/8`. Brief 2 measured at most about $62 of $200.
+- Lane T: review FAIL at 7b3b7da1 (`/tl/28`); `-2/cto/8` (06:10, acaac41) approved one fold plus one fresh review,
+  estimate $30, alarm $35, stop after this round if not PASS. Lane T measured ~$17-20 at 06:07; brief 2 ~$85. Next:
+  `-2/cto/9`.
 - **For the CEO's morning summary (keep to 3 decisions, merge the rest):** the M1 `/atrio` window, which also writes
   the VS Code panel's machine settings (`2026-12-12-vscode-panel-roles.md`: bypass in the panel, the Architect
   first); lane T's go on `skills/atrio/SKILL.md`; the live sitting for P and V; item 24's road: the Architect's
