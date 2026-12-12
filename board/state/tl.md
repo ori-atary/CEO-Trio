@@ -76,3 +76,7 @@ generation 1; guard refusal named the governing path), landed brief 4's record, 
 - [ ] Lane T: worker → verify → fresh reviewer → record → CTO asks the CEO's go → merge.
 - [ ] Queue lane T's live checks for the CEO's sitting (with P and V).
 - [ ] Lane P: rebase and ready offline, if the CTO wants it before the sitting.
+- [ ] **At this window's first in-place re-boot** (`-1/cto/11`): record in brief 1's lanes.md, last section, the
+  guard's refusal (its reason) and the seat file's generation, unchanged at 1. That meets brief 1's test 5.
+- [ ] The next live sitting's list: brief 1's test 5 (if not met above) and test 7 with a real typed second claim
+  (~$0.60, capped); lane T's live checks; lane P's calls.
