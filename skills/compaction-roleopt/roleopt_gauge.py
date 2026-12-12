@@ -100,7 +100,7 @@ def config_dir() -> str:
 
 
 def profile_path() -> str:
-    return os.path.join(config_dir(), 'ceo-trio', 'LOCAL.md')
+    return os.path.join(config_dir(), 'atrio', 'LOCAL.md')
 
 
 def profile_block(text: str) -> tuple[Json | None, str]:
@@ -322,7 +322,7 @@ def _replace_seat(tmp: str, path: str) -> None:
 
 def claim_seat(root: str, key: str, seat: str, sid: str) -> None:
     """Make `sid` the holder of `seat`: same session writes nothing, a new one raises the generation."""
-    d = os.path.join(root, '.claude', 'trio', 'seats')
+    d = os.path.join(root, '.claude', 'atrio', 'seats')
     os.makedirs(d, exist_ok=True)
     with contextlib.suppress(FileExistsError):
         with open(os.path.join(d, '.gitignore'), 'x', encoding='utf-8') as f:

@@ -1,4 +1,4 @@
-"""The merge tool of the CEO trio (brief ceo-trio-20261211-1, lane C).
+"""The merge tool of ATRIO (brief ceo-trio-20261211-1, lane C).
 
     python tools/merge.py <branch> <head> [--brief ID] [--repo DIR]
 
@@ -16,7 +16,7 @@ Exit codes
   4  merged on origin, but the main checkout was not advanced. Re-run to retry only the fast-forward
 
 Everything the tool trusts (path classes, verdicts, waivers, the CEO's go) is read from `origin/main`, never from
-the branch or from a working tree. The standard library only; Python 3.13 or later (trio_paths needs it).
+the branch or from a working tree. The standard library only; Python 3.13 or later (atrio_paths needs it).
 """
 import argparse
 import json
@@ -31,7 +31,7 @@ import tempfile
 import unicodedata
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import trio_paths  # noqa: E402
+import atrio_paths  # noqa: E402
 
 REMOTE = "origin"
 BASE = "main"
@@ -43,7 +43,7 @@ EXIT_OK, EXIT_ERROR, EXIT_REFUSED, EXIT_PUSH_REJECTED, EXIT_NOT_ADVANCED = 0, 1,
 _BRANCH = re.compile(r"issue/[A-Za-z0-9][A-Za-z0-9._-]*\Z")
 _BRIEF = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*\Z")
 _SHA = re.compile(r"[0-9a-f]{40}\Z")
-_FOLD = trio_paths._FOLD
+_FOLD = atrio_paths._FOLD
 _REGULAR_MODES = ("100644", "100755")
 _ABSENT = "000000"
 # Names a branch may never touch: the roles write them directly on main. The config key `main_only` adds patterns;
@@ -51,7 +51,7 @@ _ABSENT = "000000"
 MAIN_ONLY_DEFAULT = ("board/**",)
 # The merge result's guard must start: its path in the result tree (one constant, so the rename can change it),
 # the sub-agent entry the hook runs, and how long each harmless call may take.
-GUARD_ENTRY = "tools/trio_guard.py"
+GUARD_ENTRY = "tools/atrio_guard.py"
 GUARD_TIMEOUT = 30
 GUARD_PROBE_AGENT = "merge-tool-probe"
 GUARD_PROBE_ROLE = "merge-tool-probe-role"
@@ -304,8 +304,8 @@ def check_invisible_text(repo, config, found_instructions=None):
             continue
         name = raw.decode("utf-8", "replace")
         try:
-            klass = trio_paths.classify(name, config)
-        except trio_paths.PathError:
+            klass = atrio_paths.classify(name, config)
+        except atrio_paths.PathError:
             klass = "governing"
         if klass in ("governing", "ceo_gated") or raw in instruction_names:
             wanted.append((raw, fields[1].decode("ascii")))
@@ -464,10 +464,10 @@ def _allowlisted_path(config, role):
             [pattern.rstrip("*").rstrip("/") + "/guard-probe.md"] if pattern.endswith(("/**", "/*")) else [])
         for path in candidates:
             try:
-                klass = trio_paths.classify(path, config)
-            except trio_paths.PathError:
+                klass = atrio_paths.classify(path, config)
+            except atrio_paths.PathError:
                 continue
-            if klass not in ("governing", "ceo_gated") and trio_paths.match_any(path, config["write_allowlist"][role],
+            if klass not in ("governing", "ceo_gated") and atrio_paths.match_any(path, config["write_allowlist"][role],
                                                                                  exact=True):
                 return path
     return None
@@ -513,7 +513,7 @@ def check_guard_starts(scratch, config):
     write = dict(window, tool_name="Write", tool_input=tools[1][1])
     seated = _role_with_a_seat(config)
     if seated:
-        seats = os.path.join(probe, ".claude", "trio", "seats")
+        seats = os.path.join(probe, ".claude", "atrio", "seats")
         os.makedirs(seats, exist_ok=True)
         with open(os.path.join(seats, seated[1] + ".json"), "w", encoding="utf-8") as handle:
             json.dump({"session_id": window["session_id"]}, handle)
@@ -723,8 +723,8 @@ def main_only_patterns(config):
     """The built-in patterns plus the config's `main_only` list (a malformed list is a refusal)."""
     extra = config.get("main_only", [])
     try:
-        trio_paths.check_patterns("main_only", extra)
-    except trio_paths.ConfigError as exc:
+        atrio_paths.check_patterns("main_only", extra)
+    except atrio_paths.ConfigError as exc:
         raise Refusal(str(exc)) from None
     return list(MAIN_ONLY_DEFAULT) + [p for p in extra if p not in MAIN_ONLY_DEFAULT]
 
@@ -732,7 +732,7 @@ def main_only_patterns(config):
 def main_only_hit(name, config):
     """True when `name` (any ASCII case) matches a main-only pattern, or is the folder a `x/**` pattern names."""
     patterns = main_only_patterns(config)
-    if trio_paths.match_any(name, patterns, exact=False):
+    if atrio_paths.match_any(name, patterns, exact=False):
         return True
     return any(name.translate(_FOLD) == p[:-3].translate(_FOLD) for p in patterns if p.endswith("/**"))
 
@@ -753,13 +753,13 @@ def check_paths(entries, config, ignored):
                                % (show(name), mode))
                 break
         try:
-            klass = trio_paths.classify(name, config)
-        except trio_paths.PathError as exc:
+            klass = atrio_paths.classify(name, config)
+        except atrio_paths.PathError as exc:
             reasons.append("%s: %s" % (show(name), exc))
             continue
         classes[name] = klass
         if klass == "governing":
-            reasons.append("%s is a governing path (or a name outside the plain set): it changes only in a /trio "
+            reasons.append("%s is a governing path (or a name outside the plain set): it changes only in an /atrio "
                            "window, never through the tool" % show(name))
         if main_only_hit(name, config):
             reasons.append("%s is main-only (board/** and the config's main_only patterns): the roles write it "
@@ -858,7 +858,7 @@ class Scratch:
 
     def __init__(self, repo):
         self.repo = repo
-        self.root = tempfile.mkdtemp(prefix="trio-merge-")
+        self.root = tempfile.mkdtemp(prefix="atrio-merge-")
         self.path = os.path.join(self.root, "wt")
         self.added = False
 
@@ -949,12 +949,12 @@ def merge(repo, branch, head, brief):
         if at != head:
             raise Refusal("%s/%s is at %s, not at the head you named (%s)" % (REMOTE, branch, at, head))
 
-        cfg = git(["cat-file", "blob", "%s:.claude/trio.json" % base_sha], repo, check=False)
+        cfg = git(["cat-file", "blob", "%s:.claude/atrio.json" % base_sha], repo, check=False)
         if cfg.returncode != 0:
-            raise Refusal("%s/%s has no .claude/trio.json: the path classes cannot be read" % (REMOTE, BASE))
+            raise Refusal("%s/%s has no .claude/atrio.json: the path classes cannot be read" % (REMOTE, BASE))
         try:
-            config = trio_paths.parse_config(cfg.stdout.decode("utf-8-sig"))
-        except (trio_paths.ConfigError, UnicodeError) as exc:
+            config = atrio_paths.parse_config(cfg.stdout.decode("utf-8-sig"))
+        except (atrio_paths.ConfigError, UnicodeError) as exc:
             raise Refusal("the path classes on %s/%s are unreadable: %s" % (REMOTE, BASE, exc)) from None
         missing = [(klass, p) for klass, patterns in REQUIRED_PATTERNS.items() for p in patterns
                    if p not in config["paths"][klass]]
@@ -965,7 +965,7 @@ def merge(repo, branch, head, brief):
         main_only_patterns(config)  # a malformed `main_only` refuses here, whatever the diff holds
         allowed_text(config)  # so does a malformed `allowed_text`
         if config.get("integration_branch", BASE) != BASE:
-            raise Refusal("trio.json names the integration branch %r; this tool merges into %s" % (
+            raise Refusal("atrio.json names the integration branch %r; this tool merges into %s" % (
                 config.get("integration_branch"), BASE))
 
         fork = git(["merge-base", base_sha, head], repo, check=False)

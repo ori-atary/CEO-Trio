@@ -1,5 +1,3 @@
-ATRIO is mid-rename: some commands and paths still use the old name until the switch-over.
-
 <p align="center">
     <img width="480" height="480" alt="atrio_logo" src="https://github.com/user-attachments/assets/a7e31696-a021-4807-8967-869e0b81fa05" />
 </p>
@@ -15,7 +13,7 @@ ATRIO is mid-rename: some commands and paths still use the old name until the sw
 </p>
 
 <p align="center">
-  <a href="skills/trio/STANDARD.md"><img src="https://img.shields.io/badge/Standard-v2.2-blue" alt="Standard"></a>
+  <a href="skills/atrio/STANDARD.md"><img src="https://img.shields.io/badge/Standard-v2.3-blue" alt="Standard"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-green" alt="License"></a>
   <img src="https://img.shields.io/badge/Reference-Claude%20Code-orange" alt="Claude Code">
   <img src="https://img.shields.io/badge/Status-Experimental-yellow" alt="Experimental">
@@ -24,7 +22,7 @@ ATRIO is mid-rename: some commands and paths still use the old name until the sw
 <p align="center">
   <a href="#getting-started">Getting Started</a> |
   <a href="#the-organisation">Architecture</a> |
-  <a href="skills/trio/STANDARD.md">The Standard</a> |
+  <a href="skills/atrio/STANDARD.md">The Standard</a> |
   <a href="#persistence-and-context-management">Persistence</a> |
   <a href="#known-limitations">Limitations</a>
 </p>
@@ -110,10 +108,10 @@ The Claude Code reference implementation is built around two skills.
 
 | Skill                                                       | Responsibility                                                                    |
 | ----------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| [`/trio`](skills/trio/SKILL.md)                             | Establish, audit and govern a project's engineering organisation.                 |
+| [`/atrio`](skills/atrio/SKILL.md)                             | Establish, audit and govern a project's engineering organisation.                 |
 | [`/compaction-roleopt`](skills/compaction-roleopt/SKILL.md) | Configure context monitoring, controlled handovers and in-place session recovery. |
 
-You normally start with `/trio`. It configures the organisation and invokes `/compaction-roleopt` as part of the setup.
+You normally start with `/atrio`. It configures the organisation and invokes `/compaction-roleopt` as part of the setup.
 
 ### 1. Prerequisites
 
@@ -153,7 +151,7 @@ The installer links the two skills into your personal Claude Code skills directo
 
 ```text
 ~/.claude/skills/
-    trio/
+    atrio/
     compaction-roleopt/
 ```
 
@@ -170,7 +168,7 @@ Keep this installation checkout on the `main` branch. Since the installed skills
 The current implementation expects a private installation profile at:
 
 ```text
-~/.claude/ceo-trio/LOCAL.md
+~/.claude/atrio/LOCAL.md
 ```
 
 This file describes your local environment, including:
@@ -181,9 +179,9 @@ This file describes your local environment, including:
 - Context capacity and compaction configuration.
 - Machine-specific rules and verified harness capabilities.
 
-The installer creates this file from an [example](skills/trio/LOCAL.example.md) when you do not have one, with your Python interpreter filled in. It never edits a profile that already exists. Completing the profile is still a manual step: replace the remaining placeholders before you launch your first role.
+The installer creates this file from an [example](skills/atrio/LOCAL.example.md) when you do not have one, with your Python interpreter filled in. It never edits a profile that already exists. Completing the profile is still a manual step: replace the remaining placeholders before you launch your first role.
 
-The required configuration is described in the example, the [standard](skills/trio/STANDARD.md) and the two skill definitions.
+The required configuration is described in the example, the [standard](skills/atrio/STANDARD.md) and the two skill definitions.
 
 Keep personal paths, credentials and private configuration out of public repositories.
 
@@ -199,7 +197,7 @@ claude
 Inside Claude Code, run:
 
 ```text
-/trio
+/atrio
 ```
 
 If the project does not already have a Trio, the skill studies its:
@@ -216,11 +214,11 @@ The generated configuration includes the three leadership roles, their context h
 
 A fresh reviewer checks the result against the canonical standard.
 
-At the end, `/trio` reports what was configured, which mechanisms have been verified, and the three commands needed to launch your leadership sessions.
+At the end, `/atrio` reports what was configured, which mechanisms have been verified, and the three commands needed to launch your leadership sessions.
 
 ### 5. Launch the organisation
 
-Open three terminal windows and use the launch commands provided by `/trio`.
+Open three terminal windows and use the launch commands provided by `/atrio`.
 
 Each window runs its respective project-specific role:
 
@@ -248,7 +246,7 @@ You remain available for meaningful decisions, rather than managing each operati
 
 ### 7. Audit an existing organisation
 
-Running `/trio` again in a project with an existing Trio initiates an audit.
+Running `/atrio` again in a project with an existing Trio initiates an audit.
 
 The skill identifies deviations from the canonical standard, prepares a report and waits for the CEO's approval before applying corrections.
 
@@ -636,7 +634,7 @@ The standard also establishes limits on autonomous learning. Agents can improve 
 
 ## The standard and its implementation
 
-The canonical [ATRIO Standard](skills/trio/STANDARD.md) defines the organisation, its authority, engineering process, governance and recovery mechanisms.
+The canonical [ATRIO Standard](skills/atrio/STANDARD.md) defines the organisation, its authority, engineering process, governance and recovery mechanisms.
 
 It separates three layers.
 
@@ -672,7 +670,7 @@ atrio/
 ├── install.ps1
 │
 ├── skills/
-│   ├── trio/
+│   ├── atrio/
 │   │   ├── SKILL.md
 │   │   ├── STANDARD.md
 │   │   └── LOCAL.example.md
@@ -781,14 +779,14 @@ I do not currently claim that it is universally faster, cheaper or more reliable
 
 ## Project status and roadmap
 
-Version 2.2 of the operating standard is the current baseline.
+Version 2.3 of the operating standard is the current baseline.
 
 The organisational philosophy is established. My intention is to evolve it based on practical experience and observed failures rather than continuously adding rules for hypothetical problems.
 
 ### Available
 
 - [x] Canonical ATRIO operating standard.
-- [x] `/trio` organisation setup and audit skill.
+- [x] `/atrio` organisation setup and audit skill.
 - [x] `/compaction-roleopt` lifecycle management skill.
 - [x] Context gauge implementation and tests.
 - [x] Tool-call guards for roles and sub-agents, with their tests.

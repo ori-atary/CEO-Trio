@@ -63,7 +63,7 @@ def test_fresh_install_links_and_creates_profile(cfg):
     for name in install.skills_of(REPO):
         assert install.classify(link_of(cfg, name), os.path.join(REPO, 'skills', name)) == 'ours'
         assert os.path.isfile(os.path.join(link_of(cfg, name), 'SKILL.md'))
-    prof = os.path.join(cfg, 'ceo-trio', 'LOCAL.md')
+    prof = os.path.join(cfg, 'atrio', 'LOCAL.md')
     values = install.profile_values(open(prof, encoding='utf-8').read())
     assert values['python'] == sys.executable
     assert set(values['seats']) == {'cto', 'architect', 'tl'}
@@ -83,8 +83,8 @@ def test_dry_run_changes_nothing(cfg):
 
 
 def test_real_folder_in_the_way_is_refused_and_untouched(cfg):
-    os.makedirs(link_of(cfg, 'trio'))
-    mine = os.path.join(link_of(cfg, 'trio'), 'mine.txt')
+    os.makedirs(link_of(cfg, 'atrio'))
+    mine = os.path.join(link_of(cfg, 'atrio'), 'mine.txt')
     open(mine, 'w').write('keep me')
     before = snapshot(cfg)
     code, out = run(cfg)
@@ -93,12 +93,12 @@ def test_real_folder_in_the_way_is_refused_and_untouched(cfg):
 
 
 def test_replace_backs_up_then_links(cfg):
-    os.makedirs(link_of(cfg, 'trio'))
-    open(os.path.join(link_of(cfg, 'trio'), 'mine.txt'), 'w').write('keep me')
+    os.makedirs(link_of(cfg, 'atrio'))
+    open(os.path.join(link_of(cfg, 'atrio'), 'mine.txt'), 'w').write('keep me')
     code, out = run(cfg, '--replace')
     assert code == 0, out
-    assert install.classify(link_of(cfg, 'trio'), os.path.join(REPO, 'skills', 'trio')) == 'ours'
-    found = [os.path.join(d, 'mine.txt') for d, _, fs in os.walk(os.path.join(cfg, 'ceo-trio')) if 'mine.txt' in fs]
+    assert install.classify(link_of(cfg, 'atrio'), os.path.join(REPO, 'skills', 'atrio')) == 'ours'
+    found = [os.path.join(d, 'mine.txt') for d, _, fs in os.walk(os.path.join(cfg, 'atrio')) if 'mine.txt' in fs]
     assert len(found) == 1 and open(found[0]).read() == 'keep me'
 
 
@@ -106,10 +106,10 @@ def test_link_elsewhere_is_refused(cfg, tmp_path):
     other = tmp_path / 'other'
     other.mkdir()
     os.makedirs(os.path.join(cfg, 'skills'))
-    install.make_link(link_of(cfg, 'trio'), str(other))
+    install.make_link(link_of(cfg, 'atrio'), str(other))
     code, out = run(cfg)
     assert code == 1 and 'somewhere else' in out
-    assert os.path.realpath(link_of(cfg, 'trio')) == os.path.realpath(str(other))
+    assert os.path.realpath(link_of(cfg, 'atrio')) == os.path.realpath(str(other))
     assert not os.path.lexists(link_of(cfg, 'compaction-roleopt'))
 
 
@@ -118,7 +118,7 @@ def test_replace_of_link_elsewhere_leaves_its_target(cfg, tmp_path):
     other.mkdir()
     (other / 'f.txt').write_text('x')
     os.makedirs(os.path.join(cfg, 'skills'))
-    install.make_link(link_of(cfg, 'trio'), str(other))
+    install.make_link(link_of(cfg, 'atrio'), str(other))
     assert run(cfg, '--replace')[0] == 0
     assert (other / 'f.txt').read_text() == 'x'
 
@@ -134,19 +134,19 @@ def test_uninstall_removes_only_our_links(cfg, tmp_path):
         assert not os.path.lexists(link_of(cfg, name))
         assert os.path.isfile(os.path.join(REPO, 'skills', name, 'SKILL.md'))  # targets intact
     assert os.path.isfile(os.path.join(foreign, 'f'))
-    assert os.path.isfile(os.path.join(cfg, 'ceo-trio', 'LOCAL.md'))  # profile stays
+    assert os.path.isfile(os.path.join(cfg, 'atrio', 'LOCAL.md'))  # profile stays
     assert 'Stays' in '\n'.join(lines)
 
 
 def test_uninstall_leaves_a_real_folder_and_a_foreign_link(cfg, tmp_path):
-    os.makedirs(link_of(cfg, 'trio'))
-    open(os.path.join(link_of(cfg, 'trio'), 'f'), 'w').write('x')
+    os.makedirs(link_of(cfg, 'atrio'))
+    open(os.path.join(link_of(cfg, 'atrio'), 'f'), 'w').write('x')
     other = tmp_path / 'other'
     other.mkdir()
     install.make_link(link_of(cfg, 'compaction-roleopt'), str(other))
     lines = []
     install.uninstall(REPO, cfg, out=lines.append)
-    assert os.path.isfile(os.path.join(link_of(cfg, 'trio'), 'f'))
+    assert os.path.isfile(os.path.join(link_of(cfg, 'atrio'), 'f'))
     assert os.path.lexists(link_of(cfg, 'compaction-roleopt'))
     assert 'Left' in '\n'.join(lines)
 
@@ -160,8 +160,8 @@ def test_remove_link_refuses_a_real_folder(tmp_path):
 
 
 def test_existing_profile_is_never_changed(cfg):
-    os.makedirs(os.path.join(cfg, 'ceo-trio'))
-    prof = os.path.join(cfg, 'ceo-trio', 'LOCAL.md')
+    os.makedirs(os.path.join(cfg, 'atrio'))
+    prof = os.path.join(cfg, 'atrio', 'LOCAL.md')
     open(prof, 'w').write('my private notes\n')
     code, out = run(cfg)
     assert code == 0 and 'no "Values the tools read" block' in out
@@ -191,7 +191,7 @@ def test_old_claude_only_warns(cfg, monkeypatch):
 
 
 def test_example_profile_is_public_safe_and_parses():
-    text = open(os.path.join(REPO, 'skills', 'trio', 'LOCAL.example.md'), encoding='utf-8').read()
+    text = open(os.path.join(REPO, 'skills', 'atrio', 'LOCAL.example.md'), encoding='utf-8').read()
     v = install.profile_values(text)
     assert v['python'] == install.PLACEHOLDER
     assert all(s['model'].startswith('<') for s in v['seats'].values())
@@ -202,7 +202,7 @@ def test_example_profile_is_public_safe_and_parses():
 
 
 def test_profile_path_with_backslashes_survives(monkeypatch):
-    text = open(os.path.join(REPO, 'skills', 'trio', 'LOCAL.example.md'), encoding='utf-8').read()
+    text = open(os.path.join(REPO, 'skills', 'atrio', 'LOCAL.example.md'), encoding='utf-8').read()
     p = 'C:\\Some Dir\\python.exe'
     assert install.profile_values(install.render_profile(text, p))['python'] == p
 
@@ -239,18 +239,18 @@ def test_skills_folder_linked_to_checkout_is_never_moved(fake_repo, cfg, flag):
     code, out = run_in(fake_repo, cfg, *flag)
     assert code == 1 and 'inside this checkout' in out and 'never moved' in out
     assert tree(fake_repo) == before
-    assert not os.path.exists(os.path.join(cfg, 'ceo-trio'))  # nothing else was done either
+    assert not os.path.exists(os.path.join(cfg, 'atrio'))  # nothing else was done either
 
 
 def test_plan_names_the_backup_path(cfg):
-    os.makedirs(link_of(cfg, 'trio'))
+    os.makedirs(link_of(cfg, 'atrio'))
     code, out = run(cfg, '--replace')
-    assert code == 0 and os.path.join(cfg, 'ceo-trio', 'backup-') in out
+    assert code == 0 and os.path.join(cfg, 'atrio', 'backup-') in out
 
 
 def test_failure_after_the_move_reports_changes_and_backup(fake_repo, cfg, monkeypatch):
-    os.makedirs(link_of(cfg, 'trio'))
-    open(os.path.join(link_of(cfg, 'trio'), 'mine.txt'), 'w').write('keep me')
+    os.makedirs(link_of(cfg, 'atrio'))
+    open(os.path.join(link_of(cfg, 'atrio'), 'mine.txt'), 'w').write('keep me')
 
     def boom(link, target):
         raise OSError('injected link failure')
@@ -260,14 +260,14 @@ def test_failure_after_the_move_reports_changes_and_backup(fake_repo, cfg, monke
     assert 'FAILED' in out and 'injected link failure' in out
     assert 'while doing: move' in out
     assert 'moved ' in out and 'Backup folder:' in out
-    found = [os.path.join(d, 'mine.txt') for d, _, fs in os.walk(os.path.join(cfg, 'ceo-trio')) if 'mine.txt' in fs]
+    found = [os.path.join(d, 'mine.txt') for d, _, fs in os.walk(os.path.join(cfg, 'atrio')) if 'mine.txt' in fs]
     assert len(found) == 1 and open(found[0]).read() == 'keep me'
     assert found[0].startswith(out.split('Backup folder: ')[1].splitlines()[0])
 
 
 def test_example_profile_gives_no_confirmed_numbers(cfg):
     run(cfg)
-    v = install.profile_values(open(os.path.join(cfg, 'ceo-trio', 'LOCAL.md'), encoding='utf-8').read())
+    v = install.profile_values(open(os.path.join(cfg, 'atrio', 'LOCAL.md'), encoding='utf-8').read())
     assert v['python'] == sys.executable
     for s in v['seats'].values():
         assert not any(isinstance(x, (int, float)) for x in s.values())
@@ -308,14 +308,14 @@ def test_fresh_install_lists_the_folders_it_created(cfg):
     code, out = run(cfg)
     assert code == 0
     assert 'created folder ' + os.path.join(cfg, 'skills') in out
-    assert 'created folder ' + os.path.join(cfg, 'ceo-trio') in out
+    assert 'created folder ' + os.path.join(cfg, 'atrio') in out
 
 
 def test_replace_plan_shows_where_a_link_points(cfg, tmp_path):
     other = tmp_path / 'other'
     other.mkdir()
     os.makedirs(os.path.join(cfg, 'skills'))
-    install.make_link(link_of(cfg, 'trio'), str(other))
+    install.make_link(link_of(cfg, 'atrio'), str(other))
     code, out = run(cfg, '--dry-run', '--replace')
     assert code == 0 and 'only the link moves' in out and os.path.realpath(str(other)) in out
 
