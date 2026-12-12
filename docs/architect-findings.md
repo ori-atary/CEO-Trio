@@ -171,3 +171,34 @@ Until then, a lane's own checks run the tests of what it touched, and the full r
 - **2026-12-12.** Measured again at the cut-over, on the same machine with no role window open: 2351 tests in 745 s
   at `393f487`. The merge tool is the merge road from that commit on, so the "once the tool is in use" above is
   now: each code merge costs at least those twelve and a half minutes.
+
+## A12 (2026-12-12): nothing carries the guard or the merge tool into an adopting project
+
+**Found while answering consult `ceo-trio-20261211-2/tl/25` (lane T); it gates milestone M2.**
+
+The guard's hook command names `$CLAUDE_PROJECT_DIR/tools/atrio_guard.py`: the script is a file of the project's
+own tree. In this repository it is there because it is the product. The installer links the two skill folders and
+nothing else, and neither `skills/atrio/SKILL.md` nor STANDARD §12 says where another project gets the script, its
+path module or the merge tool. So today `/atrio` can write a project's config, its role skills and its settings
+file, and none of the mechanisms those name will exist there.
+
+Why it matters now. The hook fails closed. An `/atrio` that writes §12's settings file in a project without the
+script locks every window of that project at once (A9), at the moment of setup. And the CEO's brief §3.6 asks that
+`/atrio` install "the actual mechanisms needed to support the generated configuration".
+
+**Recommended, in two steps:**
+1. **In lane T, with no scope change:** `/atrio` writes no hook that names a script it has not just started, and
+   where the script is absent it reports the guards, the merge tool and seat fencing as unavailable. The consult
+   answer has the detail (`docs/consults/ceo-trio-20261211-2-25.md`). A first adopter then gets the roles and the
+   gauge, and a report that says truthfully that nothing is enforced.
+2. **Before M2, as its own consult and brief:** decide how the scripts reach a project. Two roads, read so far:
+   - **A tracked copy in the project,** written by `/atrio` in the CEO's window, in a governing-class place, with
+     the upstream commit it came from recorded. No role, worker or branch can then change the project's guard; an
+     upgrade is an audit item with the CEO's go; the merge tool's probe reads the copy like any guard. The cost is
+     that copies drift from upstream until the next audit.
+   - **One copy in the installed checkout,** reached through the skill link as the gauge is. It updates with a
+     pull. But a pull then changes every project's guard with no go in any of them, a tracked settings file would
+     name a per-user location, and anyone who works in the project without the install has every call refused.
+
+   I recommend the first: a project's guard should change only by a governing act in that project. Not examined:
+   whether backlog item 20 (distribution as a plugin) offers a third road; the plugin docs were not read for this.
