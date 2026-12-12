@@ -3,9 +3,13 @@
 Written only by the CTO, rewritten in place at each hand-over (STANDARD §8); history is in git. This file is public:
 name a file outside the repository by a placeholder, never a machine path, and never another project's internals.
 
-Last event covered: 2026-12-11, about 22:55 local. The CEO chose the split: live checks tonight once N6-fix merges
-(about 23:40), the ATRIO cut-over the next morning (brief 4's last section). In-place hand-over at about 61% of the
-real 650k window; the gauge still assumes 967k (lane P parked), so watch `/context` and the gauge's raw token count.
+Last event covered: 2026-12-12, about 02:55 local. EVERYTHING IS READY FOR THE CUT-OVER, and nothing is running.
+Frozen main is 57f7def. Go 1 binds to the rename branch at 12ad74f (delta check PASS,
+`board/reviews/issue-ceo-trio-20261211-4-rename-12ad74f5.md`). Go 2 binds to `-governing-3` at 9436e34a (PASS).
+The runbook is `-rehearsal-6` at b21c66a, and the final rehearsal passed. The review pack is current. Morning order:
+1. the live sitting (TL's 4 capped runs, about $1; the CEO approves in the TL's window);
+2. the CEO reads the pack and gives both gos; the CTO records them in board/decisions/ with branch and head;
+3. the cut-over by the runbook, with stage 2 the same session.
 
 ## Decisions and where each is recorded (all in `board/decisions/`, 2026-12-11)
 - Earlier ones stand: v2.1 publish, roadmap and vision, vision gaps, public adoption, the guard review bar, the board
