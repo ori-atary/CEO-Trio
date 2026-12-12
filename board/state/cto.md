@@ -67,6 +67,10 @@ folder still holds one file recreated at 04:09 (a Git app's config), harmless; s
 - Lane T: review FAIL at 7b3b7da1 (`/tl/28`); `-2/cto/8` (06:10, acaac41) approved one fold plus one fresh review,
   estimate $30, alarm $35, stop after this round if not PASS. Lane T measured ~$17-20 at 06:07; brief 2 ~$85. Next:
   `-2/cto/9`.
+- **Lane T stopped** (`/tl/30`): round 2 FAIL at c6bf79fa, two lock-out Must-fixes left. The TL is challenging options
+  A (round 3), B (allowlist of canonical hook text, its lean), C (SKILL.md with no hook, check parked) with the
+  Architect (`/tl/29`); options and the Architect's view come to me before any work. My lean: B (close the class,
+  not the form), decided on their page.
 - **For the CEO's morning summary (keep to 3 decisions, merge the rest):** the M1 `/atrio` window, which also writes
   the VS Code panel's machine settings (`2026-12-12-vscode-panel-roles.md`: bypass in the panel, the Architect
   first); lane T's go on `skills/atrio/SKILL.md`; the live sitting for P and V; item 24's road: the Architect's
