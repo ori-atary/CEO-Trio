@@ -55,7 +55,10 @@ folder still holds one file recreated at 04:09 (a Git app's config), harmless; s
   compaction) and test 7 with a real second claim. Both go on the next live sitting (~$0.60). **If this window
   re-boots in place first:** at boot, note the guard's refusal and that `cto.json` still shows generation 1, and send
   both to the TL for brief 1's `lanes.md`; that meets test 5. Next brief 1 id: `/cto/12`.
-- CEO page refreshed 05:50 (version 1797045299-b998): retitled "ATRIO status", the three decisions with
+- With item 24's decision, the CEO also gets a README wording: "Establish your first Trio" and the "Available" tick
+  for tool-call guards overstate what `/atrio` installs elsewhere (`-2/architect/5`, acked; `docs/adopting.md` is
+  already plain at bbdec94).
+- CEO page refreshed 06:00 (version 1797046910-0034): retitled "ATRIO status", the three decisions with
   recommendations, money, risks.
 - Brief 2: CTO ids `/1` to `/4` (old scheme), then `ceo-trio-20261211-2/cto/5` sent 04:57 (lane T starts, scope in the
   brief's last section at ffa9641), acked. `/6` (A12 ruling, 6c2bc59) acked by the TL; `/7` (the Architect: plugin
