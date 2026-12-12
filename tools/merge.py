@@ -400,14 +400,12 @@ def hook_scripts(command):
     return found, tokens
 
 
-def guard_entries(probe):
-    """The guard scripts the result's own hooks run, in the result tree: every `.py` named by a command in
-    `.claude/settings.json`'s hooks must exist, and those followed by `role` or `subagent` are the guards. With no
-    settings file, or none naming a guard (not armed yet), the constant GUARD_ENTRY. A settings file that is not
-    JSON, or a hook script that is missing, refuses: it would break every session as surely as a broken guard."""
-    path = os.path.join(probe, ".claude", "settings.json")
+def settings_commands(project):
+    """The hook commands of `<project>/.claude/settings.json`, as a list; None when the file is absent. A file that is
+    not JSON refuses: it would break every session in the project."""
+    path = os.path.join(project, ".claude", "settings.json")
     if not os.path.isfile(path):
-        return [GUARD_ENTRY]
+        return None
     try:
         with open(path, encoding="utf-8-sig") as handle:
             settings = json.load(handle)
@@ -427,6 +425,17 @@ def guard_entries(probe):
                 walk(value)
 
     walk(settings.get("hooks") if isinstance(settings, dict) else None)
+    return commands
+
+
+def guard_entries(probe):
+    """The guard scripts the result's own hooks run, in the result tree: every `.py` named by a command in
+    `.claude/settings.json`'s hooks must exist, and those followed by `role` or `subagent` are the guards. With no
+    settings file, or none naming a guard (not armed yet), the constant GUARD_ENTRY. A settings file that is not
+    JSON, or a hook script that is missing, refuses: it would break every session as surely as a broken guard."""
+    commands = settings_commands(probe)
+    if commands is None:
+        return [GUARD_ENTRY]
     guards = []
     for command in commands:
         found, tokens = hook_scripts(command)
@@ -473,29 +482,11 @@ def _allowlisted_path(config, role):
     return None
 
 
-def check_guard_starts(scratch, config):
-    """Prove that the merge result's guard starts and answers harmless calls (docs/architect-findings.md A9).
-
-    The result's index is exported to a probe folder beside the worktree (with an empty `.git` folder, which the
-    guard wants in a main checkout), and each guard script is run there as the hook runs it: the tool's interpreter,
-    `-I <script> <entry>`, a PreToolUse call on stdin, CLAUDE_PROJECT_DIR set. The script is the one the result's
-    `.claude/settings.json` hooks name, else GUARD_ENTRY. The calls are harmless: the guard only answers, and a
-    probe Write names a file that is never created:
-    - the main window (no `agent_type`, the hook fields a role window sends) to the `subagent` entry, one call per
-      kind of tool (Bash, Write, Read, Agent, Edit, SendMessage): each must pass;
-    - an unnamed sub-agent type, to `subagent`: a Bash `echo`, a Write outside the project and a Write to a docs-class
-      path in it (the guard's class and record checks): each must pass;
-    - a role of the config's `write_allowlist` that holds a seat, with a seat file in the probe: a Write outside the
-      project and a Write to a path on the role's allowlist, so the role entry runs past the seat check, the class
-      check and the allowlist match;
-    - an unknown role: it must be denied with a well-formed decision and exit 0.
-    An allowed call is exit 0 with nothing on stdout (a deny decision is printed there) and nothing on stderr. A
-    missing script, a crash, a deny where an allow is expected, noise or a time-out refuses the merge."""
-    probe = os.path.join(scratch.root, "guard-probe")
-    os.makedirs(probe)
-    git(["checkout-index", "-a", "--prefix=" + probe.replace("\\", "/") + "/"], scratch.path)
-    os.makedirs(os.path.join(probe, ".git"), exist_ok=True)
-    outside = os.path.join(scratch.root, "outside", "guard-probe.md")  # a Write the project's allowlists never see
+def guard_probe_calls(probe, scratch_root, config):
+    """The harmless calls the guard must answer, as [(entry args, hook input, allowed)]: see `check_guard_starts`. The
+    `probe` folder is where the guard runs; with a role that holds a seat, a seat file is written there, and only
+    there. `scratch_root` holds the path no allowlist sees."""
+    outside = os.path.join(scratch_root, "outside", "guard-probe.md")  # a Write the project's allowlists never see
     window = {"session_id": "merge-tool-probe", "transcript_path": os.path.join(probe, "transcript.jsonl"),
               "cwd": probe, "permission_mode": "default", "hook_event_name": "PreToolUse",
               "tool_use_id": "toolu_merge_tool_probe"}
@@ -523,6 +514,56 @@ def check_guard_starts(scratch, config):
             calls.append((["role", seated[0]], dict(window, tool_name="Write", tool_input={
                 "file_path": os.path.join(probe, *listed.split("/")), "content": "x\n"}), True))
     calls.append((["role", GUARD_PROBE_ROLE], write, False))
+    return calls
+
+
+def guard_call_label(args, call):
+    return "%s %s call to the %s entry" % ("main-window" if "agent_type" not in call and args[0] == "subagent" else
+                                           "sub-agent" if args[0] == "subagent" else "role-window",
+                                           call["tool_name"], args[0])
+
+
+def run_guard_call(entry, args, call, probe, env, timeout=None):
+    """The one convention for calling the guard as the hook does: the tool's interpreter, `-I <script> <args>`, the
+    hook input on stdin, `probe` as the working folder, the time limit. Returns (exit code, stdout, stderr) as text;
+    a time-out raises subprocess.TimeoutExpired."""
+    proc = subprocess.run([sys.executable, "-I", entry] + list(args), cwd=probe, env=env,
+                          input=json.dumps(call).encode("utf-8"), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                          timeout=GUARD_TIMEOUT if timeout is None else timeout)
+    return proc.returncode, proc.stdout.decode("utf-8", "replace").strip(), proc.stderr.decode("utf-8", "replace").strip()
+
+
+def guard_answered(code, out, err, allowed):
+    """True when the guard answered as expected: an allowed call is exit 0 with nothing on stdout (a deny decision is
+    printed there) and nothing on stderr; a refused call is exit 0 with a well-formed deny and nothing on stderr."""
+    if allowed:
+        return code == 0 and not out and not err
+    return code == 0 and not err and _is_deny(out)
+
+
+def check_guard_starts(scratch, config):
+    """Prove that the merge result's guard starts and answers harmless calls (docs/architect-findings.md A9).
+
+    The result's index is exported to a probe folder beside the worktree (with an empty `.git` folder, which the
+    guard wants in a main checkout), and each guard script is run there as the hook runs it: the tool's interpreter,
+    `-I <script> <entry>`, a PreToolUse call on stdin, CLAUDE_PROJECT_DIR set. The script is the one the result's
+    `.claude/settings.json` hooks name, else GUARD_ENTRY. The calls are harmless: the guard only answers, and a
+    probe Write names a file that is never created:
+    - the main window (no `agent_type`, the hook fields a role window sends) to the `subagent` entry, one call per
+      kind of tool (Bash, Write, Read, Agent, Edit, SendMessage): each must pass;
+    - an unnamed sub-agent type, to `subagent`: a Bash `echo`, a Write outside the project and a Write to a docs-class
+      path in it (the guard's class and record checks): each must pass;
+    - a role of the config's `write_allowlist` that holds a seat, with a seat file in the probe: a Write outside the
+      project and a Write to a path on the role's allowlist, so the role entry runs past the seat check, the class
+      check and the allowlist match;
+    - an unknown role: it must be denied with a well-formed decision and exit 0.
+    An allowed call is exit 0 with nothing on stdout (a deny decision is printed there) and nothing on stderr. A
+    missing script, a crash, a deny where an allow is expected, noise or a time-out refuses the merge."""
+    probe = os.path.join(scratch.root, "guard-probe")
+    os.makedirs(probe)
+    git(["checkout-index", "-a", "--prefix=" + probe.replace("\\", "/") + "/"], scratch.path)
+    os.makedirs(os.path.join(probe, ".git"), exist_ok=True)
+    calls = guard_probe_calls(probe, scratch.root, config)
     env = _env({"CLAUDE_PROJECT_DIR": probe})
     for script in guard_entries(probe):
         entry = os.path.join(probe, *script.split("/"))
@@ -530,26 +571,16 @@ def check_guard_starts(scratch, config):
             raise Refusal("the merge result has no guard at %s: with the guard armed, every window in the project "
                           "would be locked (docs/architect-findings.md A9)" % script)
         for args, call, allowed in calls:
-            label = "%s %s call to the %s entry" % ("main-window" if "agent_type" not in call and args[0] ==
-                                                    "subagent" else "sub-agent" if args[0] == "subagent" else
-                                                    "role-window", call["tool_name"], args[0])
+            label = guard_call_label(args, call)
             try:
-                proc = subprocess.run([sys.executable, "-I", entry] + args, cwd=probe, env=env,
-                                      input=json.dumps(call).encode("utf-8"), stdout=subprocess.PIPE,
-                                      stderr=subprocess.PIPE, timeout=GUARD_TIMEOUT)
+                code, out, err = run_guard_call(entry, args, call, probe, env)
             except subprocess.TimeoutExpired:
                 raise Refusal("the merge result's guard (%s) did not answer a harmless %s within %d s"
                               % (script, label, GUARD_TIMEOUT)) from None
-            out = proc.stdout.decode("utf-8", "replace").strip()
-            err = proc.stderr.decode("utf-8", "replace").strip()
-            if allowed:
-                ok = proc.returncode == 0 and not out and not err
-            else:  # an unknown role must get a well-formed deny, not a crash
-                ok = proc.returncode == 0 and not err and _is_deny(out)
-            if not ok:
+            if not guard_answered(code, out, err, allowed):
                 raise Refusal("the merge result's guard (%s) did not answer a harmless %s as expected (exit %d, "
                               "stdout %s, stderr %s): armed, it would lock every window in the project" % (
-                                  script, label, proc.returncode, show(out[:300]), show(err[:300])))
+                                  script, label, code, show(out[:300]), show(err[:300])))
 
 
 def _is_deny(out):
