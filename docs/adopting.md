@@ -138,8 +138,8 @@ CI. The count on `main` changes with every merge; the Architect records it after
 run took twelve and a half minutes there. The merge tool's tests alone take about seven minutes: each builds its own
 small repository.
 
-**Platforms:** Windows 11 only today. The seat lock's macOS and Linux branch has never run (`docs/seat-files.md`,
-"Limits"). The installer (`install.py`) is built and tested on Windows, and its tests pass in WSL (Ubuntu 26.04); no
+**Platforms:** Windows 11 only today. The seat lock's macOS and Linux branch has run only in its tests, in WSL; no
+window has claimed a seat there, and it has never run on macOS (`docs/seat-files.md`, "Limits"). The installer (`install.py`) is built and tested on Windows, and its tests pass in WSL (Ubuntu 26.04); no
 Claude Code run has been made on Linux, and macOS stays documented as untested.
 
 **Enforcement, said plainly.** The standard's invariants I1 to I8 are meant to be held by the guards. In this

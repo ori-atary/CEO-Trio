@@ -53,8 +53,9 @@ the generation. There is no vacant state.
 
 ## Limits
 
-- The `fcntl.flock` branch is untested: the reference machine is Windows. It needs a run of the suite on Linux or
-  macOS.
+- The `fcntl.flock` branch has run only inside the seat tests, in WSL on 2026-12-11 (`docs/adopting.md`, "What ran
+  in WSL"): the tree tested there held the seat tests, they carry no platform skip, and every test passed with none
+  skipped. No window has claimed a seat on Linux, and the branch has never run on macOS.
 - After a corrupted file is repaired, a `seat/<role>/<generation>` id can repeat.
 - The gauge's own per-session `Lock` is unchanged; it still has its dead-lock takeover.
 - A fault at import makes the gauge exit 1, and with a hook command that ends in `|| exit 1` the harness shows its

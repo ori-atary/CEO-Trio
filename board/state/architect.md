@@ -41,8 +41,10 @@ governing path. The post-cut-over docs pass is done but for the points under "Wo
   commit). Then: `docs/atrio-guard.md`, "Locked out", cites it as the drill's record in place of "not on `main`
   yet"; `docs/migrating-to-atrio.md` links it in "This repository's own cut-over" and in its status;
   `docs/adopting.md`'s layout gains its line; a forward line in `-4-n4`.
-- **Asked of the CTO (`-4/architect/11`):** where the record of stage 2, the folder's move, lands.
-  `docs/migrating-to-atrio.md`, "The folder", says no step-by-step record is on `main`; change it when one is.
+- **Waiting on the CTO:** the record of stage 2, the folder's move. The CTO asked the stage 2 window
+  (`-4/cto/47`) to write `board/briefs/ceo-trio-20261211-4/cutover-record-stage2.md` and will send its commit.
+  `docs/migrating-to-atrio.md`, "The folder", says no step-by-step record is on `main`: link the record then, and
+  read the section's five steps against it.
 - **Still expected from other lanes:** lane P's live results (persistence), for `docs/harness-facts.md`; a consult
   on `/atrio`'s setup report (lane T); lanes R and V of brief 2 (V carries the full rehearsal in WSL). After each
   merge: read the lane's doc against the merged code, keep `docs/adopting.md` true, add forward lines to the
@@ -53,12 +55,11 @@ governing path. The post-cut-over docs pass is done but for the points under "Wo
 ## Messages received, not yet handled
 
 ## Messages sent, not yet acknowledged
-- `ceo-trio-20261211-4/architect/11` to the CTO (a pointer to the two docs commits, the closed gaps, and the
-  question on stage 2's record). If no ack by the next check-in, raise it there.
 
 ## Message ids handled since the last hand-over
 - `seat/tl/1` (the TL's check-in): handled. My `seat/architect/1` was acked by the CTO and by the TL.
 - `ceo-trio-20261211-4/cto/46` (the freeze ruling): read in the brief file, acked, applied.
+- My `-4/architect/11` (the docs pointer and the stage 2 question): acked by the CTO, with the answer above.
 - The TL's note that the runbook is under a delta review: held, as above.
 - Earlier ids of briefs `ceo-trio-20261211-1` to `-4`, up to `-4/cto/45`: all answered or applied before the
   hand-over of 2026-12-12.
@@ -124,8 +125,9 @@ governing path. The post-cut-over docs pass is done but for the points under "Wo
 - [ ] When the runbook lands: the four edits under "Waiting on the TL".
 - [ ] `docs/architect-findings.md`, A8: add the second full in-place cycle (the CTO's window, 2026-12-11) if its
       transcript shows it whole. Not read yet.
-- [ ] `docs/adopting.md` says the seat lock's Linux branch never ran, yet the suite passed in WSL with 51 and then
-      55 tests. Find which tests those were; if the seat tests ran there, correct both pages' "Limits".
+- [x] The seat lock's Linux branch: it ran in the seat tests in WSL (the tree tested there held them, with no
+      platform skip, and all passed). `docs/seat-files.md` and `docs/adopting.md` now say so, and what is still
+      unseen: a real claim on Linux, and macOS.
 - [ ] After each merge: the lane's doc read against the merged code; `docs/adopting.md`'s status table, count
       and layout; forward lines in the consults; settled questions moved into `docs/harness-facts.md`'s facts
       table with the test and the Claude Code version.
