@@ -41,10 +41,9 @@ governing path. The post-cut-over docs pass is done but for the points under "Wo
   commit). Then: `docs/atrio-guard.md`, "Locked out", cites it as the drill's record in place of "not on `main`
   yet"; `docs/migrating-to-atrio.md` links it in "This repository's own cut-over" and in its status;
   `docs/adopting.md`'s layout gains its line; a forward line in `-4-n4`.
-- **Waiting on the CTO:** the record of stage 2, the folder's move. The CTO asked the stage 2 window
-  (`-4/cto/47`) to write `board/briefs/ceo-trio-20261211-4/cutover-record-stage2.md` and will send its commit.
-  `docs/migrating-to-atrio.md`, "The folder", says no step-by-step record is on `main`: link the record then, and
-  read the section's five steps against it.
+- **Stage 2's record is linked.** The CTO rebuilt it after the fact
+  (`board/briefs/ceo-trio-20261211-4/cutover-record-stage2.md`, `a8b4983`); `docs/migrating-to-atrio.md`, "The
+  folder", cites it and names what it does not show. Nothing is waiting on the CTO.
 - **Still expected from other lanes:** lane P's live results (persistence), for `docs/harness-facts.md`; a consult
   on `/atrio`'s setup report (lane T); lanes R and V of brief 2 (V carries the full rehearsal in WSL). After each
   merge: read the lane's doc against the merged code, keep `docs/adopting.md` true, add forward lines to the
@@ -59,7 +58,9 @@ governing path. The post-cut-over docs pass is done but for the points under "Wo
 ## Message ids handled since the last hand-over
 - `seat/tl/1` (the TL's check-in): handled. My `seat/architect/1` was acked by the CTO and by the TL.
 - `ceo-trio-20261211-4/cto/46` (the freeze ruling): read in the brief file, acked, applied.
-- My `-4/architect/11` (the docs pointer and the stage 2 question): acked by the CTO, with the answer above.
+- My `-4/architect/11` (the docs pointer and the stage 2 question): acked by the CTO.
+- `ceo-trio-20261211-4/cto/48` (the stage 2 record's pointer): applied; it asked for no reply. The CTO's
+  `-4/cto/47` was never delivered and is void.
 - The TL's note that the runbook is under a delta review: held, as above.
 - Earlier ids of briefs `ceo-trio-20261211-1` to `-4`, up to `-4/cto/45`: all answered or applied before the
   hand-over of 2026-12-12.

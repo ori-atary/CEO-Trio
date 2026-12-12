@@ -129,9 +129,12 @@ exist since 2026-12-11 (`docs/atrio-guard.md`; finding A9 in `docs/architect-fin
 ### The folder
 
 The standard takes a project's name from its folder, so the folder follows the rename. Here it was renamed on
-2026-12-12, after the checks of step 9. On record: the checkout lives in the new folder (the CTO's state file), and
-the three role windows booted there with both skills listed; the Architect's window found the project's memory
-under the new name. No step-by-step record of the move is on `main` at this writing.
+2026-12-12, after the checks of step 9, from a plain window opened one folder up. That window closed before it
+wrote a record, so the CTO rebuilt one from what can still be read on disk and in git:
+`board/briefs/ceo-trio-20261211-4/cutover-record-stage2.md`. It shows the result of steps 1, 3 and 4 below: the
+checkout is the new folder, both skill links were remade and resolve into it, and the per-project folder exists
+under the new name with the old one left in place. No worktree was left to repair. It does not show whether the
+installer was given `--old-checkout`, its second dry run, or the trust question of step 5.
 1. It is renamed from a window opened one folder up. Windows refuses to rename a folder that a running program
    works in (tested).
 2. `git worktree repair` mends any worktree left (tested: without it, git no longer finds the worktree).
@@ -173,4 +176,5 @@ Without that option the installer sees two broken links it does not know and ref
 | the gauge says nothing in a role window | the window was not booted with the new role command | type the role command; the gauge's `status` command shows what it sees |
 | every tool call in the project is refused | the guard's script cannot start | `docs/atrio-guard.md`, "Locked out": the repair is made from a window one folder up |
 | git does not find a worktree after the folder's rename | the worktree still points at the old path | `git worktree repair <worktree>` |
+| the old folder is back after the rename, holding one settings file | a desktop Git client was still pointed at the old path and wrote its per-repository settings there (seen here, in the second the folder moved) | point the client at the new folder, then delete the old one; it holds no project content |
 | the project's memory is missing after the folder's rename | Claude Code looks under the new path's name | copy the per-project folder as in "The folder", step 4 |
