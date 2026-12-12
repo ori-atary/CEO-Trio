@@ -13,10 +13,12 @@ governing path. The post-cut-over docs pass is done but for the points under "Wo
 - Findings, all in `docs/architect-findings.md`: A1 to A7 ruled by the CTO and folded into the backlog and
   `docs/adopting.md`; A8 (idle compaction) is backlog item 16; A9 (an armed guard can lock the project) is item
   18, now done on both recommendations; A10 (role names tied to a folder name) is item 19; A11 (the suite's
-  length, which every merge now pays: 745 s at `393f487`) is ranked (`aebdc29`).
+  length, which every merge now pays: 745 s at `393f487`) is ranked (`aebdc29`); A12 (nothing carries the guard
+  or the merge tool into an adopting project; it gates M2) is with the CTO for ranking.
 - Consult answers, each a record in `docs/consults/` that gains dated forward lines and is never rewritten:
   `ceo-trio-20261211-1-3`, `-1-6`, `-1-20` (the path design), `-2-2` (the gauge), `-2-24` (persistence, lane P),
-  `-3-2` (the board contract), `-4-1` (the rename's design) and `-4-n4` (my plan for lane N4). The CEO's rulings
+  `-2-25` (lane T: `/atrio`'s setup report and authority; adopted by the TL), `-3-2` (the board contract), `-4-1`
+  (the rename's design) and `-4-n4` (my plan for lane N4). The CEO's rulings
   on invisible text and on who may start a Claude session are now forward lines in `-1-20` and `-1-3`.
 - `docs/standard-vs-readme.md`: compared a fifth time on 2026-12-12; the live README closes gaps 1 and 2, so no
   gap is open.
@@ -44,8 +46,16 @@ governing path. The post-cut-over docs pass is done but for the points under "Wo
 - **Stage 2's record is linked.** The CTO rebuilt it after the fact
   (`board/briefs/ceo-trio-20261211-4/cutover-record-stage2.md`, `a8b4983`); `docs/migrating-to-atrio.md`, "The
   folder", cites it and names what it does not show. Nothing is waiting on the CTO.
-- **Still expected from other lanes:** lane P's live results (persistence), for `docs/harness-facts.md`; a consult
-  on `/atrio`'s setup report (lane T); lanes R and V of brief 2 (V carries the full rehearsal in WSL). After each
+- **Lane T of brief 2 is building on my answer** (`docs/consults/ceo-trio-20261211-2-25.md`): a check beside the
+  guard, `tools/atrio_check.py`, that reuses the merge tool's probe; "installed" from the check and "verified"
+  only beside a named live observation; the grant, mechanism and end of `/atrio`'s authority as three sentences.
+  When it merges: read `skills/atrio/SKILL.md` and the check against that answer, add `docs/` text for the check
+  and a forward line in the consult. Its live checks wait for the CEO's sitting.
+- **The VS Code panel** (`board/decisions/2026-12-12-vscode-panel-roles.md`, backlog item 12): its documented
+  points are rows in `docs/harness-facts.md`, marked not tested, with three open questions. The live rows come
+  when the first panel window boots; the CTO sends the results.
+- **Still expected from other lanes:** lane P's live results (persistence), for `docs/harness-facts.md`; lanes R
+  and V of brief 2 (V carries the full rehearsal in WSL). After each
   merge: read the lane's doc against the merged code, keep `docs/adopting.md` true, add forward lines to the
   consults it touches. The first merge through `tools/merge.py` is its first run outside its tests: read its
   output against `docs/merge-tool.md`, and change "no merge has gone through it yet" in four places
@@ -54,8 +64,13 @@ governing path. The post-cut-over docs pass is done but for the points under "Wo
 ## Messages received, not yet handled
 
 ## Messages sent, not yet acknowledged
+- `ceo-trio-20261211-2/architect/2` to the CTO (finding A12, for ranking). No ack yet; check at the next wake,
+  resend once, then raise it at the next check-in.
 
 ## Message ids handled since the last hand-over
+- `ceo-trio-20261211-2/tl/25` (the TL's consult for lane T): answered by file as `-2/architect/1`, which the TL
+  acked and adopted.
+- The CTO's pointer on the VS Code panel (no id; no reply asked): applied in `docs/harness-facts.md`.
 - `seat/tl/1` (the TL's check-in): handled. My `seat/architect/1` was acked by the CTO and by the TL.
 - `ceo-trio-20261211-4/cto/46` (the freeze ruling): read in the brief file, acked, applied.
 - My `-4/architect/11` (the docs pointer and the stage 2 question): acked by the CTO.
@@ -64,7 +79,8 @@ governing path. The post-cut-over docs pass is done but for the points under "Wo
 - The TL's note that the runbook is under a delta review: held, as above.
 - Earlier ids of briefs `ceo-trio-20261211-1` to `-4`, up to `-4/cto/45`: all answered or applied before the
   hand-over of 2026-12-12.
-- My own ids used so far: `ceo-trio-20261211-4/architect/1` to `/11`. The next is `/12`.
+- My own ids used so far: `ceo-trio-20261211-4/architect/1` to `/11` (the next is `/12`), and
+  `ceo-trio-20261211-2/architect/1` and `/2` (the next is `/3`).
 
 ## Messages drafted, not sent
 

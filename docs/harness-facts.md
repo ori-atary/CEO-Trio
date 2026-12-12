@@ -9,6 +9,9 @@ relying on one.
 - **Rows that cite brief 4's lane file** come from the TL's live sitting of 2026-12-12 (headless runs on Sonnet in
   scratch fixtures, which are not public); the lines are in `board/briefs/ceo-trio-20261211-4/lanes.md`. Rows that
   cite the cut-over record come from `board/briefs/ceo-trio-20261211-4/cutover-record.md`.
+- **Rows marked "read 2026-12-12 by the CTO"** are about the VS Code extension's panel. The CTO read them through
+  the docs search for `board/decisions/2026-12-12-vscode-panel-roles.md`, so they are paraphrases too, and none is
+  tested: no role window has run in the panel yet.
 - **"docs" rows** name the page and section of the Claude Code documentation. Rows marked "read 2026-12-11" were read
   that day through a fetch that extracts page text, so their wording here is a paraphrase, not a quotation.
 
@@ -108,6 +111,12 @@ relying on one.
 | A session that creates the project's `.claude/settings.json` goes on working. Whether the new file's hook ran in that already-open session was not tested | seen once on 2.1.346 at the cut-over (the cut-over record) |
 | A session started one folder above a project runs none of that project's hooks on 2.1.346 either: a shell copy by full path into the project was allowed | live test on 2.1.346, headless (the cut-over record, run R3) |
 | The guard's hook, on every tool call with matcher `*`, lets a commit through whose message carries the "Co-Authored-By: Claude" trailer, and refuses a worker's Write and its Bash redirect into `.claude/` | live test on 2.1.346, headless (brief 4's lane file, N6); a fact about the guard's scanner more than the harness (`docs/atrio-guard.md`, "Starting Claude") |
+| `/model` works in the VS Code extension's panel. It also saves the choice as the default for new sessions, in the user settings, so the model chosen in one window is what the next new window starts on | docs (VS Code guide, "Change the model and effort level"; model configuration, "Setting your model"), read 2026-12-12 by the CTO; not tested |
+| A skill's `model:` frontmatter holds only for the turn the skill runs; the session keeps its own model. So a role command cannot choose its window's model | docs (skills, "Frontmatter reference"), read 2026-12-12 by the CTO; not tested |
+| `/autocompact <size>` runs in a VS Code session and saves the value for the current model. The `autoCompactWindow` key in a settings file sets it for every model | docs (model configuration, "Set the auto-compact window"), read 2026-12-12 by the CTO; not tested |
+| A settings file's `env` block reaches the VS Code extension | docs (VS Code, "Use third-party providers"), read 2026-12-12 by the CTO; not tested |
+| In the VS Code panel, running without permission prompts needs the VS Code setting `allowDangerouslySkipPermissions`, and the panel's first permission mode comes from `claudeCode.initialPermissionMode`. The docs describe the first for sandboxes | docs (VS Code settings; permission modes), read 2026-12-12 by the CTO; not tested |
+| Hooks run in "IDE extensions"; the docs do not name the panel. Some commands work only in the terminal | docs (hooks; VS Code settings, "VS Code extension vs. Claude Code CLI"), read 2026-12-12 by the CTO; not tested |
 
 ## Not documented, so not relied on until tested
 
@@ -126,6 +135,10 @@ settles it.
 | Does the role guard's matcher fire for the names the docs do not list as tools: `MultiEdit`, `NotebookEdit`, `Task` and `SendMessage`? The list as a whole works for Bash and Write (the facts table), and the guard's live test saw a role skill's hook refuse an Agent spawn (`docs/atrio-guard.md`, "Live test record", 11). The four names themselves were not tried | the role guard's hook in each role skill: a list of nine names |
 | Are tool names in a matcher case-sensitive? Not documented | the same hook |
 | Do `shell` and `timeout` work in a skill's frontmatter hooks? `onFailure` does (the facts table). The docs say the format is the same as in a settings file and name no field as ignored there. The guard's command ends in `\|\| exit 2`, so a command that fails blocks by its exit code; `onFailure` matters when the shell cannot start or the hook times out | the role guard's hook in each role skill |
+| In the VS Code panel: do a settings file's hooks and a role skill's frontmatter hooks fire as in the terminal, and does the gauge's prompt hook see a typed role command there? The docs say hooks run in "IDE extensions" and do not name the panel | a role window opened in the panel (backlog item 12): its guard, its seat claim and its gauge |
+| In the VS Code panel: do cross-session messages arrive, and does an idle notice come back? Not documented for the panel | the same window: STANDARD §7's delivery rule |
+| In the VS Code panel: does compaction fire at the point `autoCompactWindow` sets, where the gauge expects it? | the same window: the hand-over in place |
+| Does `disable-model-invocation: true` keep a sub-agent, as well as the main window's model, from invoking the skill on the installed version? The docs say only that such a skill is not preloaded into sub-agents (the row above on it) | the authority of `/atrio` (brief 2's lane T; `docs/consults/ceo-trio-20261211-2-25.md`) |
 | Does a hook that a session's own new `.claude/settings.json` adds run in that already-open session? The docs say a settings edit takes effect with no restart; at the cut-over the window that created the file was not tested for it | arming a guard from a window that stays open |
 
 ## A trap when testing on Windows
