@@ -51,8 +51,12 @@ folder still holds one file recreated at 04:09 (a Git app's config), harmless; s
 - **Brief 4 accepted** 05:20 (ee8e41c: "Accepted" section with close fields, `retro.md`); `-4/tl/57` handled. Its
   findings are backlog items 25 to 27. One governing lesson goes to the CEO: a CEO-opened window writes its own
   record before it closes.
-- **Brief 1 closes** on the TL's DoD 3 table (each live test of items 1 and 1b) in its `lanes.md`: asked as
-  `ceo-trio-20261211-1/cto/10` (sent first with a placeholder id, corrected), acked. Next brief 1 id: `/cto/11`.
+- **Brief 1 held open** (`ceo-trio-20261211-1/cto/11`, d477a27, acked): DoD 3 lacks test 5 (re-arm after in-place
+  compaction) and test 7 with a real second claim. Both go on the next live sitting (~$0.60). **If this window
+  re-boots in place first:** at boot, note the guard's refusal and that `cto.json` still shows generation 1, and send
+  both to the TL for brief 1's `lanes.md`; that meets test 5. Next brief 1 id: `/cto/12`.
+- CEO page refreshed 05:50 (version 1797045299-b998): retitled "ATRIO status", the three decisions with
+  recommendations, money, risks.
 - Brief 2: CTO ids `/1` to `/4` (old scheme), then `ceo-trio-20261211-2/cto/5` sent 04:57 (lane T starts, scope in the
   brief's last section at ffa9641), acked. `/6` (A12 ruling, 6c2bc59) acked by the TL; `/7` (the Architect: plugin
   road in A12 by about 14:00) awaiting ack. The TL's `/tl/26` and the Architect's `/architect/2` handled. Next:
