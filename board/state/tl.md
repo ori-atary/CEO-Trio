@@ -3,95 +3,76 @@
 Written only by the TL, rewritten in place at each hand-over (STANDARD §8); history is in git. This file is public:
 name a file outside the repository by a placeholder, never a machine path.
 
+Last event covered: 2026-12-12, about 05:45 local. The TL window booted as `/atrio-tl` at cut-over step 13 (seat
+generation 1; guard refusal named the governing path), landed brief 4's record, and started brief 2's lane T.
+
 ## Decisions and where each is recorded
-- Every brief's lane plan, rulings and lane state: `board/briefs/<id>/lanes.md`. Brief 4's holds the CTO's rulings
-  `/cto/3` to `/cto/20`, plus the held-at-cap table. Rulings since: `/cto/21` to `/cto/26` (below).
+- Every brief's lane plan, rulings and lane state: `board/briefs/<id>/lanes.md`.
 - Review records: `board/reviews/<branch with / as ->-<head8>.md`.
+- Brief 4 (`ceo-trio-20261211-4`): the cut-over is done (`cutover-record.md`); N5's runbook and harness landed as the
+  record, 4fd5198, through `tools/merge.py` (its first real run). `-4/cto/49`: one review only; grant $520; tell the
+  CTO at $510. The CTO closes briefs 1 and 4 on `-4/tl/57`'s pointers.
+- Brief 2 (`ceo-trio-20261211-2`): `-2/cto/5` starts lane T (new names, no live run until the CEO's sitting, the
+  merge waits for the CEO's go on `skills/atrio/SKILL.md`, estimate $20, alarm $30). `-2/cto/6`: lane T adds the
+  consult's "no hook naming a script the check has not just started" rule; carrying the guard into projects is
+  backlog item 24, not lane T's. Design: the Architect's consult `docs/consults/ceo-trio-20261211-2-25.md`.
 
 ## Work in flight (agent task ids, brief ids)
-**The ATRIO cut-over is under way** (brief `ceo-trio-20261211-4`, runbook `issue/ceo-trio-20261211-4-rehearsal-6`
-b21c66a). This window boots after it as `/atrio-tl`, and reads the private profile at its new place
-(`<config>/atrio/LOCAL.md`; the old `ceo-trio/` folder is renamed by the installer in step 7).
-- **Steps 2 to 4 are done:** the quiet point (no worktree but the checkout, every branch pushed); the CTO's and the
-  Architect's hand-overs (622ebe6, c094a32); main frozen at **57f7def** (only board commits since); the rename branch
-  `issue/ceo-trio-20261211-4-rename` at **12ad74f5**, delta check PASS (`...-rename-12ad74f5.md`, superseding
-  check1), the CEO's Go 1 (`2026-12-12-go-atrio-rename.md`).
-- **Step 6 is the TL's last act before closing:** merge 12ad74f into main (a merge commit; the interim road by hand,
-  since the merge tool refuses until the governing config is on main), with the suite on the merge result. Then run
-  the gauge's `handed-off --retire` and close the window. On a failure: stop, keep the window open, and report to the
-  governance window.
-- **After the cut-over (the governance window runs steps 5b-12):** the governing patch at **9436e34a** (Go 2,
-  `2026-12-12-go-atrio-governing.md`) is applied in step 9 (that is the arming). Then the TL reboots as `/atrio-tl`,
-  checks the guard refuses one write (the boot's step 1), and lands the runbook branch as a record. The
-  post-cut-over items are listed in the lane file.
-- **The live sitting is done** (`lanes.md`, 03:00): P1, P2 and N6 pass; P3 shows hooks see an env edit one call late.
-- **Lane P** (brief 2): parked, WIP at 5210f91; its live calls go in a later sitting.
-- **One leftover:** an empty folder `.worktrees/ceo-trio-20261211-4-rename-absent` is held by a process. Retry its
-  delete before closing; stage 2's window must confirm it is gone.
-- **Brief 4's money:** grant $500, about $452 at the last measure; the CTO raises under the CEO's authority.
+- **Lane T** (brief 2, high-assurance): one Sonnet worker in `.worktrees/ceo-trio-20261211-2-atrio-skill`, branch
+  `issue/ceo-trio-20261211-2-atrio-skill` from 8ef0d39. Then a fresh Opus reviewer producing independent evidence;
+  then the CTO asks the CEO for the go bound to the reviewed head. Its live checks are queued for the CEO's sitting
+  with lanes P and V.
+- **Lane P** (brief 2): parked at its pushed head; may be rebased and readied offline, no live call.
 
 ## Messages received, not yet handled
 
 ## Messages sent, not yet acknowledged
+- `-2/tl/26` answered by `-2/cto/6`. `-4/tl/57` (brief 4 report) sent, no reply yet.
 
 ## Message ids handled since the last hand-over
-- Brief 4: `/cto/3` to `/cto/47` acked; `/architect/1` to `/10` acked; `/tl/7` to `/tl/54` sent.
-- `/cto/21`: grant $220 (later $350, `/cto/24`). `/cto/22`: the claude-start rule (in N6-fix). `/cto/23`: hold at the
-  cap (lifted by `/cto/24`). `/cto/25`: the N2b fold plus the Cc rule. `/cto/26`: the README now, and tonight's aim.
-- A private CEO-only machine-settings point went to the CTO by message (`/tl/25`), never into the repository; the
-  CEO ruled "Guard blocks it" (`/cto/22`).
+- Brief 4: `-4/cto/46`, `/49` acked; `-4/tl/55` to `/57` sent.
+- Brief 2: `-2/cto/5`, `/6` acked; `-2/architect/1` acked; `-2/tl/25`, `/26` sent.
+- Seats: `seat/tl/1` sent; `seat/architect/1` acked.
 
 ## Messages drafted, not sent
 
 ## Files outside the repo
 - The installation profile (private): machine rules carried into every sub-agent brief.
+- The CTO's measuring script, in the profile's private area (the CTO runs it).
 
 ## Honest misses
-- 2026-12-11: a stray `python -` with a heredoc in one of my commands fell into an interactive loop and wrote about
-  64 MB of output before I stopped it. Never pass `-` to the interpreter in a command line built by hand.
-- 2026-12-11: my own spend estimates ran about 40% low against the CTO's harness measure; brief 4 hit its cap twice.
-- 2026-12-11: the TL gave an ETA from a stale clock reading (19:04) instead of reading the clock; and briefed the delta check with a wrong expectation (the script patch equal to 9436e34a). Read the clock before every ETA.
-- 2026-12-11: N2b's worker ran `python3 --version` once, against the desk rule (no hang); reported to the CTO.
+- 2026-12-12: I told the CTO the runbook branch's tests passed on a trial merge, having run only its own test file;
+  the full suite's name check was red. A trial merge runs the full suite, or the claim names what ran.
+- 2026-12-12: my spend figure ($469) counted only this window's calls by hand; the CTO's measure was $484. Quote the
+  CTO's measure, or say mine is partial.
 
 ## Lessons
-- The main checkout is shared with the CTO and the Architect: a `git pull` can race their commits. Check
-  `git status` before acting on a pull error, and never `reset --hard` there.
-- Give each agent a unique scratch folder name in its brief.
-- Every brief puts `timeout` and stdin from `/dev/null` on each command. A worker still hung 100 minutes on a bare
-  `cat >`: keep a Monitor that flags any agent with an open tool call and 20 minutes of no transcript activity
-  (transcripts are under the session's `subagents/` folder), and re-arm it when it expires.
-- A "running" agent with an open `claude -p` call and no result may be waiting on a permission prompt: read the
-  transcript's last entry before stopping it.
-- Put the suite and the push in one command in the scratch merge, re-merging and retrying only when nothing but
-  `board/` and `docs/` moved.
-- The merge tool refuses merge commits inside a branch: workers commit plain commits only; re-cut a branch that took
-  main in by merge.
+- The main checkout is shared: a `git pull` can race another role's commit. Check `git status` before acting on a
+  pull error, and never `reset --hard` there.
+- Every brief: `timeout`, stdin from `/dev/null`, `&&` after every `cd` (a reviewer's failed `cd` ran a staging
+  step in the main checkout, 2026-12-12), and a unique scratch folder made and checked first.
+- Verify a worker's head, merge-commit count and paths with git before the review; compare cherry-picks by patch id.
 - `git commit -- <path>` does not take a new file: `git add -- <path>` first.
-- A worker's "done" report can be fast and true. Still verify the head, the merge-commit count and the paths with
-  git before spawning the review.
+- The merge tool refuses merge commits inside a branch: workers commit plain commits only.
+- A "running" agent with an open call and no result may be waiting on a prompt: read its transcript's last entry
+  before stopping it.
 
 ## Local procedures
-- **Live runs** (`/cto/22`, `2026-12-11-guard-claude-starts.md`): workers and reviewers NEVER start claude in any
-  form, and every spawn brief says so. The TL runs each capped `claude -p` itself (`--max-budget-usd`, cwd in a
-  scratch fixture outside the project and its parent), announcing each to the CTO first.
+- **Merge road:** `tools/merge.py <branch> <full head> --brief <id> --repo <main checkout>`, run in the background
+  (the suite takes about 14 minutes); push the verdict record first, since the tool reads `origin/main`.
+- **Live runs:** workers and reviewers never start claude. The TL runs each capped `claude -p` itself, in a scratch
+  fixture outside the project and its parent, after the CEO approves it; none while the CEO is away.
 - **Every brief carries:** the desk rule (never `py`, `python` or `python3`; the full interpreter path;
-  `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1`); `timeout` with stdin from /dev/null; a unique scratch folder; never the real
-  config; the public-repo rule; "the GitHub repo is renamed atrio; a push prints the new address; don't change
-  origin".
-- **Never ask the CEO to run a command or edit a file.** Opening a window and typing a role command are the CEO's acts.
-- STANDARD §13 governs the board: the TL writes lane state and findings in the brief's lane file; message ids are
-  `<brief-id>/tl/<n>`.
-- Review bars: the CEO's guard bar (`board/decisions/2026-12-11-guard-review-bar.md`) judges guards against mistakes;
-  the merge tool is judged strictly (no crafted name or content merges unreviewed).
+  `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1`); the public-repo rule; "the GitHub repo is renamed atrio; don't change origin".
+- **Never ask the CEO to run a command or edit a file.**
+- Review bars: the CEO's guard bar (`board/decisions/2026-12-11-guard-review-bar.md`); the merge tool is judged
+  strictly.
 - After two failed rounds on a lane, bring the CTO options; a third FAIL holds the lane for the CEO.
-- `board/**` is main-only (`/cto/10`): branches never touch it; roles write it on main.
-- No seat file exists until the guards are armed at the cut-over; fencing is the TL's own check.
+- `board/**` is main-only: branches never touch it; roles write it on main, committing only their own paths.
 
 ## Checklist
-- [ ] N2b fold → fresh review → merge.
-- [ ] N6-fix and N2a-anchors verdicts → merge.
-- [ ] README lane → scoped review → merge.
-- [ ] N3+D fresh review.
-- [ ] Live sitting (announced): N6 check, P1-P3, lane P.
-- [ ] Final offline rehearsal on the frozen head → N5 review → tell the CTO.
-- [ ] Cut-over per the runbook.
+- [x] Boot at step 13; check in.
+- [x] Brief 4's record landed (4fd5198); evidence pointers to the CTO (`-4/tl/57`).
+- [ ] Lane T: worker → verify → fresh reviewer → record → CTO asks the CEO's go → merge.
+- [ ] Queue lane T's live checks for the CEO's sitting (with P and V).
+- [ ] Lane P: rebase and ready offline, if the CTO wants it before the sitting.
