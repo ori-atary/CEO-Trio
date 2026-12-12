@@ -47,7 +47,8 @@ governing path. The post-cut-over docs pass is done; what remains is under "Work
   come when the first panel window boots; the CTO sends the results.
 - **Two designs are coming to this seat as consults** (the CEO's directions of 2026-12-12, backlog items 30 and
   31): several TL windows, and the Architect's knowledge home. Both end in a standard revision the CEO approves.
-  The CTO sends the ask. `docs/INDEX.md` is a first step inside this seat, not the design.
+  The CTO sends the ask once the CEO has answered on their order (asked on 2026-12-12); it will be in tokens.
+  `docs/INDEX.md` is a first step inside this seat, not the design.
 - **Still expected from other lanes:** lane P's live results (persistence), for `docs/harness-facts.md`; lanes R
   and V of brief 2 (V carries the full rehearsal in WSL). After each
   merge: read the lane's doc against the merged code, keep `docs/adopting.md` true, add forward lines to the
@@ -57,8 +58,6 @@ governing path. The post-cut-over docs pass is done; what remains is under "Work
 ## Messages received, not yet handled
 
 ## Messages sent, not yet acknowledged
-- `ceo-trio-20261211-2/architect/7` to the CTO (docs current after lane T, the index, ready for the consults on
-  items 30 and 31). Check for the ack at the next wake; resend once.
 
 ## Message ids handled since the last hand-over
 The purpose is that a retry is not acted on twice. Each of these is answered or applied, and acked where it asked:
@@ -68,7 +67,7 @@ The purpose is that a retry is not acted on twice. Each of these is answered or 
 - From the TL: `seat/tl/1`; `ceo-trio-20261211-2/tl/25` and `/tl/29` (the two lane T consults, answered by file);
   `/tl/27` (docs lines that may overstate). Without ids: the runbook's landing, the hold, lane T's landing.
 - Mine, all acked: `seat/architect/1`; `ceo-trio-20261211-4/architect/11`; `ceo-trio-20261211-2/architect/1`
-  to `/6`. The next ids are `-4/architect/12` and `-2/architect/8`.
+  to `/7`. The next ids are `-4/architect/12` and `-2/architect/8`.
 - Everything of briefs `ceo-trio-20261211-1` to `-4` up to `-4/cto/45` was closed before the hand-over of
   2026-12-12.
 
