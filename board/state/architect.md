@@ -59,29 +59,16 @@ governing path. The post-cut-over docs pass is done; what remains is under "Work
 ## Messages sent, not yet acknowledged
 
 ## Message ids handled since the last hand-over
-- `ceo-trio-20261211-2/tl/25` (the TL's consult for lane T): answered by file as `-2/architect/1`, which the TL
-  acked and adopted.
-- The CTO's pointer on the VS Code panel (no id; no reply asked): applied in `docs/harness-facts.md`.
-- The TL's and the CTO's hold during lane T's merge run, and the TL's notice that it landed (no ids): applied.
-- `ceo-trio-20261211-2/tl/29` (consult after lane T's second FAIL): answered by file as `-2/architect/6`, which
-  the TL acked and takes to the CTO as its recommendation (C now, B inside item 24's brief).
-- `ceo-trio-20261211-2/tl/27` (docs lines that may overstate): judged and applied; answered as `-2/architect/4`,
-  which the TL acked. The README sentence that A12 makes too wide went to the CTO as `-2/architect/5`, acked: it
-  goes to the CEO beside item 24's decision.
-- My `-2/architect/2` (finding A12): acked by the CTO and ruled as `-2/cto/6` (brief 2's last section): lane T
-  takes the consult's section 1 rule; A12 is backlog item 24, P0, gating M2; the road goes to the CEO.
-- `ceo-trio-20261211-2/cto/7` (add the plugin road to A12): acked and done; pointed to as `-2/architect/3`, which the
-  CTO acked: the split goes to the CEO as item 24's decision, and A12's four open points wait for the brief after it.
-- `seat/tl/1` (the TL's check-in): handled. My `seat/architect/1` was acked by the CTO and by the TL.
-- `ceo-trio-20261211-4/cto/46` (the freeze ruling): read in the brief file, acked, applied.
-- My `-4/architect/11` (the docs pointer and the stage 2 question): acked by the CTO.
-- `ceo-trio-20261211-4/cto/48` (the stage 2 record's pointer): applied; it asked for no reply. The CTO's
-  `-4/cto/47` was never delivered and is void.
-- The TL's notes on the runbook (under review, then landed at `4fd5198`; no id, no reply asked): applied.
-- Earlier ids of briefs `ceo-trio-20261211-1` to `-4`, up to `-4/cto/45`: all answered or applied before the
-  hand-over of 2026-12-12.
-- My own ids used so far: `ceo-trio-20261211-4/architect/1` to `/11` (the next is `/12`), and
-  `ceo-trio-20261211-2/architect/1` to `/6` (the next is `/7`).
+The purpose is that a retry is not acted on twice. Each of these is answered or applied, and acked where it asked:
+- From the CTO: `ceo-trio-20261211-4/cto/46` (the freeze ruling) and `/cto/48` (stage 2's record); `/cto/47` was
+  never delivered and is void. `ceo-trio-20261211-2/cto/6` (the ruling on A12) and `/cto/7` (the plugin road).
+  Without ids: the VS Code panel pointer, and the hold during lane T's merge run.
+- From the TL: `seat/tl/1`; `ceo-trio-20261211-2/tl/25` and `/tl/29` (the two lane T consults, answered by file);
+  `/tl/27` (docs lines that may overstate). Without ids: the runbook's landing, the hold, lane T's landing.
+- Mine, all acked: `seat/architect/1`; `ceo-trio-20261211-4/architect/11`; `ceo-trio-20261211-2/architect/1`
+  to `/6`. The next ids are `-4/architect/12` and `-2/architect/7`.
+- Everything of briefs `ceo-trio-20261211-1` to `-4` up to `-4/cto/45` was closed before the hand-over of
+  2026-12-12.
 
 ## Messages drafted, not sent
 
