@@ -171,6 +171,15 @@ Until then, a lane's own checks run the tests of what it touched, and the full r
 - **2026-12-12.** Measured again at the cut-over, on the same machine with no role window open: 2351 tests in 745 s
   at `393f487`. The merge tool is the merge road from that commit on, so the "once the tool is in use" above is
   now: each code merge costs at least those twelve and a half minutes.
+- **2026-12-12, later.** The cost is larger than the minutes. The tool's first two merges took 820 s and 827 s
+  of suite each, and a run holds only if `main` stays still for all of it: a push in that time rejects the
+  tool's push and the run starts again, and a local commit in the main checkout makes its last step refuse.
+  Three role windows commit to that checkout all day. One run of the second merge was lost to a board commit,
+  and the roles then held pushes by message for a quarter of an hour. So every merge now stops the board for the
+  length of the suite, by a rule nothing enforces. The CTO raised the item to P1 (`76de62b`). A shorter suite is
+  still the first fix. A second one to weigh with it: let the tool carry on when the base moved by `board/**`
+  commits only, since no branch can touch those paths; whether any test reads the board would have to be shown
+  first.
 
 ## A12 (2026-12-12): nothing carries the guard or the merge tool into an adopting project
 

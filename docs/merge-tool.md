@@ -26,8 +26,18 @@ always refused. The CEO has ruled on the list (`board/decisions/2026-12-11-instr
 **The first merge, `4fd5198`,** was the tool's first run outside its tests: a branch of code and docs paths under
 a stage-2 verdict of PASS-WITH-MINORS at its head. Its commit has the two parents and the message this page
 describes: the brief, the branch, the head, the verdict file and the suite's line, `2387 passed, 3 skipped in
-820.50s`. The tool advanced the main checkout itself (the TL's lane file). That run did not exercise a waiver, the
-CEO's go, a docs-only branch, a rejected push or a checkout that could not be advanced; those rest on the tests.
+820.50s`. The tool advanced the main checkout itself (the TL's lane file).
+
+**The second merge, `e9bb4ee`,** the same day, carried a CEO-gated file (`skills/atrio/SKILL.md`), so it ran the
+CEO's go for real: its commit names the go record beside the verdict. Two things happened on the way, both as this
+page describes them and both worth knowing:
+- the go was first written with its path in quotes, and the tool refused the merge. A record's values are bare:
+  a quote is read as part of the value ("Record formats"). The refusal said the path needed the CEO's go and did
+  not name the quoted item, which is backlog item 26;
+- one run was lost when a board commit moved `main` during the suite: the push was rejected, and the run started
+  again. While a run is on, the main checkout must stay still, pushes and local commits alike ("Re-runs").
+
+A waiver, a docs-only branch and a checkout that could not be advanced have still run only in the tests.
 
 ## Use
 
@@ -118,7 +128,9 @@ matches on the front matter; the file name is for people. Two files for one bran
     paths: [skills/atrio/STANDARD.md]
     ---
 
-`paths` are exact repository paths. A go without `branch` and `head` does not count yet.
+`paths` are exact repository paths, written bare: `[skills/atrio/SKILL.md]`. A quoted item is read with its quotes
+and matches no path, so that go does not count (seen on the tool's second merge). A go without `branch` and `head`
+does not count yet.
 
 ## The acceptance conditions as the tool applies them
 
@@ -308,6 +320,10 @@ refuses if the index tree changed meanwhile. The merge commit is built from exac
 - When `origin/main` already holds the head, the tool reports "already merged" and only retries the fast-forward.
 - A rejected push (exit 3) means the base moved. Nothing changed on origin; run the same command again. It merges
   onto the new base and runs the check again.
+- **Keep `main` still during a run.** The suite takes about fourteen minutes. A push to `main` in that time
+  rejects the tool's push (exit 3) and costs the whole run; a local commit in the main checkout makes the final
+  fast-forward refuse (exit 4). The roles commit to that checkout all day, so the TL announces a run and the
+  other roles hold both until it ends. That is policy; nothing enforces it (finding A11).
 - The main checkout has role windows committing to it. The tool fast-forwards it with
   `git merge --ff-only --no-overwrite-ignore`, only when it is on `main`. It never resets, stashes or forces. When
   git refuses (local commits, a conflicting local change, a local ignored file in the way), the tool prints "merged on

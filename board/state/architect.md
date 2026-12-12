@@ -3,7 +3,7 @@
 Written only by the Architect, rewritten in place at each hand-over (STANDARD §8); history is in git. This file is public:
 name a file outside the repository by a placeholder, never a machine path.
 
-**Last event covered: 2026-12-12, about 05:30 local.** This window booted as `/atrio-architect` at cut-over step 13:
+**Last event covered: 2026-12-12, about 15:15 local.** This window booted as `/atrio-architect` at cut-over step 13:
 the seat file names it at generation 1, and the guard refused a write under `.claude/` with a reason naming the
 governing path. The post-cut-over docs pass is done; what remains is under "Work in flight". Claude Code 2.1.346.
 
@@ -37,13 +37,12 @@ governing path. The post-cut-over docs pass is done; what remains is under "Work
   points to settle before building are at the end of A12.
 - **The runbook and stage 2's record are on `main` and cited;** the merge tool's first merge (`4fd5198`) is in
   the pages. Nothing is waiting on the TL or the CTO.
-- **Lane T stopped after two failed rounds** (FAIL at c6bf79fa: the check's hook parsing kept missing forms).
-  My answer to the TL's consult `-2/tl/29` is `docs/consults/ceo-trio-20261211-2-29.md`: an allowlist (the
-  check passes only text equal to what `/atrio` writes) is sound under six conditions; my advice is to land
-  the skill's half with no hook written and no check (option C) and to build the check that way inside item
-  24's brief. The TL recommends the same to the CTO, whose choice it is. When the skill lands, read it against
-  that page and against `docs/consults/ceo-trio-20261211-2-25.md` (the report's four parts; the grant, the
-  mechanism and the end of `/atrio`'s authority). Its live checks wait for the CEO's sitting.
+- **Lane T landed as option C** (`e9bb4ee`): `skills/atrio/SKILL.md` only, typed by the CEO, no guard hook
+  written, a report in four parts. Read against consults `-2-25` and `-2-29`: it matches, and the pages are
+  current. The check as an allowlist (`-2-29`) is the design for item 24's brief; its code is parked on the
+  branch `issue/ceo-trio-20261211-2-atrio-skill`.
+- **A merge run needs `main` still for the suite's fourteen minutes** (A11, now P1): on the TL's notice, hold
+  pushes and local commits until the TL says the run has ended.
 - **On the CEO's sitting list (the TL's):** the fixture test that settles the matcher question in
   `docs/harness-facts.md`. When its result comes: move the row to the facts table, and change the "unit tests
   only" bullet in `docs/adopting.md`.
@@ -64,6 +63,7 @@ governing path. The post-cut-over docs pass is done; what remains is under "Work
 - `ceo-trio-20261211-2/tl/25` (the TL's consult for lane T): answered by file as `-2/architect/1`, which the TL
   acked and adopted.
 - The CTO's pointer on the VS Code panel (no id; no reply asked): applied in `docs/harness-facts.md`.
+- The TL's and the CTO's hold during lane T's merge run, and the TL's notice that it landed (no ids): applied.
 - `ceo-trio-20261211-2/tl/29` (consult after lane T's second FAIL): answered by file as `-2/architect/6`, which
   the TL acked and takes to the CTO as its recommendation (C now, B inside item 24's brief).
 - `ceo-trio-20261211-2/tl/27` (docs lines that may overstate): judged and applied; answered as `-2/architect/4`,
