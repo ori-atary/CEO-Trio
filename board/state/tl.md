@@ -49,6 +49,8 @@ generation 1; guard refusal named the governing path), landed brief 4's record, 
 ## Lessons
 - The main checkout is shared: a `git pull` can race another role's commit. Check `git status` before acting on a
   pull error, and never `reset --hard` there.
+- `git pull --rebase origin main` can fail with "Cannot rebase onto multiple branches" while another role fetches.
+  Sync with `git fetch -q origin && git rebase -q --autostash origin/main`, then push.
 - Every brief: `timeout`, stdin from `/dev/null`, `&&` after every `cd` (a reviewer's failed `cd` ran a staging
   step in the main checkout, 2026-12-12), and a unique scratch folder made and checked first.
 - Verify a worker's head, merge-commit count and paths with git before the review; compare cherry-picks by patch id.
