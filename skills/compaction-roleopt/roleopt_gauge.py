@@ -539,11 +539,15 @@ def handed_off(args: list[str]) -> int:
             return 1
         st = read_json(path)
         st.update(handed_off=True, handed_off_at=time.time())
-        if '--retire' in args:  # handed to a new window: this one never boots the role again
+        retire = '--retire' in args
+        if retire:  # handed to a new window: this one never boots the role again
             st['role'] = None
         write_json(path, st)
-    print(f'roleopt: session {sid[:8]} marked handed off' + (' and retired' if st['role'] is None
-                                                            else ''))
+    msg = f'roleopt: session {sid[:8]} marked handed off' + (' and retired' if retire else '')
+    if not st.get('role') and not retire:  # seen live: this shell's ROLEOPT_STATE_DIR was not the hooks'
+        msg += (f' in {path}, but that state holds no role for the session: is this the folder the hooks '
+                'use (ROLEOPT_STATE_DIR, CLAUDE_CONFIG_DIR)? The window will not boot again after its compaction.')
+    print(msg)
     return 0
 
 

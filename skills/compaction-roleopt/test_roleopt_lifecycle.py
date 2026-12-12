@@ -9,12 +9,13 @@ would, and applies the compaction itself. That makes these *simulated* tests in 
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
-from test_roleopt_gauge import BOUNDARY, G, asst, tokens
+from test_roleopt_gauge import BOUNDARY, SCRIPT, G, asst, tokens
 
 
 @pytest.fixture
@@ -141,6 +142,17 @@ def test_a_sub_agent_inside_the_cycle_changes_nothing(g: G) -> None:
     assert g.said('post-tool', 'Z', tokens(61), agent_id='a1') == ''
     assert g.said('session-start', 'Z', source='compact', agent_id='a1') == ''
     assert g.state('Z').get('fired') in (None, []) and not g.state('Z').get('handed_off')
+
+
+def test_handed_off_in_another_state_folder_than_the_hooks_says_so_and_does_not_crash(g: G) -> None:
+    """Seen live (2026-12-11): the hooks had ROLEOPT_STATE_DIR, the role's shell did not, and the command died."""
+    g.said('prompt', 'V', tokens(5), prompt='/demo-tl')
+    env = dict(g.env, CLAUDE_CODE_SESSION_ID='V')
+    env['ROLEOPT_STATE_DIR'] = str(g.tmp / 'elsewhere')
+    r = subprocess.run([sys.executable, SCRIPT, 'handed-off', 'V'], capture_output=True, env=env, check=False)
+    out = r.stdout.decode('utf-8')
+    assert r.returncode == 0 and 'holds no role' in out and 'KeyError' not in r.stderr.decode('utf-8')
+    assert not g.state('V').get('handed_off'), 'the hooks\' own state was not touched'
 
 
 def test_the_hand_over_command_names_this_interpreter_and_the_session(g: G) -> None:
