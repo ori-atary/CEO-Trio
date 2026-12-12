@@ -42,6 +42,7 @@ INSTALLER = textwrap.dedent('''
         if not dry:
             fn()
 
+    print('Plan:')
     os.makedirs(os.path.join(cfg, 'skills'), exist_ok=True)
     old = args[args.index('--old-checkout') + 1] if '--old-checkout' in args else None
     for name in ('compaction-roleopt', SKILL):
@@ -64,7 +65,7 @@ INSTALLER = textwrap.dedent('''
             open(os.path.join(prof, 'LOCAL.md'), 'w').write('profile\\n')
         act('  create profile %%s' %% prof, mk)
     else:
-        print('  profile exists')
+        print('  profile %%s exists, never edited' %% prof)
     print('Dry run: nothing was changed.' if dry else 'done')
 ''')
 
@@ -167,11 +168,19 @@ def test_a_failing_rename_script_stops_the_run(tmp_path, src, files):
     assert code == 1 and 'FAIL local:rename' in log and 'local:patch' not in log
 
 
-def test_a_dry_run_that_announces_a_change_fails_its_check(tmp_path, src, files):
+@pytest.mark.parametrize('verb', ['link x -> y', 'remake x -> y', 'rename a to b', 'something new'])
+def test_a_dry_run_plan_line_other_than_the_quiet_ones_fails_its_check(tmp_path, src, files, verb):
     noisy = files / 'noisy_install.py'
-    noisy.write_text(INSTALLER % 'False' + '\nif dry:\n    print("  link x -> y")\n')
+    noisy.write_text((INSTALLER % 'False').replace("print('Plan:')\n", "print('Plan:')\nif dry:\n    print('  %s')\n" % verb, 1))
     code, log = go(tmp_path, src, files, '--installer', str(noisy))
     assert 'FAIL local:check-dry-run' in log
+
+
+def test_an_installer_with_no_plan_section_fails_its_dry_run_check_loudly(tmp_path, src, files):
+    bare = files / 'bare_install.py'
+    bare.write_text((INSTALLER % 'False').replace("print('Plan:')\n", '', 1))
+    code, log = go(tmp_path, src, files, '--installer', str(bare))
+    assert 'FAIL local:check-dry-run' in log and 'no "Plan:" section' in log
 
 
 def test_name_check_script_exit_code_is_reported(tmp_path, src, files):
@@ -408,3 +417,13 @@ def test_a_test_that_must_be_live_fails_when_it_skips(tmp_path, src, files):
     git(src, 'commit', '-q', '-m', 'tests')
     code, log = go(tmp_path, src, files, '--no-skip-test', 'tools/test_live.py', '--no-skip-test', 'tools/test_dormant.py')
     assert 'PASS local:live-test_live-py' in log and 'FAIL local:live-test_dormant-py' in log and code == 1
+
+
+def test_boot_role_needs_boot_expect_too(tmp_path, src, files):
+    code, _ = go(tmp_path, src, files, '--boot-role', '/r', '--max-budget-usd', '0.2', '--boot-timeout', '60')
+    assert code == 2
+
+
+def test_the_undo_asserts_the_tree_equals_the_base(tmp_path, src, files):
+    code, log = go(tmp_path, src, files)
+    assert 'the tree equals the base' in log

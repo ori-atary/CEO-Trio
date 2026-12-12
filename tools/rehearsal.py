@@ -34,8 +34,9 @@ import sys
 import time
 
 ALLOWED_DISTRO = 'ceo-trio-test'
-# A line of the installer's plan that announces a change. The current installer prints "link", "move", "create".
-CHANGE_LINE = r'^\s*(link|move|create|rename|remove|migrate)\b'
+# The only lines the installer's plan may hold when nothing is to change; any other plan line (link, move, create,
+# remove, rename, remake, ...) announces a change. A plan that cannot be found fails loudly.
+QUIET_PLAN_LINE = r'already linked, no change|exists, never edited|^note\b'
 DEFAULT_SUITE = '{py} -m pytest skills tools -q -p no:cacheprovider'
 PREFIX = '\\\\?\\'
 # Synthetic stand-ins for a project's untracked state (the seat folder, laid out as the gauge makes it, and the settings
@@ -509,11 +510,20 @@ def rehearse(t, a, log):
         before, _ = snap()
         rc, out = run_installer(['--dry-run'])
         after, _ = snap()
-        lines = [l for l in out.splitlines() if re.search(a.change_regex, l, re.I)]
+        raw = out.splitlines()
+        if 'Plan:' not in raw:
+            return w('FAIL', name, 'the installer printed no "Plan:" section, so no change can be ruled out', out)
+        plan = []
+        for l in raw[raw.index('Plan:') + 1:]:
+            if not l.startswith(' '):
+                break
+            plan.append(l.strip())
+        lines = [l for l in plan if not re.search(a.quiet_plan_regex, l)]
         good = rc == 0 and before is not None and before == after and not lines
         return w('PASS' if good else 'FAIL', name,
-                 'dry run rc=%s, %s, %d change lines%s' % (rc, 'config unchanged' if before == after else 'CONFIG CHANGED',
-                                                          len(lines), (': ' + lines[0].strip()) if lines else ''), out)
+                 'dry run rc=%s, %s, %d change line(s) of %d plan line(s)%s' % (
+                     rc, 'config unchanged' if before == after else 'CONFIG CHANGED', len(lines), len(plan),
+                     (': ' + lines[0]) if lines else ''), out)
 
     # 6. the checks after the cut-over
     suite = [x.replace('{py}', py) for x in shlex.split(a.suite_cmd)]
@@ -561,7 +571,10 @@ def rehearse(t, a, log):
     if rc != 0:
         t.git('revert', '--abort')
         return w('FAIL', 'undo-revert', 'rc=%s: %s' % (rc, _last(out)), out) and False
-    w('PASS', 'undo-revert', 'reverted %s..HEAD' % base[:12], out)
+    rc, o = t.git('diff', '--quiet', base, 'HEAD')
+    if rc != 0:
+        return w('FAIL', 'undo-revert', 'the revert ran, but the checkout\'s tree differs from the base %s' % base[:12], out + o) and False
+    w('PASS', 'undo-revert', 'reverted %s..HEAD one commit at a time; the tree equals the base' % base[:12], out)
     rc, out = run_installer()
     if rc != 0:
         return w('FAIL', 'undo-install', 'rc=%s: %s' % (rc, _last(out)), out) and False
@@ -683,8 +696,8 @@ def cmd_run(a):
     if a.wsl_distro and a.wsl_distro != ALLOWED_DISTRO:
         print('only the WSL distribution %s may be used' % ALLOWED_DISTRO, file=sys.stderr)
         return 2
-    if a.boot_role and (not a.max_budget_usd or not a.boot_timeout):
-        print('--boot-role needs --max-budget-usd and --boot-timeout', file=sys.stderr)
+    if a.boot_role and (not a.max_budget_usd or not a.boot_timeout or not a.boot_expect):
+        print('--boot-role needs --max-budget-usd, --boot-timeout and --boot-expect (a non-empty reply proves nothing)', file=sys.stderr)
         return 2
     try:
         check_work_is_safe(a.work, a.checkout)
@@ -733,7 +746,7 @@ def main(argv=None):
     r.add_argument('--name-check-arg', action='append', default=[])
     r.add_argument('--suite-cmd', default=DEFAULT_SUITE, help='the suite; {py} is replaced (default: %(default)s)')
     r.add_argument('--suite-after-undo', action='store_true', help='also run the suite after the undo')
-    r.add_argument('--change-regex', default=CHANGE_LINE, help='a dry-run output line matching this announces a change')
+    r.add_argument('--quiet-plan-regex', default=QUIET_PLAN_LINE, help='a plan line matching this announces no change; every other line of the installer\'s Plan: section does (default: %(default)s)')
     r.add_argument('--timeout', type=int, default=900, help='seconds allowed per command')
     r.add_argument('--wsl-distro', help='also run in this WSL distribution (only %s)' % ALLOWED_DISTRO)
     r.add_argument('--wsl-py', default='python3', help='the interpreter inside WSL')
@@ -743,7 +756,7 @@ def main(argv=None):
     r.add_argument('--claude', default='claude')
     r.add_argument('--max-budget-usd', type=float)
     r.add_argument('--boot-timeout', type=int)
-    r.add_argument('--boot-expect', help='a regex the boot\'s output must match')
+    r.add_argument('--boot-expect', help='a regex the boot\'s output must match; required with --boot-role')
     s = sub.add_parser('snapshot', help='print a config folder as JSON')
     s.add_argument('config')
     s.add_argument('root')
