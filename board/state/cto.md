@@ -48,7 +48,7 @@ folder still holds one file recreated at 04:09 (a Git app's config), harmless; s
   window had closed; `/48`, the stage 2 record at a8b4983, no reply asked); the TL's `-4/tl/1` to `/53` and the
   Architect's `/architect/11` and the TL's `/tl/56` (runbook review FAIL at b21c66a7, re-cut as `-rehearsal-7`)
   handled. `/49` sent 04:41 (raise to $520 and the one-review stop rule), awaiting ack. Next CTO id: `-4/cto/50`.
-- **Brief 4 accepted** 05:20 (ee8e41c: "Accepted" section with close fields, `retro.md`); `-4/tl/57` handled. Its
+- **Brief 4 accepted** 05:12 (ee8e41c: "Accepted" section with close fields, `retro.md`); `-4/tl/57` handled. Its
   findings are backlog items 25 to 27. One governing lesson goes to the CEO: a CEO-opened window writes its own
   record before it closes.
 - **Brief 1 held open** (`ceo-trio-20261211-1/cto/11`, d477a27, acked): DoD 3 lacks test 5 (re-arm after in-place
@@ -69,13 +69,13 @@ folder still holds one file recreated at 04:09 (a Git app's config), harmless; s
   `-2/cto/9`.
 - **Lane T stopped** (`/tl/30`): round 2 FAIL at c6bf79fa, two lock-out Must-fixes left. The TL is challenging options
   A (round 3), B (allowlist of canonical hook text, its lean), C (SKILL.md with no hook, check parked) with the
-  Architect (`/tl/29`). **Ruled C** (`-2/cto/9`, 06:45, d2ae2b0; both recommended it, consult `-2-29`): SKILL.md
+  Architect (`/tl/29`). **Ruled C** (`-2/cto/9`, 06:44, d2ae2b0; both recommended it, consult `-2-29`): SKILL.md
   lands without hooks, the check parked at c6bf79fa, B goes into item 24's brief. Estimate $38, alarm $42. When the
   TL names the reviewed head: ask the CEO for the go on `skills/atrio/SKILL.md` bound to it, and record it in
   `board/decisions/` before clearing the merge. C's first review FAILed at 62f60b86 (`/tl/32`: mode A would strip
-  existing guard hooks). `-2/cto/10` (07:15, bda64da): never strip or overwrite existing hooks or settings; no new
+  existing guard hooks). `-2/cto/10` (07:05, bda64da): never strip or overwrite existing hooks or settings; no new
   guard hook until item 24; gauge hooks stay. One text-only fold plus review, estimate $44, alarm $48; another FAIL
-  parks lane T until item 24. FAIL again at 6a0f5854 on one false phrase (`/tl/33`). `-2/cto/11` (07:40, aad6ff7):
+  parks lane T until item 24. FAIL again at 6a0f5854 on one false phrase (`/tl/33`). `-2/cto/11` (07:13, aad6ff7):
   waiver refused; the park rule overruled once (converging); one-phrase fold plus Should 1, delta-only review, ~$3,
   estimate $47. Final: not PASS → park, no exception. Next: `-2/cto/12`.
 - **For the CEO's morning summary (keep to 3 decisions, merge the rest):** the M1 `/atrio` window, which also writes
@@ -103,6 +103,8 @@ folder still holds one file recreated at 04:09 (a Git app's config), harmless; s
   per-call price and apportions the TL window by sub-agent share. Approximate.
 
 ## Honest misses
+- 2026-12-12, 07:19: I wrote ruling times from memory, up to 34 minutes off (and 08:10 on the CEO's page at 07:19).
+  Corrected forward in briefs 1, 2 and 4 and the retro; fixed on the page. Read the clock before writing any time.
 - 2026-12-12, 06:45: my option C ruling said "every hook unavailable" and not "keep every existing hook"; as written
   it let `/atrio` strip this repository's armed guards. The review caught it. A ruling that removes a mechanism
   states what must be kept.
@@ -123,6 +125,12 @@ folder still holds one file recreated at 04:09 (a Git app's config), harmless; s
 - Spend: run the measuring script before any review or fold; approximate, so say so.
 - Shared checkout: commit only own paths, then `git pull --rebase --autostash` and push; verify with `git fetch`.
 - A go record carries `branch:` and `head:` in its front matter.
+- Time: run `date` before writing any time into a record, a message or the CEO's page; never from memory.
+- Message ids: every consequential message carries a numbered id from this file, never a placeholder.
+- **Lane T's go (when the CEO returns):** the CEO's words, then `board/decisions/2026-12-12-go-atrio-skill-lane-t.md`
+  with `branch: issue/ceo-trio-20261211-2-atrio-skill-c`, `head: bcd59de3f56f493e926341bd7bb80637a7c697fa`,
+  paths `[skills/atrio/SKILL.md]`; then tell the TL to merge through `tools/merge.py`. Merge it before the M1 `/atrio`
+  window, so the audit runs on the new skill.
 - The gauge assumes 967k until lane P lands; this window is 650k. Hand over by about 390k tokens.
 
 ## Checklist

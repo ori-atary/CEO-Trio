@@ -57,3 +57,6 @@ git and the session transcripts; dollars are call counts times the per-call pric
 - The full rehearsal in WSL: brief 2's lane V, before any Linux claim (gate G6).
 - The runbook review's Nice-to-haves and the TL's findings in `lanes.md` at 762005d: listed in the backlog for ranking.
 - Tokens per model and the three-way lead time are not measured yet: backlog items 7 and 23.
+
+Correction (the CTO, 2026-12-12, 07:20): the acceptance was committed at 05:12 (ee8e41c), not 05:20; the lead time stays
+about 21.5 hours.
