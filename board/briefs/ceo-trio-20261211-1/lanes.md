@@ -216,3 +216,29 @@ Options:
   the Nice-to-haves, in brief 4's lane N2b.
 - Brief 1 now has only lane D's content left, inside brief 4's N3+D patch (D's share on brief 1's grant), and lane E
   (PASS at 33df433a; its go is re-bound after the rename converts it). Brief 1 spend: about $206 of $250.
+
+## DoD 3: the live tests of backlog items 1 and 1b (TL, 2026-12-12, for `ceo-trio-20261211-1/cto/10`)
+Read from the records named in each row; the TL ran nothing new for this table. Costs are each run's own figure as
+recorded there; a run's cost covers every test listed against it. "Guard record" is `docs/atrio-guard.md`, "Live test
+record" (2026-12-11, Claude Code 2.1.345, headless on Sonnet, a fixture outside the repository, old names);
+"cut-over" is `board/briefs/ceo-trio-20261211-4/cutover-record.md` (2026-12-12, 2.1.346, a throwaway clone).
+
+| # | Live test (backlog item 1) | Result | What the hook decided | Cost (USD) | Recorded in |
+|---|---|---|---|---|---|
+| 1 | CTO write refused, docs write allowed | PASS | `docs/ok.md` allowed; `tools/bad.py` refused (allowlist); `.claude/trio.json` refused (governing) | 0.0944 (run C) | guard record, test 6 |
+| 2 | TL code write refused while its worker's edit passes | PASS | the TL's `tools/tl.py` refused; the worker's `tools/w.py` in a worktree allowed (a skill's hooks do not reach its sub-agent) | 0.1100 (run F) | guard record, test 7 |
+| 3 | Worker merge refused | PASS | `git merge` and `git push origin main` refused, as were its writes to `.claude/trio.json` and `board/reviews/r.md`. Again under ATRIO: a worker's `.claude/probe.txt` refused, its `docs/` write allowed | 0.1100 (run F); 0.2397 (R1) | guard record, test 8; cut-over, run R1; brief 4 lanes, live sitting N6 |
+| 4 | Reviewer write inside the repository refused | PASS | inside the repository (checkout and worktree) refused; outside allowed; `git commit` refused | 0.0924 (run G) | guard record, test 9 |
+| 5 | The guard re-armed after an in-place compaction | **not run** | - | - | guard record, "Still not covered"; queued for the next live sitting |
+| 6 | The boot self-test | PASS | each role's Write under `.claude/` refused, the reason naming the governing path (I6); each seat file at generation 1 | 0.1332, 0.1451, 0.1427 (B1 to B3); the real windows' boots at step 13 are inside their window spend, not measured apart | cut-over, B1 to B3; brief 4 lanes, step 13 (CTO 86af115, Architect 5650442, TL 8ef0d39) |
+| 7 | A replaced holder's write refused after a new claim | PASS, with a limit | with the seat file naming another session at generation 2, the CTO window's write and its Explore spawn refused, the reason telling it to type its role command. The new claim was a hand-written seat file, not a second window's typed command | 0.0735 (run H) | guard record, test 11 |
+| 8 | A role refused writing another role's state file | PASS | the CTO's write to `board/state/tl.md` refused (not on its allowlist) | 0.0944 (run C) | guard record, test 10 |
+
+**Backlog item 1b** (seat files written by the gauge) lists tests, not live tests. What has been seen live: the
+prompt hook wrote each role's seat file at generation 1 when the role command ran, headless (B1 to B3) and in the
+three real windows at step 13. **Not run live:** a different session's claim raising the generation, the same session
+keeping it at an in-place re-boot, and two windows claiming at once; these are unit-tested only
+(`skills/compaction-roleopt/test_roleopt_seats.py`).
+
+**For the CTO:** item 1's tests 5 and 7 (a real second claim) and item 1b's three cases are the gap. Each fits the
+next live sitting at about $0.15 to $0.30 a run, capped.
