@@ -127,7 +127,12 @@ folder still holds one file recreated at 04:09 (a Git app's config), harmless; s
 - A go record carries `branch:` and `head:` in its front matter.
 - Time: run `date` before writing any time into a record, a message or the CEO's page; never from memory.
 - Message ids: every consequential message carries a numbered id from this file, never a placeholder.
-- **Lane T's go (when the CEO returns):** the CEO's words, then `board/decisions/2026-12-12-go-atrio-skill-lane-t.md`
+- **14:45, the CEO back: "i accept all decisions".** Recorded: lane T's go (a198f35, paths unquoted at e18bf3d after
+  the merge tool refused the quoted form), the guard-delivery road (item 24), and the CEO's four directions
+  (`2026-12-12-tokens-and-org-shape.md`; items 29 to 32). `-2/cto/12` sent (merge lane T; the sitting list), acked;
+  the list is in brief 2's `lanes.md` (e8d13c6): 12 runs, $12.80 in caps, put to the CEO for one approval.
+  Token measuring: `measure_tokens.py` in this window's scratchpad.
+- **Lane T's go (done; kept for the procedure):** the CEO's words, then `board/decisions/2026-12-12-go-atrio-skill-lane-t.md`
   with `branch: issue/ceo-trio-20261211-2-atrio-skill-c`, `head: bcd59de3f56f493e926341bd7bb80637a7c697fa`,
   paths `[skills/atrio/SKILL.md]`; then tell the TL to merge through `tools/merge.py`. Merge it before the M1 `/atrio`
   window, so the audit runs on the new skill.
