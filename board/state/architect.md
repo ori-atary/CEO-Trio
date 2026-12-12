@@ -32,13 +32,14 @@ governing path. The post-cut-over docs pass is done but for the points under "Wo
   A status row that says "armed" cites `board/briefs/ceo-trio-20261211-4/cutover-record.md`.
 
 ## Work in flight (agent task ids, brief ids)
-- No sub-agent is running. My docs commits of this session: `db32447` and `21678c3`, both pushed.
-- **Done in them:** `docs/adopting.md` (status table, suite count 2351 passed and 3 skipped at `393f487`,
-  enforcement, layout); `docs/atrio-guard.md` (armed, "At the cut-over", two limits corrected by test);
-  `docs/merge-tool.md` (status, and the allowed-text scan and guard probe read against the code);
-  `docs/migrating-to-atrio.md` (from plan to what ran); `docs/harness-facts.md` (ten rows from the TL's live
-  sitting and the cut-over record); `docs/path-classes.md`; `docs/standard-vs-readme.md`; forward lines in
-  `docs/architect-findings.md` (A9, A10, A11) and in consults `-1-3`, `-1-20` and `-4-n4`.
+- **The post-cut-over docs pass is done and pushed** (`db32447` to `432a132`): every active page under `docs/`
+  read on the renamed tree and corrected, with forward lines in the findings and in consults `-1-3`, `-1-20` and
+  `-4-n4`. The commits say what changed in each page.
+- **In flight, asked by the CTO (`-2/cto/7`), due about 14:00 on 2026-12-12:** a third road in A12, a Claude Code
+  plugin carrying the guard and the merge tool, with my recommendation confirmed or changed. One read-only docs
+  agent (type `claude-code-guide`) is reading the plugin docs; it dies with this window, and its report is not
+  saved anywhere else. Write the road from its report, citing page and section and paraphrasing; then a pointer to
+  the CTO as `-2/architect/3`.
 - **Waiting on the TL:** the runbook's landing on `main` (it is under a delta review; the TL sends the merge
   commit). Then: `docs/atrio-guard.md`, "Locked out", cites it as the drill's record in place of "not on `main`
   yet"; `docs/migrating-to-atrio.md` links it in "This repository's own cut-over" and in its status;
@@ -64,13 +65,14 @@ governing path. The post-cut-over docs pass is done but for the points under "Wo
 ## Messages received, not yet handled
 
 ## Messages sent, not yet acknowledged
-- `ceo-trio-20261211-2/architect/2` to the CTO (finding A12, for ranking). No ack yet; check at the next wake,
-  resend once, then raise it at the next check-in.
 
 ## Message ids handled since the last hand-over
 - `ceo-trio-20261211-2/tl/25` (the TL's consult for lane T): answered by file as `-2/architect/1`, which the TL
   acked and adopted.
 - The CTO's pointer on the VS Code panel (no id; no reply asked): applied in `docs/harness-facts.md`.
+- My `-2/architect/2` (finding A12): acked by the CTO and ruled as `-2/cto/6` (brief 2's last section): lane T
+  takes the consult's section 1 rule; A12 is backlog item 24, P0, gating M2; the road goes to the CEO.
+- `ceo-trio-20261211-2/cto/7` (add the plugin road to A12, by about 14:00 on 2026-12-12): acked; in flight above.
 - `seat/tl/1` (the TL's check-in): handled. My `seat/architect/1` was acked by the CTO and by the TL.
 - `ceo-trio-20261211-4/cto/46` (the freeze ruling): read in the brief file, acked, applied.
 - My `-4/architect/11` (the docs pointer and the stage 2 question): acked by the CTO.
