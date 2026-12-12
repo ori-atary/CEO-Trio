@@ -134,7 +134,12 @@ folder still holds one file recreated at 04:09 (a Git app's config), harmless; s
   Token measuring: `measure_tokens.py` in this window's scratchpad.
 - **Lane T landed** 15:18 check: e9bb4ee through the merge tool (2387 passed), after one run lost to a moved base
   (item 22 raised to P1). Its product acceptance waits for live checks T1 and T2 at the sitting. Next for the CEO:
-  type `/atrio` in a new window here (M1). Still open with the CEO: the 12-run sitting, the books, the v2.4 order.
+  type `/atrio` in a new window here (M1).
+- **15:50, the CEO: "yes i approve all"** (7ac4f34): the 12-run sitting, the role canon and private library, the
+  order (M1 audit, then the revision designed by the Architect, then item 24). `-2/cto/13` to the TL (sitting go;
+  hold main during the audit). The Architect holds main too; **after the audit:** lift both holds, send the
+  Architect the consult ask on items 30 to 32 (tokens, central and buffered). The role windows stay open during the
+  audit; if it changes their skills, each role re-types its command after. Next: `-2/cto/14`.
 - **Lane T's go (done; kept for the procedure):** the CEO's words, then `board/decisions/2026-12-12-go-atrio-skill-lane-t.md`
   with `branch: issue/ceo-trio-20261211-2-atrio-skill-c`, `head: bcd59de3f56f493e926341bd7bb80637a7c697fa`,
   paths `[skills/atrio/SKILL.md]`; then tell the TL to merge through `tools/merge.py`. Merge it before the M1 `/atrio`
