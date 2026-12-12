@@ -52,7 +52,7 @@ real 650k window; the gauge still assumes 967k (lane P parked), so watch `/conte
   re-bound at the cut-over.
 - **`ceo-trio-20261211-2` ($200):** G, I and I-tail merged. P is parked at 0376e28, its live calls batched into the
   live sitting. T, R and V come after the cut-over.
-- **Status page for the CEO:** https://claude.ai/artifact/Dk3FGkdxECWzAWR3qLGw4S. Refresh it at big moments. Review pack (built 02:15 from 4aa0fbb and 9436e34a): https://claude.ai/artifact/V9HditXqmfneL7sr2g1KuQ. Rename branch `issue/ceo-trio-20261211-4-rename` at 4aa0fbb; main frozen at 57f7def.
+- **Status page for the CEO:** https://claude.ai/artifact/Dk3FGkdxECWzAWR3qLGw4S. Refresh it at big moments. Review pack (built 02:15 from 4aa0fbb and 9436e34a): https://claude.ai/artifact/V9HditXqmfneL7sr2g1KuQ. Rename branch `issue/ceo-trio-20261211-4-rename` at 12ad74f (final; Go 1 binds here); main frozen at 57f7def.
 
 ## Messages received, not yet handled
 
