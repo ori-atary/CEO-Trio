@@ -203,3 +203,11 @@ Then the cut-over: the freeze, the rename run, the delta review, the merge, and 
   branch is 12ad74f5 (Go 1). The quiet point was met at 03:14 (`git worktree list` shows only the checkout). This file
   keeps the old names as a record; the rename map converts nothing in `board/`. Live paths after the cut-over:
   `skills/atrio`, `.claude/atrio.json`, `tools/atrio_guard.py`, `docs/atrio-guard.md`, `/atrio-*`.
+- 2026-12-12 (TL, after the cut-over), N5 lands as the record: re-cut as `-rehearsal-7` and folded at 0d4937d,
+  PASS-WITH-MINORS (`board/reviews/issue-ceo-trio-20261211-4-rehearsal-7-0d4937d1.md`) after a FAIL at b21c66a7 on
+  the name check. One review only (`-4/cto/49`). Findings left for the CTO to rank:
+  - its Nice 1 to 3 (the runbook's step 6 config name, `--boot-role`'s inherited environment, whole-file name-map
+    exemptions);
+  - the reviewer's `cd` slip (its scratch folder was not made, so a staging step ran in the main checkout; undone,
+    nothing committed). Same root as N6-fix Should 1 above: a failed `cd` lets the rest of a `;` line run where it
+    stands. Every brief now says "`&&` after every `cd`".
